@@ -1,0 +1,40 @@
+import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Button, Form, Message } from 'semantic-ui-react'
+import AppShell from '../components/AppShell'
+import { useAuth } from '../contexts/AuthContext'
+import { createAndSubmitRegistrationApplication } from '../lib/data-services'
+import './Auth.css'
+
+export default function RegistrationPage() {
+  const [businessName, setBusinessName] = useState('')
+  const [publicSlug, setPublicSlug] = useState('')
+  const [ownerName, setOwnerName] = useState('')
+  const [contactPhone, setContactPhone] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const navigate = useNavigate()
+  const { user } = useAuth()
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setError(null)
+    setLoading(true)
+    try {
+      await createAndSubmitRegistrationApplication({
+        business_name: businessName,
+        public_slug: publicSlug,
+        owner_name: ownerName,
+        contact_email: user?.email ?? '',
+        contact_phone: contactPhone || null,
+      })
+      navigate('/dashboard', { replace: true })
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : 'Registration could not be submitted.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return <AppShell><section className="auth-container"><div className="auth-card"><h1>Register your restaurant</h1><p className="auth-subtitle">Submit your workspace for platform approval.</p>{error && <Message className="auth-error" negative role="alert">{error}</Message>}<Form onSubmit={submit} className="auth-form"><Form.Input id="registration-business" label="Restaurant name" value={businessName} onChange={(_, data) => setBusinessName(String(data.value))} required /><Form.Input id="registration-slug" label="Public URL slug" value={publicSlug} onChange={(_, data) => setPublicSlug(String(data.value).toLowerCase().replace(/[^a-z0-9-]/g, '-'))} required /><Form.Input id="registration-owner" label="Owner name" value={ownerName} onChange={(_, data) => setOwnerName(String(data.value))} required /><Form.Input id="registration-phone" label="Contact phone" type="tel" value={contactPhone} onChange={(_, data) => setContactPhone(String(data.value))} /><Button primary type="submit" className="auth-button" disabled={loading} loading={loading} aria-busy={loading}>{loading ? 'Submitting…' : 'Submit for approval'}</Button></Form></div></section></AppShell>
+}

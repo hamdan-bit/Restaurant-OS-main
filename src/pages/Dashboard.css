@@ -1,0 +1,132 @@
+.dashboard {
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 32px;
+  gap: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dashboard-header h1 {
+  font-size: 24px;
+  margin: 0;
+}
+
+.dashboard-user {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dashboard-user span {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.sign-out-button {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: var(--sans);
+  background: transparent;
+  color: var(--text-h);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.sign-out-button:hover {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+}
+
+.dashboard-main {
+  padding: clamp(20px, 4vw, 40px);
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.dashboard-welcome {
+  margin-bottom: 32px;
+}
+
+.dashboard-welcome h2 {
+  font-size: 28px;
+  margin: 0 0 8px;
+}
+
+.dashboard-welcome p {
+  color: var(--text);
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.dashboard-card {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  text-align: left;
+  transition: box-shadow 0.2s, border-color 0.2s;
+  cursor: pointer;
+}
+
+.dashboard-card:hover {
+  box-shadow: var(--shadow);
+  border-color: var(--accent-border);
+}
+
+.dashboard-card h3 {
+  font-size: 18px;
+  margin: 0 0 8px;
+  color: var(--text-h);
+}
+
+.dashboard-card p {
+  font-size: 14px;
+  color: var(--text);
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .dashboard-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px clamp(16px, 4vw, 24px);
+  }
+
+  .dashboard-main {
+    padding: 20px clamp(16px, 4vw, 24px);
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-header {
+    align-items: stretch;
+  }
+
+  .dashboard-user {
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .dashboard-user span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+

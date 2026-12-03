@@ -1,0 +1,197 @@
+.owner-section{width:100%;max-width:none;margin:0}.owner-section-heading{display:flex;justify-content:space-between;align-items:end;margin:12px 0 25px}.owner-section-heading p{margin:0 0 9px;color:#628078;font-size:10px;font-weight:700;letter-spacing:.15em}.owner-section-heading h1{margin:0 0 8px;font:700 32px 'Manrope';color:#17231f}.owner-section-heading span{color:#718078;font-size:13px}.owner-section-heading a{color:#467061;font-size:11px;text-decoration:none}.owner-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.owner-section-stat,.owner-detail-card,.owner-data-table{border:1px solid #e1e8e2;border-radius:11px;background:#fff}.owner-section-stat{display:flex;flex-direction:column;gap:8px;padding:18px}.owner-section-stat small{color:#71877d;font-size:10px;text-transform:uppercase;letter-spacing:.1em}.owner-section-stat strong{font:700 24px 'Manrope';color:#2e7d61}.owner-detail-card{padding:22px;color:#334a40}.owner-detail-card strong{font:700 18px 'Manrope';color:#17231f}.owner-detail-card p{margin:10px 0 0;color:#718078;font-size:13px}.owner-data-table{overflow:auto}.owner-data-head,.owner-data-row{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:14px;min-width:680px;padding:13px 16px}.owner-data-head{background:#f4f8f4;border-bottom:1px solid #e1e8e2;color:#71877d;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}.owner-data-row{border-bottom:1px solid #e8eee9;color:#465b52;font-size:11px}.owner-data-row:last-child{border-bottom:0}.owner-section-state{padding:80px;text-align:center;color:#718078}@media(max-width:600px){.owner-section-heading{display:block}.owner-section-heading>a{display:inline-block;margin-top:16px}.owner-stat-grid{grid-template-columns:1fr 1fr}.owner-section-stat{padding:14px}.owner-section-stat strong{font-size:20px}}
+.owner-manager{display:grid;gap:18px}.owner-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.owner-form-card,.owner-manager-list{border:1px solid #e1e8e2;border-radius:11px;background:#fff;padding:20px}.owner-form-card h2,.owner-manager-list h2{margin:0 0 16px;font:700 16px 'Manrope';color:#17231f}.owner-form-card label{display:grid;gap:6px;margin:12px 0;color:#60756b;font-size:11px;font-weight:700}.owner-form-card input,.owner-form-card textarea,.owner-form-card select{box-sizing:border-box;width:100%;border:1px solid #d5e0d8;border-radius:7px;padding:10px;background:#fbfdfb;color:#263c32;font:inherit;font-weight:400}.owner-form-card textarea{min-height:70px;resize:vertical}.owner-form-card input[type=file]{padding:8px}.owner-form-card small{color:#718078;font-size:10px;font-weight:400}.owner-checkboxes{display:flex;gap:18px}.owner-checkboxes label{display:flex;align-items:center;gap:6px}.owner-checkboxes input{width:auto}.owner-form-actions,.owner-row-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.owner-form-actions button,.owner-secondary-button,.owner-tag-button{border:0;border-radius:7px;padding:9px 13px;background:#2e7d61;color:#fff;cursor:pointer;font:600 11px inherit}.owner-form-actions button:disabled{opacity:.55;cursor:not-allowed}.owner-secondary-button,.owner-tag-button{border:1px solid #cbdcd1;background:#f7faf7;color:#467061}.owner-tag-button{padding:6px 9px;font-size:10px}.owner-form-error{border:1px solid #e5b9b1;border-radius:8px;background:#fff5f3;color:#9a4135;padding:12px;font-size:12px}.owner-list-row{display:flex;justify-content:space-between;gap:14px;align-items:center;border-top:1px solid #e8eee9;padding:14px 0}.owner-list-row>span{display:grid;gap:5px;color:#2d4439}.owner-list-row small{color:#718078;font-size:11px}.owner-table-row{align-items:flex-start}.owner-table-row .owner-row-actions{justify-content:flex-end}@media(max-width:700px){.owner-form-grid{grid-template-columns:1fr}.owner-list-row{display:grid}.owner-table-row .owner-row-actions{justify-content:flex-start}}
+.owner-report{display:grid;gap:18px}.owner-report-actions{display:flex;align-items:center;gap:14px}.owner-report-actions button{border:0;border-radius:7px;padding:10px 14px;background:#2e7d61;color:#fff;cursor:pointer;font:600 11px inherit}.owner-report-actions span{color:#718078;font-size:11px}.owner-report-card{border:1px solid #e1e8e2;border-radius:11px;background:#fff;padding:20px;overflow:auto}.owner-report-card h2{margin:0 0 20px;font:700 16px 'Manrope';color:#17231f}.sales-chart{display:flex;align-items:end;gap:10px;min-width:620px;min-height:235px;padding:25px 10px 0;border-bottom:1px solid #dfe9e1}.sales-chart-column{display:flex;flex:1;min-width:38px;height:210px;flex-direction:column;align-items:center;justify-content:end;gap:5px}.sales-chart-value{color:#628078;font-size:9px;white-space:nowrap}.sales-chart-bar{width:100%;max-width:48px;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#c59a43,#2e7d61)}.sales-chart-column small{color:#718078;font-size:10px}.sales-chart-column em{color:#95a59e;font-size:9px;font-style:normal}.report-status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}.report-status-grid div{display:grid;gap:5px;padding:14px;border-radius:8px;background:#f5f9f5}.report-status-grid strong{font:700 20px 'Manrope';color:#2e7d61}.report-status-grid span{color:#718078;font-size:10px;text-transform:capitalize}@media(max-width:600px){.owner-report-actions{align-items:flex-start;flex-direction:column}}
+.owner-form-success{border:1px solid #b5dcc8;border-radius:8px;background:#effaf3;color:#26724f;padding:12px;font-size:12px}
+.owner-section-heading select{border:1px solid #d5e0d8;border-radius:7px;padding:8px;background:#fbfdfb;color:#467061;font-size:11px}
+:root[data-theme='dark'] .owner-section-heading h1,:root[data-theme='dark'] .owner-form-card h2,:root[data-theme='dark'] .owner-manager-list h2,:root[data-theme='dark'] .owner-detail-card strong,:root[data-theme='dark'] .owner-report-card h2{color:#edf5ef}
+:root[data-theme='dark'] .owner-section-stat,:root[data-theme='dark'] .owner-detail-card,:root[data-theme='dark'] .owner-data-table,:root[data-theme='dark'] .owner-form-card,:root[data-theme='dark'] .owner-manager-list,:root[data-theme='dark'] .owner-report-card{background:#1b2b23;border-color:#30443a}
+:root[data-theme='dark'] .owner-form-card input,:root[data-theme='dark'] .owner-form-card textarea,:root[data-theme='dark'] .owner-form-card select{background:#14201b;border-color:#40584b;color:#edf5ef}
+:root[data-theme='dark'] .owner-data-head,:root[data-theme='dark'] .report-status-grid div{background:#20332a}
+:root[data-theme='dark'] .owner-data-row{border-color:#30443a;color:#c1d0c8}
+
+.owner-section-heading,
+.owner-section-stat,
+.owner-detail-card {
+  min-width: 0;
+}
+
+.owner-section-heading h1 {
+  font-size: clamp(1.75rem, 5vw, 2rem);
+}
+
+.owner-data-table,
+.owner-report-card {
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.owner-section-stat strong {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .owner-stat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .owner-form-card,
+  .owner-manager-list,
+  .owner-report-card {
+    padding: 16px;
+  }
+}
+
+.owner-section-stat,
+.owner-detail-card,
+.owner-data-table,
+.owner-form-card,
+.owner-manager-list,
+.owner-report-card {
+  border-color: var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.owner-section-heading .ui.header {
+  margin: 0 0 8px;
+  color: var(--text-h);
+  font: 700 clamp(1.75rem, 5vw, 2rem)/1.2 var(--heading);
+  letter-spacing: -.04em;
+}
+
+.owner-section-heading .ui.button {
+  margin: 0;
+  border-color: var(--border);
+  color: var(--text-h);
+}
+
+.owner-section-stat.ui.segment {
+  margin: 0;
+}
+
+.owner-section-stat .ui.statistic {
+  margin: 0;
+  text-align: left;
+}
+
+.owner-section-stat .ui.statistic > .label {
+  color: var(--text);
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.owner-section-stat .ui.statistic > .value {
+  color: var(--accent);
+  font: 700 24px/1.2 var(--heading);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.owner-data-table .ui.table {
+  margin: 0;
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text-h);
+}
+
+.owner-data-table .ui.table thead th {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.owner-data-table .ui.table td,
+.owner-data-table .ui.table th {
+  border-color: var(--border);
+}
+
+.owner-section-heading h1,
+.owner-form-card h2,
+.owner-manager-list h2,
+.owner-detail-card strong,
+.owner-report-card h2 {
+  color: var(--text-h);
+}
+
+.owner-section-heading p,
+.owner-section-heading span,
+.owner-section-stat small,
+.owner-detail-card p,
+.owner-form-card label,
+.owner-form-card small,
+.owner-report-actions span,
+.sales-chart-value,
+.sales-chart-column small,
+.report-status-grid span {
+  color: var(--text);
+}
+
+.owner-section-stat strong,
+.report-status-grid strong {
+  color: var(--accent);
+}
+
+.owner-form-card input,
+.owner-form-card textarea,
+.owner-form-card select,
+.owner-section-heading select {
+  border-color: var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--text-h);
+}
+
+.owner-form-actions button,
+.owner-report-actions button {
+  border-radius: 10px;
+  background: var(--accent-strong);
+}
+
+.owner-secondary-button,
+.owner-tag-button {
+  border-color: var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--accent);
+}
+
+.owner-data-head,
+.report-status-grid div {
+  background: var(--surface-soft);
+}
+
+.owner-data-head,
+.owner-data-row,
+.owner-list-row {
+  border-color: var(--border);
+}
+
+.owner-data-row,
+.owner-list-row > span {
+  color: var(--text-h);
+}
+
+.owner-data-row strong {
+  color: var(--text-h);
+}
+
+.owner-list-row small {
+  color: var(--text);
+}
+
+.sales-chart {
+  border-color: var(--border);
+}
+
+.sales-chart-bar {
+  background: linear-gradient(180deg, var(--accent-gold), var(--accent));
+}
+
+:root[data-theme='dark'] .owner-form-card input,
+:root[data-theme='dark'] .owner-form-card textarea,
+:root[data-theme='dark'] .owner-form-card select,
+:root[data-theme='dark'] .owner-section-heading select {
+  color-scheme: dark;
+}

@@ -1,0 +1,79 @@
+.owner-page{width:100%;max-width:none;margin:0}.owner-intro{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:12px 0 22px}.owner-eyebrow{margin:0 0 9px;color:#628078;font-size:10px;font-weight:700;letter-spacing:.15em}.owner-intro h1{margin:0 0 8px;font:700 32px 'Manrope';letter-spacing:-.04em}.owner-intro p:last-child{color:#718078;font-size:13px}.owner-primary,.owner-secondary{display:inline-block;border-radius:7px;text-decoration:none;font-size:12px;font-weight:700}.owner-primary{padding:11px 15px;background:#123d32;color:#fff}.owner-secondary{margin-top:18px;padding:10px 12px;border:1px solid #dfe7e1;color:#42675a}.owner-status-row{display:flex;align-items:center;gap:12px;margin-bottom:18px;color:#77857e;font-size:11px}.status-pill{padding:5px 8px;border-radius:5px;background:#e4f2e9;color:#28734f;font-size:10px;font-weight:700}.status-pill.suspended,.status-pill.closed{background:#fff0ee;color:#aa4b41}.status-pill.pending_setup{background:#fff3dc;color:#936b27}.owner-status-plan{margin-left:auto;color:#56766a}.owner-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.owner-metric,.owner-panel{border:1px solid #e1e8e2;border-radius:11px;background:#fff}.owner-metric{display:flex;flex-direction:column;gap:7px;padding:18px}.owner-metric>span,.owner-panel-heading>div>span{color:#71877d;font-size:10px;font-weight:700;letter-spacing:.11em;text-transform:uppercase}.owner-metric strong{color:#17231f;font:700 23px 'Manrope'}.owner-metric small{color:#77857e;font-size:10px}.owner-metric.warning strong{color:#b27626}.owner-columns{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}.owner-panel{padding:20px}.owner-panel-heading{display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:18px}.owner-panel-heading h2{margin:5px 0 0;font:700 18px 'Manrope';color:#17231f}.owner-panel-heading a{color:#467061;font-size:11px;text-decoration:none}.owner-pipeline{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px}.owner-pipeline div{padding:12px 8px;border-radius:7px;background:#f3f7f3;text-align:center}.owner-pipeline b,.owner-pipeline span{display:block}.owner-pipeline b{color:#2e7d61;font:700 21px 'Manrope'}.owner-pipeline span{margin-top:4px;color:#72837a;font-size:10px}.owner-order-list{border-top:1px solid #e8eee9}.owner-order-list a{display:grid;grid-template-columns:1fr auto auto;gap:15px;align-items:center;padding:12px 0;border-bottom:1px solid #e8eee9;color:#17231f;text-decoration:none}.owner-order-list strong,.owner-order-list small{display:block}.owner-order-list strong{font-size:12px}.owner-order-list small{margin-top:4px;color:#84918a;font-size:10px}.owner-order-list>a>b{font-size:11px}.owner-order-list em{padding:4px 6px;border-radius:4px;background:#edf4ef;color:#397358;font-size:9px;font-style:normal;font-weight:700}.owner-order-list em.preparing{background:#f0eafa;color:#7753a4}.owner-order-list em.received{background:#fff1d8;color:#916925}.readiness-list{display:grid;gap:13px}.readiness-item{display:flex;align-items:center;gap:10px}.readiness-item i{display:grid;width:25px;height:25px;place-items:center;border-radius:50%;background:#fff1d8;color:#a67529;font-style:normal;font-size:12px;font-weight:700}.readiness-item i.complete{background:#e2f2e8;color:#2e7d61}.readiness-item b,.readiness-item small{display:block}.readiness-item b{color:#334a40;font-size:12px}.readiness-item small{margin-top:2px;color:#819088;font-size:10px}.owner-performance{margin-top:18px}.performance-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.performance-grid div{padding:15px;border-radius:8px;background:#f5f8f5}.performance-grid strong,.performance-grid span{display:block}.performance-grid strong{color:#2e7d61;font:700 22px 'Manrope'}.performance-grid span{margin-top:5px;color:#718079;font-size:10px}.owner-loading,.owner-error{padding:80px;text-align:center;color:#718079}.owner-error{max-width:620px;margin:auto;border:1px solid #e1e8e2;border-radius:11px;background:#fff}.owner-error h1{font:700 24px 'Manrope';color:#17231f}@media(max-width:850px){.owner-metrics{grid-template-columns:repeat(2,1fr)}.owner-columns{grid-template-columns:1fr}}@media(max-width:560px){.owner-intro{display:block}.owner-primary{margin-top:18px}.owner-status-row{flex-wrap:wrap}.owner-status-plan{width:100%;margin-left:0}.owner-metrics{grid-template-columns:1fr 1fr}.owner-panel{padding:15px}.owner-pipeline{grid-template-columns:repeat(2,1fr)}.owner-order-list a{grid-template-columns:1fr auto}.owner-order-list em{grid-column:1/-1;width:max-content}.performance-grid{grid-template-columns:1fr 1fr}}
+
+.owner-intro,
+.owner-metric,
+.owner-panel,
+.performance-grid > div {
+  min-width: 0;
+}
+
+.owner-metrics > .ui.segment,
+.owner-columns > .ui.segment,
+.owner-performance.ui.segment {
+  margin: 0;
+}
+
+.owner-metric .ui.statistic {
+  margin: 0;
+  text-align: left;
+}
+
+.owner-metric .ui.statistic > .label {
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .11em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.owner-metric .ui.statistic > .value {
+  color: var(--text-h);
+  font: 700 23px/1.2 var(--heading);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.owner-metric.warning .ui.statistic > .value {
+  color: #b27626;
+}
+
+.owner-status-row .ui.label {
+  margin: 0;
+}
+
+.owner-intro h1 {
+  font-size: clamp(1.75rem, 5vw, 2rem);
+}
+
+.owner-metric strong,
+.performance-grid strong {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .owner-intro {
+    display: grid;
+    align-items: start;
+  }
+
+  .owner-primary {
+    justify-self: start;
+  }
+
+  .owner-metric {
+    padding: 14px 12px;
+  }
+
+  .owner-metric strong {
+    font-size: clamp(1rem, 5vw, 1.3rem);
+  }
+
+  .owner-panel-heading {
+    flex-wrap: wrap;
+  }
+
+  .owner-order-list a {
+    gap: 8px;
+  }
+}
