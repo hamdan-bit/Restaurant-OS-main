@@ -68,10 +68,11 @@
   min-height: 46px;
 }
 
-.auth-form input:focus {
+:root .auth-form .field > input:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-bg);
+  border-color: #A33B24;
+  background: #FAF7F2;
+  box-shadow: 0 0 0 3px rgba(163, 59, 36, 0.12);
 }
 
 .auth-form input::placeholder {
@@ -158,6 +159,51 @@
   letter-spacing: -.045em;
 }
 
+.auth-brand {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 1.5rem;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.auth-brand:visited,
+.auth-brand:hover,
+.auth-brand:focus-visible {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.auth-brand-mark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--accent-strong);
+  color: #fff;
+  font: 800 18px/1 var(--font-display);
+}
+
+.auth-brand-name {
+  display: grid;
+  gap: 2px;
+  color: var(--text-primary);
+  font: 700 14px/1.1 var(--font-sans);
+  letter-spacing: -0.02em;
+}
+
+.auth-brand-name small {
+  color: var(--text-muted);
+  font: 500 10px/1.2 var(--font-sans);
+  letter-spacing: 0.04em;
+}
+
 .auth-subtitle {
   color: var(--text);
   font-size: 13px;
@@ -182,12 +228,43 @@
   font-weight: 600;
 }
 
-.auth-form input {
+:root .auth-form .field > input {
   min-height: 48px;
-  border-color: var(--border);
-  border-radius: 10px;
-  background: var(--surface-soft);
+  border: 1px solid rgba(28, 25, 23, 0.16);
+  border-radius: 12px;
+  background: #F4EFE6;
   color: var(--text-h);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.auth-form .auth-password-wrap {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  padding: 0 4px 0 0;
+  border: 1px solid rgba(28, 25, 23, 0.16);
+  border-radius: 12px;
+  background: #F4EFE6;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+:root .auth-form .auth-password-wrap input {
+  min-width: 0;
+  min-height: 46px;
+  flex: 1 1 auto;
+  padding: 0 12px;
+  border: 0 !important;
+  border-radius: 0;
+  outline: none;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.auth-form .auth-password-wrap:focus-within {
+  border-color: #A33B24;
+  background: #FAF7F2;
+  box-shadow: 0 0 0 3px rgba(163, 59, 36, 0.12);
 }
 
 .auth-button {

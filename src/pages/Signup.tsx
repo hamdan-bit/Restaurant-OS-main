@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEventHandler, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import PasswordVisibilityToggle from '../components/PasswordVisibilityToggle'
 import { useAuth } from '../contexts/AuthContext'
 import './Signup.css'
 
@@ -452,15 +453,10 @@ export default function Signup() {
                             aria-invalid={Boolean(fieldErrors.password)}
                             aria-describedby={fieldErrors.password ? 'signup-password-error signup-password-strength' : 'signup-password-strength'}
                           />
-                          <button
-                            type="button"
-                            className="signup-control signup-icon-button"
-                            onClick={() => setPasswordVisible((visible) => !visible)}
-                            aria-label={passwordVisible ? 'Hide password' : 'Show password'}
-                            aria-pressed={passwordVisible}
-                          >
-                            {passwordVisible ? 'Hide' : 'Show'}
-                          </button>
+                          <PasswordVisibilityToggle
+                            visible={passwordVisible}
+                            onToggle={() => setPasswordVisible((visible) => !visible)}
+                          />
                         </div>
                         {fieldErrors.password && <span className="signup-field-error" id="signup-password-error" role="alert">{fieldErrors.password}</span>}
                         <div className={`signup-password-strength signup-password-strength--${passwordStrength.tone}`} id="signup-password-strength">
@@ -507,7 +503,10 @@ export default function Signup() {
                               </svg>
                             </span>
                           </span>
-                          <span className="signup-terms-copy">I agree to the Terms of Service &amp; Privacy Policy.<span className="signup-required" aria-hidden="true"> *</span></span>
+                          <span className="signup-terms-copy">
+                            I agree to the Terms of Service &amp;{' '}
+                            <span className="signup-terms-final">Privacy Policy.<span className="signup-required" aria-hidden="true"> *</span></span>
+                          </span>
                         </label>
                         {fieldErrors.acceptedTerms && <span className="signup-field-error" id="signup-terms-error" role="alert">{fieldErrors.acceptedTerms}</span>}
                       </div>

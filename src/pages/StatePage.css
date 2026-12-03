@@ -27,7 +27,7 @@
 .shared-state-empty h2 {
   margin: 14px 0 7px;
   color: #17231f;
-  font: 700 22px 'Manrope', sans-serif;
+  font: 700 22px var(--font-display), sans-serif;
 }
 
 .empty-mark {
@@ -38,7 +38,7 @@
   border-radius: 50%;
   background: #f0eee5;
   color: #8d805e;
-  font: 700 20px 'Manrope', sans-serif;
+  font: 700 20px var(--font-display), sans-serif;
 }
 
 .shared-state-loading {
@@ -57,7 +57,7 @@
   border-radius: 50%;
   background: #dff1e8;
   color: #2e7d61;
-  font: 700 22px 'Manrope', sans-serif;
+  font: 700 22px var(--font-display), sans-serif;
 }
 
 .state-eyebrow {
@@ -73,7 +73,7 @@
 .workspace-placeholder h1 {
   margin: 0 0 9px;
   color: #17231f;
-  font: 700 28px 'Manrope', sans-serif;
+  font: 700 28px var(--font-display), sans-serif;
   letter-spacing: -.035em;
 }
 

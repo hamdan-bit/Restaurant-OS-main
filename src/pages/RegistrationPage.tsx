@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Button, Form, Message } from 'semantic-ui-react'
 import AppShell from '../components/AppShell'
 import { useAuth } from '../contexts/AuthContext'
@@ -36,5 +36,53 @@ export default function RegistrationPage() {
     }
   }
 
-  return <AppShell><section className="auth-container"><div className="auth-card"><h1>Register your restaurant</h1><p className="auth-subtitle">Submit your workspace for platform approval.</p>{error && <Message className="auth-error" negative role="alert">{error}</Message>}<Form onSubmit={submit} className="auth-form"><Form.Input id="registration-business" label="Restaurant name" value={businessName} onChange={(_, data) => setBusinessName(String(data.value))} required /><Form.Input id="registration-slug" label="Public URL slug" value={publicSlug} onChange={(_, data) => setPublicSlug(String(data.value).toLowerCase().replace(/[^a-z0-9-]/g, '-'))} required /><Form.Input id="registration-owner" label="Owner name" value={ownerName} onChange={(_, data) => setOwnerName(String(data.value))} required /><Form.Input id="registration-phone" label="Contact phone" type="tel" value={contactPhone} onChange={(_, data) => setContactPhone(String(data.value))} /><Button primary type="submit" className="auth-button" disabled={loading} loading={loading} aria-busy={loading}>{loading ? 'Submitting…' : 'Submit for approval'}</Button></Form></div></section></AppShell>
+  return (
+    <AppShell>
+      <section className="auth-container">
+        <div className="auth-card">
+          <Link className="auth-brand" to="/" aria-label="FairPrice Restaurant OS home">
+            <span className="auth-brand-mark" aria-hidden="true">F</span>
+            <span className="auth-brand-name">FairPrice <small>Restaurant OS</small></span>
+          </Link>
+
+          <h1>Register your restaurant</h1>
+          <p className="auth-subtitle">Submit your workspace for platform approval.</p>
+          {error && <Message className="auth-error" negative role="alert">{error}</Message>}
+          <Form onSubmit={submit} className="auth-form">
+            <Form.Input
+              id="registration-business"
+              label="Restaurant name"
+              value={businessName}
+              onChange={(_, data) => setBusinessName(String(data.value))}
+              required
+            />
+            <Form.Input
+              id="registration-slug"
+              label="Public URL slug"
+              value={publicSlug}
+              onChange={(_, data) => setPublicSlug(String(data.value).toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
+              required
+            />
+            <Form.Input
+              id="registration-owner"
+              label="Owner name"
+              value={ownerName}
+              onChange={(_, data) => setOwnerName(String(data.value))}
+              required
+            />
+            <Form.Input
+              id="registration-phone"
+              label="Contact phone"
+              type="tel"
+              value={contactPhone}
+              onChange={(_, data) => setContactPhone(String(data.value))}
+            />
+            <Button primary type="submit" className="auth-button" disabled={loading} loading={loading} aria-busy={loading}>
+              {loading ? 'Submitting…' : 'Submit for approval'}
+            </Button>
+          </Form>
+        </div>
+      </section>
+    </AppShell>
+  )
 }

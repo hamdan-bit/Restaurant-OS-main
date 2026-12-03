@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button, Form, Message } from 'semantic-ui-react'
+import PasswordVisibilityToggle from '../components/PasswordVisibilityToggle'
 import { useAuth } from '../contexts/AuthContext'
 import { createAndSubmitRegistrationApplication } from '../lib/data-services'
 import './Auth.css'
@@ -8,6 +9,7 @@ import './Auth.css'
 export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [passwordVisible, setPasswordVisible] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const { signIn } = useAuth()
@@ -49,34 +51,51 @@ export default function Login() {
   return (
     <div className="auth-container">
       <div className="auth-card">
+        <Link className="auth-brand" to="/" aria-label="FairPrice Restaurant OS home">
+          <span className="auth-brand-mark" aria-hidden="true">F</span>
+          <span className="auth-brand-name">FairPrice <small>Restaurant OS</small></span>
+        </Link>
+
         <h1>Welcome back</h1>
         <p className="auth-subtitle">Sign in to Restaurant OS</p>
 
         {error && <Message className="auth-error" negative role="alert">{error}</Message>}
 
         <Form onSubmit={handleSubmit} className="auth-form">
-          <Form.Input
-            id="email"
-            label="Email"
-            type="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(_, data) => setEmail(String(data.value))}
-            required
-            autoComplete="email"
-          />
+          <Form.Field>
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(event) => setEmail(event.currentTarget.value)}
+              required
+              autoComplete="email"
+            />
+          </Form.Field>
 
-          <Form.Input
-            id="password"
-            label="Password"
-            type="password"
-            placeholder="Enter your password"
-            value={password}
-            onChange={(_, data) => setPassword(String(data.value))}
-            required
-            minLength={6}
-            autoComplete="current-password"
-          />
+          <Form.Field className="auth-password-field">
+            <label htmlFor="password">Password</label>
+            <div className="auth-password-wrap">
+              <input
+                id="password"
+                name="password"
+                type={passwordVisible ? 'text' : 'password'}
+                placeholder="Enter your password"
+                value={password}
+                onChange={(event) => setPassword(event.currentTarget.value)}
+                required
+                minLength={6}
+                autoComplete="current-password"
+              />
+              <PasswordVisibilityToggle
+                visible={passwordVisible}
+                onToggle={() => setPasswordVisible((visible) => !visible)}
+              />
+            </div>
+          </Form.Field>
 
           <Button primary type="submit" className="auth-button" disabled={loading} loading={loading} aria-busy={loading}>
             {loading ? 'Signing in…' : 'Sign In'}

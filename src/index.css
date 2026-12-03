@@ -1,4 +1,8 @@
 :root {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
+  --text-primary: #1C1917;
+  --text-muted: #57534E;
   --text: #746b5c;
   --text-h: #30271f;
   --bg: #fbf6ed;
@@ -19,8 +23,8 @@
   --shadow-card: 0 14px 36px rgba(74, 48, 28, 0.08);
   --radius-card: 18px;
 
-  --sans: 'DM Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: 'Manrope', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --sans: var(--font-sans);
+  --heading: var(--font-display);
   --mono: ui-monospace, Consolas, monospace;
 
   font: 16px/1.55 var(--sans);
@@ -53,6 +57,12 @@ textarea,
 .ui.table,
 .ui.statistic {
   font-family: var(--sans);
+}
+
+body {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
+  font-family: var(--font-sans);
 }
 
 .ui.button {
@@ -139,6 +149,8 @@ textarea,
 }
 
 :root[data-theme='dark'] {
+  --text-primary: #fff5e7;
+  --text-muted: #c1b6a4;
   --text: #dfd1bd;
   --text-h: #fff5e7;
   --bg: #28231d;
@@ -308,6 +320,20 @@ form[aria-busy='true'] button[type='submit']::before {
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
+}
+
+:root input:focus-visible,
+:root textarea:focus-visible,
+:root select:focus-visible {
+  outline: none;
+}
+
+:root input:focus,
+:root textarea:focus,
+:root select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
 }
 
 h1,
@@ -540,7 +566,7 @@ code {
   font-family: var(--heading);
 }
 
-:root button:not(.shell-scrim):not(.menu-toggle):not(.close-button):not(.signup-control),
+:root button:not(.shell-scrim):not(.menu-toggle):not(.close-button):not(.signup-control):not(.password-visibility-toggle),
 :root .ui.button:not(.menu-toggle):not(.close-button) {
   display: inline-flex;
   min-height: 40px;
@@ -556,14 +582,14 @@ code {
   box-shadow: none;
 }
 
-:root button:not(.shell-scrim):not(.menu-toggle):not(.close-button):not(.owner-secondary-button):not(.owner-tag-button):not(.order-choice):not(.signup-control),
+:root button:not(.shell-scrim):not(.menu-toggle):not(.close-button):not(.owner-secondary-button):not(.owner-tag-button):not(.order-choice):not(.signup-control):not(.password-visibility-toggle),
 :root .ui.button:not(.basic):not(.secondary):not(.negative):not(.icon):not(.menu-toggle):not(.close-button):not(.landing-signin):not(.landing-nav-cta):not(.landing-primary-cta):not(.landing-secondary-cta) {
   border-color: var(--accent-strong);
   background: var(--accent-strong);
   color: #fff;
 }
 
-:root button:not(.shell-scrim):not(.menu-toggle):not(.close-button):not(.owner-secondary-button):not(.owner-tag-button):not(.order-choice):not(.signup-control):hover:not(:disabled),
+:root button:not(.shell-scrim):not(.menu-toggle):not(.close-button):not(.owner-secondary-button):not(.owner-tag-button):not(.order-choice):not(.signup-control):not(.password-visibility-toggle):hover:not(:disabled),
 :root .ui.button:not(.basic):not(.secondary):not(.negative):not(.icon):not(.menu-toggle):not(.close-button):not(.disabled):not(.landing-signin):not(.landing-nav-cta):not(.landing-primary-cta):not(.landing-secondary-cta):hover {
   border-color: var(--accent);
   background: var(--accent);
@@ -571,13 +597,13 @@ code {
   transform: translateY(-1px);
 }
 
-:root button:not(.shell-scrim):not(.menu-toggle):not(.close-button):not(.signup-control):focus-visible,
+:root button:not(.shell-scrim):not(.menu-toggle):not(.close-button):not(.signup-control):not(.password-visibility-toggle):focus-visible,
 :root .ui.button:not(.menu-toggle):not(.close-button):focus-visible {
   outline: 3px solid var(--accent-border);
   outline-offset: 2px;
 }
 
-:root button:not(.shell-scrim):not(.signup-control):disabled,
+:root button:not(.shell-scrim):not(.signup-control):not(.password-visibility-toggle):disabled,
 :root .ui.button.disabled,
 :root .ui.button:disabled {
   cursor: not-allowed;
@@ -653,4 +679,115 @@ code {
   border-color: var(--accent);
   background: var(--surface-soft);
   box-shadow: 0 0 0 2px var(--accent-bg);
+}
+
+:root button.password-visibility-toggle {
+  display: inline-flex;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #57534E;
+  box-shadow: none;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+:root button.password-visibility-toggle:hover:not(:disabled) {
+  background: transparent;
+  color: #1C1917;
+  opacity: 1;
+  transform: none;
+}
+
+:root button.password-visibility-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+:root button.password-visibility-toggle svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+:root[data-theme='dark'] .auth-container button.password-visibility-toggle {
+  color: var(--text-muted);
+}
+
+:root[data-theme='dark'] .auth-container button.password-visibility-toggle:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+:root input,
+:root textarea,
+:root select,
+:root button,
+:root .ui.button {
+  font-family: var(--font-sans) !important;
+  font-size: 0.9375rem !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.01em !important;
+}
+
+:root input::placeholder,
+:root textarea::placeholder {
+  font-family: var(--font-sans) !important;
+  font-size: 0.9375rem !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.01em !important;
+}
+
+:root .signup-field > input:focus {
+  border-color: #A33B24 !important;
+  background-color: #FAF7F2 !important;
+  box-shadow: 0 0 0 3px rgba(163, 59, 36, 0.12) !important;
+  outline: none !important;
+}
+
+:root .signup-password-wrap input:focus {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+:root .auth-form .field > input {
+  border: 1px solid rgba(28, 25, 23, 0.16) !important;
+  border-radius: 12px !important;
+  background: #F4EFE6 !important;
+}
+
+:root .auth-form .field .ui.input > input {
+  border: 1px solid rgba(28, 25, 23, 0.16) !important;
+  border-radius: 12px !important;
+  background: #F4EFE6 !important;
+}
+
+:root .auth-form .field > input:focus,
+:root .auth-form .field .ui.input > input:focus {
+  border-color: #A33B24 !important;
+  background: #FAF7F2 !important;
+  box-shadow: 0 0 0 3px rgba(163, 59, 36, 0.12) !important;
+  outline: none !important;
+}
+
+:root .auth-form .auth-password-wrap input {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+:root .auth-form .auth-password-wrap:focus-within {
+  border-color: #A33B24 !important;
+  background: #FAF7F2 !important;
+  box-shadow: 0 0 0 3px rgba(163, 59, 36, 0.12) !important;
 }
