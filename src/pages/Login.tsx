@@ -1,31 +1,102 @@
-import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Button, Form, Message } from 'semantic-ui-react'
+import { useState, type FormEvent, type MouseEvent } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import PasswordVisibilityToggle from '../components/PasswordVisibilityToggle'
 import { useAuth } from '../contexts/AuthContext'
 import { createAndSubmitRegistrationApplication } from '../lib/data-services'
 import './Auth.css'
 
+function isValidEmail(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+}
+
 export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [passwordVisible, setPasswordVisible] = useState(false)
+  const [resetPassword, setResetPassword] = useState('')
+  const [confirmResetPassword, setConfirmResetPassword] = useState('')
+  const [keepSignedIn, setKeepSignedIn] = useState(
+    () => window.localStorage.getItem('fairprice-keep-signed-in') === 'true',
+  )
   const [error, setError] = useState<string | null>(null)
+  const [validationError, setValidationError] = useState<string | null>(null)
+  const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const { signIn } = useAuth()
+  const [loadingAction, setLoadingAction] = useState<'sign-in' | 'reset' | 'update' | null>(null)
+  const [isShaking, setIsShaking] = useState(false)
+  const { signIn, resetPassword: sendPasswordReset, updatePassword } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const pageKey = location.key
+  const recoveryMode = new URLSearchParams(location.search).get('recovery') === '1'
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
+  function triggerShake(focusInvalidField = true) {
+    setIsShaking(false)
+    window.requestAnimationFrame(() => {
+      setIsShaking(true)
+      if (focusInvalidField) {
+        document.querySelector<HTMLInputElement>('.login-page [aria-invalid="true"]')?.focus({ preventScroll: true })
+      }
+    })
+  }
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
     setError(null)
+    setValidationError(null)
+
+    if (recoveryMode) {
+      if (resetPassword.length < 6) {
+        setValidationError('Use at least 6 characters for your new password.')
+        triggerShake()
+        return
+      }
+      if (resetPassword !== confirmResetPassword) {
+        setValidationError('Passwords do not match.')
+        triggerShake()
+        return
+      }
+
+      setLoading(true)
+      setLoadingAction('update')
+      try {
+        const { error: updateError } = await updatePassword(resetPassword)
+        if (updateError) {
+          setError(updateError.message)
+          triggerShake()
+          return
+        }
+        navigate('/dashboard', { replace: true })
+      } catch (reason: unknown) {
+        setError(reason instanceof Error ? reason.message : 'Password update failed. Please try again.')
+        triggerShake()
+      } finally {
+        setLoading(false)
+        setLoadingAction(null)
+      }
+      return
+    }
+
+    const trimmedEmail = email.trim()
+    if (!isValidEmail(trimmedEmail) || !password) {
+      setValidationError(!trimmedEmail ? 'Enter your email address.' : !isValidEmail(trimmedEmail) ? 'Enter a valid email address.' : 'Enter your password.')
+      triggerShake()
+      return
+    }
+
     setLoading(true)
+    setLoadingAction('sign-in')
+    setIsShaking(false)
 
-    const { error } = await signIn(email, password)
+    try {
+      const { error: signInError } = await signIn(trimmedEmail, password, keepSignedIn)
 
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-    } else {
+      if (signInError) {
+        setError(signInError.message)
+        triggerShake()
+        return
+      }
+
       const draft = localStorage.getItem('fairprice-registration-draft')
       if (draft) {
         try {
@@ -40,72 +111,233 @@ export default function Login() {
           localStorage.removeItem('fairprice-registration-draft')
         } catch (registrationError: unknown) {
           setError(registrationError instanceof Error ? registrationError.message : 'Account created, but registration could not be submitted.')
-          setLoading(false)
+          triggerShake()
           return
         }
       }
+
       navigate('/dashboard', { replace: true })
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : 'Sign in failed. Please try again.')
+      triggerShake()
+    } finally {
+      setLoading(false)
+      setLoadingAction(null)
+    }
+  }
+
+  async function handleForgotPassword(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault()
+    setError(null)
+    setValidationError(null)
+
+    const trimmedEmail = email.trim()
+    if (!isValidEmail(trimmedEmail)) {
+      setValidationError(!trimmedEmail ? 'Enter your email above to receive a secure reset link.' : 'Enter a valid email address.')
+      triggerShake(false)
+      document.getElementById('email')?.focus()
+      return
+    }
+
+    setLoading(true)
+    setLoadingAction('reset')
+    try {
+      const { error: resetError } = await sendPasswordReset(trimmedEmail)
+      if (resetError) {
+        setError(resetError.message)
+      } else {
+        setRecoveryNotice('If an account exists for this email, a secure password reset link is on its way.')
+      }
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : 'Could not send a reset link. Please try again.')
+    } finally {
+      setLoading(false)
+      setLoadingAction(null)
     }
   }
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <Link className="auth-brand" to="/" aria-label="FairPrice Restaurant OS home">
-          <span className="auth-brand-mark" aria-hidden="true">F</span>
-          <span className="auth-brand-name">FairPrice <small>Restaurant OS</small></span>
+    <main className="login-page" key={pageKey}>
+      <section className="login-surface" aria-label="Sign in to FairPrice Restaurant OS">
+        <Link className="login-brand" to="/" aria-label="FairPrice Restaurant OS home">
+          <span className="login-brand-mark" aria-hidden="true">F</span>
+          <span className="login-brand-name">FairPrice <small>Restaurant OS</small></span>
         </Link>
 
-        <h1>Welcome back</h1>
-        <p className="auth-subtitle">Sign in to Restaurant OS</p>
+        <div className={`login-content${isShaking ? ' login-content--invalid' : ''}`}>
+          <div className="login-heading">
+            <h1>{recoveryMode ? <>Choose a new <i>password.</i></> : <>Welcome <i>back.</i></>}</h1>
+          </div>
 
-        {error && <Message className="auth-error" negative role="alert">{error}</Message>}
+          {(error || validationError) && (
+            <p className="login-error" role="alert" id="login-error">
+              {error || validationError}
+            </p>
+          )}
 
-        <Form onSubmit={handleSubmit} className="auth-form">
-          <Form.Field>
-            <label htmlFor="email">Email</label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(event) => setEmail(event.currentTarget.value)}
-              required
-              autoComplete="email"
-            />
-          </Form.Field>
+          {recoveryNotice && <p className="login-recovery-notice" role="status">{recoveryNotice}</p>}
 
-          <Form.Field className="auth-password-field">
-            <label htmlFor="password">Password</label>
-            <div className="auth-password-wrap">
-              <input
-                id="password"
-                name="password"
-                type={passwordVisible ? 'text' : 'password'}
-                placeholder="Enter your password"
-                value={password}
-                onChange={(event) => setPassword(event.currentTarget.value)}
-                required
-                minLength={6}
-                autoComplete="current-password"
-              />
-              <PasswordVisibilityToggle
-                visible={passwordVisible}
-                onToggle={() => setPasswordVisible((visible) => !visible)}
-              />
-            </div>
-          </Form.Field>
+          <form
+            className="login-form"
+            onSubmit={handleSubmit}
+            noValidate
+            aria-describedby={error || validationError ? 'login-error' : undefined}
+          >
+            {!recoveryMode ? (
+              <>
+                <div className="login-field">
+                  <label htmlFor="email">Email <span aria-hidden="true">*</span></label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    placeholder="you@restaurant.com"
+                    value={email}
+                    onChange={(event) => {
+                      setEmail(event.currentTarget.value)
+                      setValidationError(null)
+                      setError(null)
+                      setRecoveryNotice(null)
+                      setIsShaking(false)
+                    }}
+                    autoComplete="email"
+                    required
+                    aria-invalid={Boolean(validationError && (!email.trim() || !isValidEmail(email.trim())))}
+                    aria-describedby={error || validationError ? 'login-error' : undefined}
+                  />
+                </div>
 
-          <Button primary type="submit" className="auth-button" disabled={loading} loading={loading} aria-busy={loading}>
-            {loading ? 'Signing in…' : 'Sign In'}
-          </Button>
-        </Form>
+                <div className="login-field">
+                  <div className="login-label-row">
+                    <label htmlFor="password">Password <span aria-hidden="true">*</span></label>
+                    <a className="login-forgot-link" href="#forgot-password" onClick={handleForgotPassword}>
+                      Forgot password?
+                    </a>
+                  </div>
+                  <div className="login-password-wrap">
+                    <input
+                      id="password"
+                      name="password"
+                      type={passwordVisible ? 'text' : 'password'}
+                      placeholder="Enter your password"
+                      value={password}
+                      onChange={(event) => {
+                        setPassword(event.currentTarget.value)
+                        setValidationError(null)
+                        setError(null)
+                        setIsShaking(false)
+                      }}
+                      autoComplete="current-password"
+                      required
+                      aria-invalid={Boolean(validationError && !password)}
+                      aria-describedby={error || validationError ? 'login-error' : undefined}
+                    />
+                    <PasswordVisibilityToggle
+                      visible={passwordVisible}
+                      onToggle={() => setPasswordVisible((visible) => !visible)}
+                    />
+                  </div>
+                </div>
 
-        <p className="auth-footer">
-          Don't have an account? <Link to="/signup">Sign up</Link>
-        </p>
-      </div>
-    </div>
+                <label className="login-remember">
+                  <span className="login-checkbox-control">
+                    <input
+                      type="checkbox"
+                      checked={keepSignedIn}
+                      onChange={(event) => setKeepSignedIn(event.currentTarget.checked)}
+                      aria-label="Keep me signed in"
+                    />
+                    <span className="login-checkbox-visual" aria-hidden="true">
+                      <svg viewBox="0 0 16 16" focusable="false">
+                        <path d="m3.25 8.25 3.1 3.1 6.4-6.7" />
+                      </svg>
+                    </span>
+                  </span>
+                  <span>Keep me signed in</span>
+                </label>
+              </>
+            ) : (
+              <>
+                <div className="login-field">
+                  <label htmlFor="reset-password">New password <span aria-hidden="true">*</span></label>
+                  <div className="login-password-wrap">
+                    <input
+                      id="reset-password"
+                      name="new-password"
+                      type={passwordVisible ? 'text' : 'password'}
+                      placeholder="At least 6 characters"
+                      value={resetPassword}
+                      onChange={(event) => {
+                        setResetPassword(event.currentTarget.value)
+                        setValidationError(null)
+                        setError(null)
+                        setIsShaking(false)
+                      }}
+                      autoComplete="new-password"
+                      required
+                      minLength={6}
+                      aria-invalid={Boolean(validationError && resetPassword.length < 6)}
+                      aria-describedby={error || validationError ? 'login-error' : undefined}
+                    />
+                    <PasswordVisibilityToggle
+                      visible={passwordVisible}
+                      onToggle={() => setPasswordVisible((visible) => !visible)}
+                    />
+                  </div>
+                </div>
+                <div className="login-field">
+                  <label htmlFor="confirm-reset-password">Confirm new password <span aria-hidden="true">*</span></label>
+                  <input
+                    id="confirm-reset-password"
+                    name="confirm-new-password"
+                    type="password"
+                    placeholder="Enter your new password again"
+                    value={confirmResetPassword}
+                    onChange={(event) => {
+                      setConfirmResetPassword(event.currentTarget.value)
+                      setValidationError(null)
+                      setError(null)
+                      setIsShaking(false)
+                    }}
+                    autoComplete="new-password"
+                    required
+                    aria-invalid={Boolean(validationError && resetPassword !== confirmResetPassword)}
+                    aria-describedby={error || validationError ? 'login-error' : undefined}
+                  />
+                </div>
+              </>
+            )}
+
+            <button className="login-submit" type="submit" disabled={loading} aria-busy={loading}>
+              {loading ? (
+                <>
+                  <span className="login-spinner" aria-hidden="true" />
+                  <span>
+                    {loadingAction === 'reset'
+                      ? 'Sending reset link...'
+                      : loadingAction === 'update'
+                        ? 'Updating password...'
+                        : 'Signing in...'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span>{recoveryMode ? 'Update password' : 'Sign in'}</span>
+                  {!recoveryMode && <span className="login-submit-arrow" aria-hidden="true">→</span>}
+                </>
+              )}
+            </button>
+          </form>
+
+          <p className="login-footer">
+            {recoveryMode ? (
+              <Link to="/login">Back to sign in</Link>
+            ) : (
+              <>New to FairPrice? <Link to="/signup">Start your restaurant</Link></>
+            )}
+          </p>
+        </div>
+      </section>
+    </main>
   )
 }

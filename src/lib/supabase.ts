@@ -11,10 +11,35 @@ if (!supabaseUrl || !supabaseAnonKey) {
   )
 }
 
+const rememberSessionKey = 'fairprice-keep-signed-in'
+let persistAuthSession = typeof window === 'undefined'
+  || window.localStorage.getItem(rememberSessionKey) !== 'false'
+
+export function setAuthSessionPersistence(remember: boolean) {
+  persistAuthSession = remember
+  window.localStorage.setItem(rememberSessionKey, String(remember))
+}
+
+const authStorage = {
+  getItem(key: string) {
+    const storage = persistAuthSession ? window.localStorage : window.sessionStorage
+    return storage.getItem(key)
+  },
+  setItem(key: string, value: string) {
+    const storage = persistAuthSession ? window.localStorage : window.sessionStorage
+    storage.setItem(key, value)
+  },
+  removeItem(key: string) {
+    window.localStorage.removeItem(key)
+    window.sessionStorage.removeItem(key)
+  },
+}
+
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
+    storage: authStorage,
   },
 })

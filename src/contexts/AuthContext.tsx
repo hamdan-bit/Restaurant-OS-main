@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { User, Session } from '@supabase/supabase-js'
-import { supabase } from '../lib/supabase'
+import { setAuthSessionPersistence, supabase } from '../lib/supabase'
 
 interface AuthContextType {
   user: User | null
@@ -17,7 +17,9 @@ interface AuthContextType {
     password: string,
     metadata?: Record<string, string>,
   ) => Promise<{ error: Error | null }>
-  signIn: (email: string, password: string) => Promise<{ error: Error | null }>
+  signIn: (email: string, password: string, rememberSession?: boolean) => Promise<{ error: Error | null }>
+  resetPassword: (email: string) => Promise<{ error: Error | null }>
+  updatePassword: (password: string) => Promise<{ error: Error | null }>
   signOut: () => Promise<void>
 }
 
@@ -68,11 +70,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error }
   }
 
-  const signIn = async (email: string, password: string) => {
+  const signIn = async (email: string, password: string, rememberSession = true) => {
+    setAuthSessionPersistence(rememberSession)
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
     })
+    return { error }
+  }
+
+  const resetPassword = async (email: string) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/login?recovery=1`,
+    })
+    return { error }
+  }
+
+  const updatePassword = async (password: string) => {
+    const { error } = await supabase.auth.updateUser({ password })
     return { error }
   }
 
@@ -83,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, session, loading, signUp, signIn, signOut }}
+      value={{ user, session, loading, signUp, signIn, resetPassword, updatePassword, signOut }}
     >
       {children}
     </AuthContext.Provider>
