@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
-import { Button, Icon } from 'semantic-ui-react'
 import { useAuth } from '../contexts/AuthContext'
 import { listMyRestaurants } from '../lib/data-services'
 import { supabase } from '../lib/supabase'
@@ -11,6 +10,47 @@ export type AppRole = 'owner' | 'manager' | 'platform'
 
 type NavItem = { label: string; to: string; action?: boolean }
 type NavGroup = { label: string; items: NavItem[] }
+type NavIconName = 'layout' | 'check' | 'store' | 'card' | 'repeat' | 'receipt' | 'users' | 'support' | 'activity' | 'shield'
+
+const platformIcons: Record<string, NavIconName> = {
+  '/platform': 'layout',
+  '/platform/registrations': 'check',
+  '/platform/tenants': 'store',
+  '/platform/plans': 'card',
+  '/platform/subscriptions': 'repeat',
+  '/platform/billing': 'receipt',
+  '/platform/users': 'users',
+  '/platform/support': 'support',
+  '/platform/health': 'activity',
+  '/platform/audit': 'shield',
+}
+
+function navigationIcon(role: AppRole, item: NavItem): NavIconName {
+  if (role === 'platform') return platformIcons[item.to] ?? 'layout'
+  if (/staff|customers|team|managers/i.test(item.label)) return 'users'
+  if (/payments|billing/i.test(item.label)) return 'card'
+  if (/orders|history/i.test(item.label)) return 'receipt'
+  if (/report|health/i.test(item.label)) return 'activity'
+  if (/menu|tables|seats|qr/i.test(item.label)) return 'store'
+  if (/settings|account/i.test(item.label)) return 'shield'
+  return 'layout'
+}
+
+function NavIcon({ name }: { name: NavIconName }) {
+  const paths: Record<NavIconName, ReactNode> = {
+    layout: <><rect x="3" y="3" width="8" height="8" rx="1" /><rect x="13" y="3" width="8" height="5" rx="1" /><rect x="13" y="10" width="8" height="11" rx="1" /><rect x="3" y="13" width="8" height="8" rx="1" /></>,
+    check: <><circle cx="12" cy="12" r="9" /><path d="m8 12 2.5 2.5L16 9" /></>,
+    store: <><path d="m3 9 2-6h14l2 6" /><path d="M5 9v12h14V9M9 21v-7h6v7M3 9h18" /></>,
+    card: <><rect x="2.5" y="5" width="19" height="14" rx="2" /><path d="M2.5 10h19M6 15h4" /></>,
+    repeat: <><path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3" /></>,
+    receipt: <><path d="M4 3v18l3-2 3 2 3-2 3 2 3-2 1 1V3l-1 1-3-2-3 2-3-2-3 2-3-1Z" /><path d="M8 9h8M8 13h8" /></>,
+    users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
+    support: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3" /><path d="m5.64 5.64 4.24 4.24m4.24 4.24 4.24 4.24m0-12.72-4.24 4.24m-4.24 4.24-4.24 4.24" /></>,
+    activity: <><path d="M3 12h4l3-9 4 18 3-9h4" /></>,
+    shield: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" /><path d="m9 12 2 2 4-4" /></>,
+  }
+  return <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
+}
 
 const navigation: Record<AppRole, NavItem[]> = {
   owner: [
@@ -113,14 +153,10 @@ export default function AppShell({
     const stored = window.localStorage.getItem('fairprice-workspace-name')
     return stored || workspaceName
   })
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const stored = window.localStorage.getItem('fairprice-theme')
-    return stored === 'dark' ? 'dark' : 'light'
-  })
   const [profileOpen, setProfileOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState<string | null>(null)
-  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [navigationOpen, setNavigationOpen] = useState(false)
   const [actionCount, setActionCount] = useState(0)
   const { user, signOut } = useAuth()
   const { pathname } = useLocation()
@@ -130,14 +166,18 @@ export default function AppShell({
   const profileButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    if (!mobileNavOpen) return
+    document.documentElement.removeAttribute('data-theme')
+  }, [])
+
+  useEffect(() => {
+    if (!navigationOpen) return
     const menuToggle = menuToggleRef.current
     const closeOnEscape = (event: KeyboardEvent) => {
       const sidebar = sidebarRef.current
       if (!sidebar) return
 
       if (event.key === 'Escape') {
-        setMobileNavOpen(false)
+        setNavigationOpen(false)
         menuToggle?.focus()
         return
       }
@@ -162,11 +202,7 @@ export default function AppShell({
       window.removeEventListener('keydown', closeOnEscape)
       menuToggle?.focus()
     }
-  }, [mobileNavOpen])
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-  }, [theme])
+  }, [navigationOpen])
 
   useEffect(() => {
     if (!profileOpen) return
@@ -227,12 +263,6 @@ export default function AppShell({
     }
   }
 
-  const toggleTheme = () => {
-    const next = theme === 'light' ? 'dark' : 'light'
-    setTheme(next)
-    window.localStorage.setItem('fairprice-theme', next)
-    document.documentElement.dataset.theme = next
-  }
   const displayWorkspaceName = workspaceName === 'Restaurant workspace' ? stableWorkspaceName : workspaceName
   const accountName = displayName(user)
   const workspacePath = role === 'platform' ? '/platform' : `/${role}`
@@ -244,11 +274,12 @@ export default function AppShell({
     <div className="app-shell">
       <aside
         ref={sidebarRef}
-        className={`app-sidebar${mobileNavOpen ? ' is-open' : ''}`}
+        className={`app-sidebar${navigationOpen ? ' is-open' : ''}`}
         id="workspace-navigation"
-        role={mobileNavOpen ? 'dialog' : undefined}
-        aria-modal={mobileNavOpen || undefined}
-        aria-label={mobileNavOpen ? 'Workspace navigation' : undefined}
+        role={navigationOpen ? 'dialog' : undefined}
+        aria-modal={navigationOpen || undefined}
+        aria-hidden={!navigationOpen}
+        aria-label={navigationOpen ? 'Workspace navigation' : undefined}
       >
         <div className="sidebar-header">
           <Link className="shell-brand" to="/" aria-label="FairPrice Restaurant OS home">
@@ -270,9 +301,9 @@ export default function AppShell({
                   key={item.to}
                   to={item.to}
                   end={item.to === `/${role}`}
-                  onClick={() => setMobileNavOpen(false)}
+                  onClick={() => setNavigationOpen(false)}
                 >
-                  <span className="nav-indicator" aria-hidden="true" />
+                  <NavIcon name={navigationIcon(role, item)} />
                   <span className="nav-label">{item.label}</span>
                   {(role === 'platform' && item.to === '/platform/registrations' || role !== 'platform' && item.to.includes('orders')) && actionCount > 0 && (
                     <b className="nav-badge">{actionCount > 9 ? '9+' : actionCount}</b>
@@ -286,7 +317,7 @@ export default function AppShell({
           <span className="sidebar-status"><i aria-hidden="true" />Workspace active</span>
         </div>
       </aside>
-      {mobileNavOpen && <button className="shell-scrim" type="button" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
+      {navigationOpen && <button className="shell-scrim" type="button" aria-label="Close navigation" onClick={() => setNavigationOpen(false)} />}
       <div className="shell-main">
         <header className="shell-topbar">
           <div className="shell-topbar-leading">
@@ -294,23 +325,23 @@ export default function AppShell({
               className="ui button menu-toggle"
               ref={menuToggleRef}
               type="button"
-              aria-expanded={mobileNavOpen}
+              aria-expanded={navigationOpen}
               aria-controls="workspace-navigation"
-              aria-label={mobileNavOpen ? 'Close navigation' : 'Open navigation'}
-              onClick={() => setMobileNavOpen((open) => !open)}
+              aria-label={navigationOpen ? 'Close navigation' : 'Open navigation'}
+              onClick={() => setNavigationOpen((open) => !open)}
             >
-              <Icon name={mobileNavOpen ? 'close' : 'bars'} aria-hidden="true" />
+              <span aria-hidden="true">{navigationOpen ? '×' : '☰'}</span>
             </button>
+            <Link className="shell-header-brand" to="/" aria-label="FairPrice Restaurant OS home">
+              <span className="brand-mark">F</span>
+              <span><strong>FairPrice</strong><small>Restaurant OS</small></span>
+            </Link>
             <div className="topbar-context">
               <span>{displayWorkspaceName}</span>
               <strong>{currentPageLabel}</strong>
             </div>
           </div>
           <div className="topbar-actions">
-            <Button basic className="topbar-account" type="button" onClick={toggleTheme}>
-              <Icon name={theme === 'light' ? 'moon' : 'sun'} aria-hidden="true" />
-              {theme === 'light' ? 'Dark mode' : 'Light mode'}
-            </Button>
             <div className="shell-user-menu" ref={profileMenuRef}>
               <button
                 ref={profileButtonRef}
@@ -337,9 +368,10 @@ export default function AppShell({
                   <span>{user?.email ?? 'Email unavailable'}</span>
                   <span className="profile-role">{roleLabels[role]}</span>
                   {signOutError && <p className="profile-error" role="alert">{signOutError}</p>}
-                  <Button primary type="button" onClick={handleSignOut} disabled={signingOut} loading={signingOut}>
+                  <button className="ui button primary profile-signout" type="button" onClick={handleSignOut} disabled={signingOut} aria-busy={signingOut}>
+                    {signingOut && <span className="shell-inline-spinner" aria-hidden="true" />}
                     {signingOut ? 'Signing out…' : 'Sign out'}
-                  </Button>
+                  </button>
                 </section>
               )}
             </div>

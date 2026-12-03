@@ -679,3 +679,405 @@
     animation: none;
   }
 }
+
+.app-shell {
+  --sidebar-width: 280px;
+  display: block;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.app-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 60;
+  width: min(280px, 85vw);
+  height: 100vh;
+  height: 100dvh;
+  padding: 18px 16px 14px;
+  background: var(--sidebar-bg);
+  color: #FAF7F2;
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 260ms;
+}
+
+.app-sidebar.is-open {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+.sidebar-header {
+  gap: 14px;
+}
+
+.shell-brand,
+.shell-brand:hover,
+.shell-brand:focus-visible,
+.shell-brand:visited {
+  color: #FAF7F2;
+  text-decoration: none;
+}
+
+.brand-mark {
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent-primary);
+  color: #FAF7F2;
+  font-family: var(--font-display);
+}
+
+.shell-brand strong {
+  color: #FAF7F2;
+}
+
+.shell-brand small {
+  color: #B8C7C0;
+}
+
+.workspace-switcher {
+  border-color: rgba(250, 247, 242, 0.12);
+  background: rgba(250, 247, 242, 0.06);
+  color: #FAF7F2;
+}
+
+.shell-nav {
+  flex: 0 1 auto;
+  gap: 9px;
+  overflow: visible;
+  margin: 15px -4px 10px;
+  padding: 0 4px;
+  scrollbar-width: none;
+}
+
+.shell-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.nav-group {
+  gap: 2px;
+}
+
+.nav-group-label {
+  margin: 0 0 3px;
+  color: #B8A99D;
+}
+
+.shell-nav a {
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  min-height: 36px;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  color: #D7CFC9;
+  font-size: 11px;
+}
+
+.shell-nav a:hover,
+.shell-nav a.active {
+  border-color: rgba(250, 247, 242, 0.08);
+  background: rgba(250, 247, 242, 0.1);
+  color: #FFFFFF;
+}
+
+.nav-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
+.shell-nav a.active .nav-icon {
+  color: #E5A98A;
+}
+
+.nav-badge {
+  background: #E6B28A;
+  color: #261B16;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-color: rgba(250, 247, 242, 0.12);
+}
+
+.sidebar-status {
+  color: #B8C7C0;
+}
+
+.shell-main {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.shell-topbar {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 76px;
+  gap: 20px;
+  padding: 12px clamp(16px, 3.2vw, 48px);
+  border-color: var(--border-light);
+  background: rgba(250, 247, 242, 0.92);
+}
+
+.shell-topbar-leading {
+  gap: 12px;
+}
+
+.shell-header-brand,
+.shell-header-brand:hover,
+.shell-header-brand:focus-visible,
+.shell-header-brand:visited {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.shell-header-brand .brand-mark {
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+}
+
+.shell-header-brand strong,
+.shell-header-brand small {
+  display: block;
+}
+
+.shell-header-brand strong {
+  color: var(--text-primary);
+  font: 700 13px/1.1 var(--font-sans);
+}
+
+.shell-header-brand small {
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 9px;
+}
+
+.topbar-context {
+  padding-left: 12px;
+  border-left: 1px solid var(--border-light);
+}
+
+.topbar-context span {
+  color: var(--text-muted);
+}
+
+.topbar-context strong {
+  color: var(--text-primary);
+  font-family: var(--font-display);
+}
+
+.menu-toggle,
+.ui.button.menu-toggle {
+  display: inline-flex;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  flex: 0 0 44px;
+  padding: 0;
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  background: var(--surface-card);
+  color: var(--text-primary);
+  box-shadow: none;
+  font: 400 20px/1 var(--font-sans);
+}
+
+.menu-toggle:hover,
+.ui.button.menu-toggle:hover {
+  border-color: rgba(163, 59, 36, 0.25);
+  background: #FFFFFF;
+  color: var(--accent-primary);
+}
+
+.topbar-actions {
+  gap: 8px;
+}
+
+.shell-user,
+.ui.button.shell-user {
+  min-height: 44px;
+  border: 1px solid rgba(28, 25, 23, 0.12);
+  border-radius: 12px;
+  background: var(--surface-card);
+  color: var(--text-primary);
+}
+
+.user-avatar {
+  background: #F3EFE6;
+  color: var(--accent-primary);
+}
+
+.shell-user-details strong {
+  color: var(--text-primary);
+  font-size: 11px;
+}
+
+.shell-user-details small,
+.profile-chevron {
+  color: var(--text-muted);
+}
+
+.profile-menu {
+  border-color: var(--border-light);
+  background: var(--surface-card);
+  box-shadow: 0 16px 40px rgba(28, 25, 23, 0.12);
+  color: var(--text-primary);
+}
+
+.profile-menu .profile-signout {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--accent-primary);
+  background: var(--accent-primary);
+  color: #FFFFFF;
+}
+
+.profile-menu .profile-signout:hover:not(:disabled) {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: #FFFFFF;
+}
+
+.shell-inline-spinner {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+
+.profile-menu > small,
+.profile-menu > span {
+  color: var(--text-muted);
+}
+
+.shell-content {
+  width: min(100%, 1680px);
+  padding: clamp(24px, 3.2vw, 48px);
+}
+
+.shell-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: block;
+  border: 0;
+  background: rgba(28, 25, 23, 0.35);
+  backdrop-filter: blur(4px);
+  cursor: default;
+  animation: scrim-fade-in 180ms ease both;
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    display: block;
+  }
+
+  .app-sidebar {
+    width: min(280px, 85vw);
+  }
+
+  .shell-main {
+    width: 100%;
+  }
+}
+
+@media (max-width: 680px) {
+  .shell-topbar {
+    gap: 10px;
+    padding-inline: 14px;
+  }
+
+  .shell-topbar-leading {
+    gap: 8px;
+  }
+
+  .topbar-context {
+    display: none;
+  }
+
+  .shell-user-details,
+  .profile-chevron {
+    display: none;
+  }
+
+  .ui.button.shell-user {
+    width: 44px;
+    justify-content: center;
+    padding: 3px;
+  }
+
+  .shell-content {
+    padding: 24px 16px;
+  }
+}
+
+@media (max-height: 650px) {
+  .app-sidebar {
+    padding-block: 10px 8px;
+  }
+
+  .sidebar-header {
+    gap: 8px;
+  }
+
+  .shell-nav {
+    gap: 4px;
+    margin-block: 10px 6px;
+  }
+
+  .nav-group-label {
+    margin-bottom: 2px;
+  }
+
+  .sidebar-footer {
+    padding-top: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar {
+    transition: none;
+  }
+
+  .shell-scrim {
+    animation: none;
+  }
+
+  .shell-inline-spinner {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-status i {
+    animation: workspace-pulse 1.8s ease-in-out infinite;
+  }
+
+  .shell-inline-spinner {
+    animation: shell-spinner 700ms linear infinite;
+  }
+
+  @keyframes workspace-pulse {
+    50% { box-shadow: 0 0 0 6px rgba(103, 194, 138, 0.06); }
+  }
+
+  @keyframes shell-spinner {
+    to { transform: rotate(360deg); }
+  }
+}

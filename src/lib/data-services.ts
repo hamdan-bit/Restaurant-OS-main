@@ -67,8 +67,28 @@ export type PlatformConsoleData = {
   applications: Tables<'registration_applications'>[]
   restaurants: Restaurant[]
   plans: Tables<'subscription_plans'>[]
+  planEntitlements: Tables<'plan_entitlements'>[]
   subscriptions: Tables<'subscriptions'>[]
+  invoices: Tables<'subscription_invoices'>[]
   auditLogs: Tables<'audit_logs'>[]
+}
+
+export type PlatformAdminDirectoryEntry = {
+  user_id: string
+  full_name: string
+  email: string
+  role: Tables<'platform_users'>['role']
+  is_active: boolean
+  created_at: string
+  last_active_at: string | null
+}
+
+export type PlatformPlanInput = {
+  name: string
+  description: string | null
+  monthly_price: number
+  annual_price: number
+  is_active: boolean
 }
 
 export type OwnerWorkspaceData = {
@@ -413,21 +433,95 @@ export async function getAccountDestination(): Promise<AccountDestination> {
 }
 
 export async function getPlatformConsole(): Promise<PlatformConsoleData> {
-  const [applicationsResult, restaurantsResult, plansResult, subscriptionsResult, auditResult] =
-    await Promise.all([
-      supabase.from('registration_applications').select('*').order('created_at', { ascending: false }).limit(100),
-      supabase.from('restaurants').select('*').order('created_at', { ascending: false }).limit(100),
-      supabase.from('subscription_plans').select('*').order('monthly_price'),
-      supabase.from('subscriptions').select('*').order('created_at', { ascending: false }).limit(100),
-      supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(50),
-    ])
+  const [
+    applicationsResult,
+    restaurantsResult,
+    plansResult,
+    entitlementsResult,
+    subscriptionsResult,
+    invoicesResult,
+    auditResult,
+  ] = await Promise.all([
+    supabase.from('registration_applications').select('*').order('created_at', { ascending: false }).limit(100),
+    supabase.from('restaurants').select('*').order('created_at', { ascending: false }).limit(100),
+    supabase.from('subscription_plans').select('*').order('monthly_price'),
+    supabase.from('plan_entitlements').select('*'),
+    supabase.from('subscriptions').select('*').order('created_at', { ascending: false }).limit(100),
+    supabase.from('subscription_invoices').select('*').order('created_at', { ascending: false }).limit(100),
+    supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(50),
+  ])
   return {
     applications: requireData(applicationsResult.data, applicationsResult.error),
     restaurants: requireData(restaurantsResult.data, restaurantsResult.error),
     plans: requireData(plansResult.data, plansResult.error),
+    planEntitlements: requireData(entitlementsResult.data, entitlementsResult.error),
     subscriptions: requireData(subscriptionsResult.data, subscriptionsResult.error),
+    invoices: requireData(invoicesResult.data, invoicesResult.error),
     auditLogs: requireData(auditResult.data, auditResult.error),
   }
+}
+
+export async function getPlatformAdminDirectory(): Promise<PlatformAdminDirectoryEntry[]> {
+  const { data, error } = await supabase.functions.invoke<PlatformAdminDirectoryEntry[]>('platform-admin-users', {
+    body: { action: 'list' },
+  })
+  return requireData(data, error)
+}
+
+export async function getCurrentPlatformRole(userId: string) {
+  const { data, error } = await supabase
+    .from('platform_users')
+    .select('role, is_active')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  return data?.is_active ? data.role : null
+}
+
+export async function invitePlatformAdmin(input: {
+  email: string
+  fullName: string
+  role: 'PLATFORM_ADMIN' | 'SUPPORT_STAFF'
+}): Promise<PlatformAdminDirectoryEntry> {
+  const { data, error } = await supabase.functions.invoke<PlatformAdminDirectoryEntry>('platform-admin-users', {
+    body: { action: 'invite', ...input },
+  })
+  return requireData(data, error)
+}
+
+export async function saveSubscriptionPlan(input: PlatformPlanInput, planId: string | undefined, featureCodes: string[]) {
+  const query = planId
+    ? supabase.from('subscription_plans').update(input).eq('id', planId)
+    : supabase.from('subscription_plans').insert(input)
+  const { data, error } = await query.select('*').single()
+  const savedPlan = requireData(data, error)
+  const availableFeatures = [
+    'digital_menu',
+    'qr_dine_in_ordering',
+    'remote_ordering',
+    'sales_reports',
+    'advanced_reports',
+    'manager_accounts',
+    'csv_export',
+  ]
+  const { data: currentEntitlements, error: entitlementsError } = await supabase
+    .from('plan_entitlements')
+    .select('feature_code, limit_value')
+    .eq('plan_id', savedPlan.id)
+  if (entitlementsError) throw new Error(entitlementsError.message)
+
+  const limitByFeature = new Map((currentEntitlements ?? []).map((item) => [item.feature_code, item.limit_value]))
+  const { error: saveFeaturesError } = await supabase.from('plan_entitlements').upsert(
+    availableFeatures.map((feature_code) => ({
+      plan_id: savedPlan.id,
+      feature_code,
+      enabled: featureCodes.includes(feature_code),
+      limit_value: limitByFeature.get(feature_code) ?? null,
+    })),
+    { onConflict: 'plan_id,feature_code' },
+  )
+  if (saveFeaturesError) throw new Error(saveFeaturesError.message)
+  return savedPlan
 }
 
 export async function approveRegistration(

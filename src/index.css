@@ -1,31 +1,37 @@
 :root {
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-display: 'Fraunces', Georgia, serif;
+  --font-mono: 'JetBrains Mono', Consolas, monospace;
+  --bg-canvas: #FAF7F2;
+  --surface-card: #FFFFFF;
+  --sidebar-bg: #261B16;
+  --accent-primary: #A33B24;
   --text-primary: #1C1917;
   --text-muted: #57534E;
-  --text: #746b5c;
-  --text-h: #30271f;
-  --bg: #fbf6ed;
-  --surface: #fffdf8;
-  --surface-soft: #faf0df;
-  --surface-tint: #f3e4c9;
-  --border: #eadfce;
-  --code-bg: #f3e8d6;
-  --accent: #b94f35;
-  --accent-strong: #963b2b;
-  --accent-bg: rgba(185, 79, 53, 0.11);
-  --accent-border: rgba(185, 79, 53, 0.38);
-  --accent-gold: #dda33c;
-  --herb: #607344;
+  --text: #57534E;
+  --text-h: #1C1917;
+  --bg: var(--bg-canvas);
+  --surface: var(--surface-card);
+  --surface-soft: #F3EFE6;
+  --surface-tint: #EDE5D9;
+  --border-light: rgba(28, 25, 23, 0.08);
+  --border: rgba(28, 25, 23, 0.08);
+  --code-bg: #F3EFE6;
+  --accent: var(--accent-primary);
+  --accent-strong: #8C301B;
+  --accent-bg: rgba(163, 59, 36, 0.10);
+  --accent-border: rgba(163, 59, 36, 0.38);
+  --accent-gold: #E0A96D;
+  --herb: #64734D;
   --social-bg: rgba(244, 243, 236, 0.5);
   --shadow:
     rgba(59, 39, 25, 0.1) 0 16px 36px -12px, rgba(59, 39, 25, 0.05) 0 5px 12px -4px;
-  --shadow-card: 0 14px 36px rgba(74, 48, 28, 0.08);
+  --shadow-card: 0 14px 36px rgba(28, 25, 23, 0.06);
   --radius-card: 18px;
 
   --sans: var(--font-sans);
   --heading: var(--font-display);
-  --mono: ui-monospace, Consolas, monospace;
+  --mono: var(--font-mono);
 
   font: 16px/1.55 var(--sans);
   letter-spacing: 0;
@@ -45,6 +51,9 @@ button,
 input,
 select,
 textarea,
+table,
+th,
+td,
 .ui.button,
 .ui.input,
 .ui.form,
@@ -62,6 +71,7 @@ textarea,
 body {
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-display: 'Fraunces', Georgia, serif;
+  --font-mono: 'JetBrains Mono', Consolas, monospace;
   font-family: var(--font-sans);
 }
 
@@ -148,27 +158,6 @@ body {
   color: var(--text-h);
 }
 
-:root[data-theme='dark'] {
-  --text-primary: #fff5e7;
-  --text-muted: #c1b6a4;
-  --text: #dfd1bd;
-  --text-h: #fff5e7;
-  --bg: #28231d;
-  --surface: #342c23;
-  --surface-soft: #403529;
-  --surface-tint: #514230;
-  --border: #61503c;
-  --code-bg: #403529;
-  --accent: #e07a54;
-  --accent-strong: #e68a5f;
-  --accent-bg: rgba(224, 122, 84, 0.16);
-  --accent-border: rgba(224, 122, 84, 0.52);
-  --accent-gold: #edbd58;
-  --herb: #a4b77a;
-  --social-bg: rgba(53, 42, 32, 0.7);
-  color-scheme: dark;
-}
-
 *,
 *::before,
 *::after {
@@ -177,6 +166,7 @@ body {
 
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 #root {
@@ -194,6 +184,7 @@ body {
   min-height: 100vh;
   margin: 0;
   background: var(--bg);
+  overflow-x: hidden;
 }
 
 img,
@@ -245,20 +236,6 @@ button[aria-busy='true'] {
   cursor: progress;
 }
 
-button[aria-busy='true']::before,
-form[aria-busy='true'] button[type='submit']::before {
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  margin-inline-end: 0.55em;
-  content: '♨';
-  font-family: 'Segoe UI Symbol', sans-serif;
-  font-size: 1em;
-  line-height: 1;
-  vertical-align: -0.08em;
-  animation: ui-simmer 900ms ease-in-out infinite;
-}
-
 .food-loader {
   display: inline-grid;
   width: 34px;
@@ -300,11 +277,6 @@ form[aria-busy='true'] button[type='submit']::before {
 
 .food-loader__herb {
   fill: var(--herb);
-}
-
-@keyframes ui-simmer {
-  0%, 100% { opacity: .72; transform: translateY(0) rotate(-8deg); }
-  50% { opacity: 1; transform: translateY(-2px) rotate(8deg); }
 }
 
 @keyframes food-plate-rock {
@@ -414,10 +386,6 @@ code {
   .menu-card:hover {
     transform: translateY(-3px);
   }
-}
-
-:root[data-theme='dark'] {
-  --shadow-card: 0 12px 30px rgba(0, 0, 0, 0.16);
 }
 
 .owner-metric,
