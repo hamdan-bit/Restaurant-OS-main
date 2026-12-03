@@ -534,8 +534,8 @@ code {
   font-family: var(--heading);
 }
 
-:root button:not(.shell-scrim):not(.menu-toggle):not(.close-button):not(.signup-control):not(.password-visibility-toggle):not(.login-submit),
-:root .ui.button:not(.menu-toggle):not(.close-button) {
+:root button:not(.shell-scrim):not(.menu-toggle):not(.close-button):not(.signup-control):not(.password-visibility-toggle):not(.login-submit):not(.shell-user),
+:root .ui.button:not(.menu-toggle):not(.close-button):not(.shell-user) {
   display: inline-flex;
   min-height: 40px;
   align-items: center;
@@ -550,15 +550,15 @@ code {
   box-shadow: none;
 }
 
-:root button:not(.shell-scrim):not(.menu-toggle):not(.close-button):not(.owner-secondary-button):not(.owner-tag-button):not(.order-choice):not(.signup-control):not(.password-visibility-toggle):not(.login-submit),
-:root .ui.button:not(.basic):not(.secondary):not(.negative):not(.icon):not(.menu-toggle):not(.close-button):not(.landing-signin):not(.landing-nav-cta):not(.landing-primary-cta):not(.landing-secondary-cta) {
+:root button:not(.shell-scrim):not(.menu-toggle):not(.close-button):not(.owner-secondary-button):not(.owner-tag-button):not(.order-choice):not(.signup-control):not(.password-visibility-toggle):not(.login-submit):not(.shell-user),
+:root .ui.button:not(.basic):not(.secondary):not(.negative):not(.icon):not(.menu-toggle):not(.close-button):not(.landing-signin):not(.landing-nav-cta):not(.landing-primary-cta):not(.landing-secondary-cta):not(.shell-user) {
   border-color: var(--accent-strong);
   background: var(--accent-strong);
   color: #fff;
 }
 
-:root button:not(.shell-scrim):not(.menu-toggle):not(.close-button):not(.owner-secondary-button):not(.owner-tag-button):not(.order-choice):not(.signup-control):not(.password-visibility-toggle):not(.login-submit):hover:not(:disabled),
-:root .ui.button:not(.basic):not(.secondary):not(.negative):not(.icon):not(.menu-toggle):not(.close-button):not(.disabled):not(.landing-signin):not(.landing-nav-cta):not(.landing-primary-cta):not(.landing-secondary-cta):hover {
+:root button:not(.shell-scrim):not(.menu-toggle):not(.close-button):not(.owner-secondary-button):not(.owner-tag-button):not(.order-choice):not(.signup-control):not(.password-visibility-toggle):not(.login-submit):not(.shell-user):hover:not(:disabled),
+:root .ui.button:not(.basic):not(.secondary):not(.negative):not(.icon):not(.menu-toggle):not(.close-button):not(.disabled):not(.landing-signin):not(.landing-nav-cta):not(.landing-primary-cta):not(.landing-secondary-cta):not(.shell-user):hover {
   border-color: var(--accent);
   background: var(--accent);
   color: #fff;

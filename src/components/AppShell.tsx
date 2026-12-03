@@ -140,8 +140,6 @@ function initials(name: string) {
 
 export default function AppShell({
   role = 'owner',
-  workspaceName = 'Restaurant workspace',
-  workspaceLocation = 'Your workspace',
   children,
 }: {
   role?: AppRole
@@ -149,10 +147,6 @@ export default function AppShell({
   workspaceLocation?: string
   children: ReactNode
 }) {
-  const [stableWorkspaceName] = useState(() => {
-    const stored = window.localStorage.getItem('fairprice-workspace-name')
-    return stored || workspaceName
-  })
   const [profileOpen, setProfileOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState<string | null>(null)
@@ -228,12 +222,6 @@ export default function AppShell({
   }, [profileOpen])
 
   useEffect(() => {
-    if (workspaceName !== 'Restaurant workspace') {
-      window.localStorage.setItem('fairprice-workspace-name', workspaceName)
-    }
-  }, [workspaceName])
-
-  useEffect(() => {
     let active = true
     const loadActions = async () => {
       if (role === 'platform') {
@@ -263,9 +251,7 @@ export default function AppShell({
     }
   }
 
-  const displayWorkspaceName = workspaceName === 'Restaurant workspace' ? stableWorkspaceName : workspaceName
   const accountName = displayName(user)
-  const workspacePath = role === 'platform' ? '/platform' : `/${role}`
   const currentPageLabel = [...navigation[role]]
     .sort((first, second) => second.to.length - first.to.length)
     .find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))?.label ?? roleLabels[role]
@@ -286,11 +272,9 @@ export default function AppShell({
             <span className="brand-mark">F</span>
             <span><strong>FairPrice</strong><small>Restaurant OS</small></span>
           </Link>
-          <Link className="workspace-switcher" to={workspacePath}>
-            <span className="workspace-avatar">{displayWorkspaceName.slice(0, 2).toUpperCase()}</span>
-            <span className="workspace-copy"><strong>{displayWorkspaceName}</strong><small>{workspaceLocation}</small></span>
-            <span className="workspace-chevron" aria-hidden="true">⌄</span>
-          </Link>
+          <button className="sidebar-close close-button" type="button" aria-label="Close navigation" onClick={() => setNavigationOpen(false)}>
+            <span aria-hidden="true">×</span>
+          </button>
         </div>
         <nav className="shell-nav" aria-label={`${roleLabels[role]} navigation`}>
           {navigationGroups[role].map((group) => (
@@ -332,20 +316,16 @@ export default function AppShell({
             >
               <span aria-hidden="true">{navigationOpen ? '×' : '☰'}</span>
             </button>
-            <Link className="shell-header-brand" to="/" aria-label="FairPrice Restaurant OS home">
-              <span className="brand-mark">F</span>
-              <span><strong>FairPrice</strong><small>Restaurant OS</small></span>
-            </Link>
-            <div className="topbar-context">
-              <span>{displayWorkspaceName}</span>
-              <strong>{currentPageLabel}</strong>
-            </div>
+          </div>
+          <div className="topbar-context">
+            <span>RESTAURANT WORKSPACE</span>
+            <strong>{currentPageLabel}</strong>
           </div>
           <div className="topbar-actions">
             <div className="shell-user-menu" ref={profileMenuRef}>
               <button
                 ref={profileButtonRef}
-                className="ui basic button shell-user"
+                className="ui button shell-user"
                 type="button"
                 onClick={() => {
                   setSignOutError(null)
@@ -359,7 +339,6 @@ export default function AppShell({
                   <strong>{accountName}</strong>
                   <small>{roleLabels[role]}</small>
                 </span>
-                <span className="profile-chevron" aria-hidden="true">⌄</span>
               </button>
               {profileOpen && (
                 <section className="profile-menu" aria-label="Profile details">
