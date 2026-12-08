@@ -46,7 +46,12 @@ type RegistrationApplicationInput = Pick<
 type RegistrationApplication = Tables<'registration_applications'>
 type Restaurant = Tables<'restaurants'>
 type ManagerInvitation = Tables<'manager_invitations'>
+export type MenuCategory = Tables<'menu_categories'>
 export type MenuItem = Tables<'menu_items'>
+export type PublishedMenuData = {
+  categories: MenuCategory[]
+  items: MenuItem[]
+}
 export type PublicRestaurant = Pick<
   Restaurant,
   'id' | 'name' | 'public_slug' | 'logo_url' | 'address' | 'phone' | 'currency' | 'status'
@@ -610,31 +615,43 @@ export async function removeManagerAccess(userId: string) {
 
 export async function getPublishedMenu(
   restaurantSlug: string,
-): Promise<MenuItem[]> {
+): Promise<PublishedMenuData> {
   const activeRestaurant = await getPublicRestaurant(restaurantSlug)
   if (activeRestaurant.status !== 'ACTIVE') {
     throw new Error('Restaurant is not available for ordering')
   }
-  const { data, error } = await supabase
-    .from('menu_items')
-    .select('*')
-    .eq('restaurant_id', activeRestaurant.id)
-    .eq('is_published', true)
-    .eq('is_available', true)
-    .order('name')
-  return requireData(data, error)
+  const [categoriesResult, itemsResult] = await Promise.all([
+    supabase
+      .from('menu_categories')
+      .select('*')
+      .eq('restaurant_id', activeRestaurant.id)
+      .eq('is_published', true)
+      .order('sort_order')
+      .order('name'),
+    supabase
+      .from('menu_items')
+      .select('*')
+      .eq('restaurant_id', activeRestaurant.id)
+      .eq('is_published', true)
+      .eq('is_available', true)
+      .order('name'),
+  ])
+  const items = requireData(itemsResult.data, itemsResult.error)
+  const categories = categoriesResult.error ? [] : (categoriesResult.data ?? [])
+  return { categories, items }
 }
 
 export async function getPublicRestaurant(
   restaurantSlug: string,
 ): Promise<PublicRestaurant> {
-  const { data, error } = await supabase.rpc('get_public_restaurant', {
-    restaurant_slug: restaurantSlug,
-  })
+  const { data, error } = await supabase
+    .rpc('get_public_restaurant', {
+      restaurant_slug: restaurantSlug,
+    })
+    .maybeSingle()
   if (error) throw new Error(error.message)
-  const restaurant = data?.[0]
-  if (!restaurant) throw new Error('Restaurant is not available')
-  return restaurant
+  if (!data) throw new Error('Restaurant is not available')
+  return data
 }
 
 export async function createPublicOrder(
