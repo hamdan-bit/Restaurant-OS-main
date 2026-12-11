@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import AuthCardSteamBackdrop from '../components/AuthCardSteamBackdrop'
 import AuthVideoBackdrop from '../components/AuthVideoBackdrop'
 import PasswordVisibilityToggle from '../components/PasswordVisibilityToggle'
 import { useAuth } from '../contexts/AuthContext'
@@ -147,7 +148,9 @@ export default function Login() {
   if (recoveryMode && !authLoading && !session) {
     return (
       <main className="login-page" key={pageKey}>
+        <AuthVideoBackdrop />
         <section className="login-surface" aria-label="Password reset link expired">
+          <AuthCardSteamBackdrop />
           <Link className="login-brand" to="/" aria-label="FairPrice Restaurant OS home">
             <span className="login-brand-mark" aria-hidden="true">F</span>
             <span className="login-brand-name">FairPrice <small>Restaurant OS</small></span>
@@ -179,6 +182,7 @@ export default function Login() {
     <main className="login-page" key={pageKey}>
       <AuthVideoBackdrop />
       <section className="login-surface" aria-label="Sign in to FairPrice Restaurant OS">
+        <AuthCardSteamBackdrop />
         <Link className="login-brand" to="/" aria-label="FairPrice Restaurant OS home">
           <span className="login-brand-mark" aria-hidden="true">F</span>
           <span className="login-brand-name">FairPrice <small>Restaurant OS</small></span>
