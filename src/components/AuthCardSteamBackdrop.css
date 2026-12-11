@@ -1,3 +1,14 @@
+.login-surface,
+.signup-card {
+  overflow: hidden;
+}
+
+.login-surface > :not(.auth-card-steam),
+.signup-card > :not(.auth-card-steam) {
+  position: relative;
+  z-index: 1;
+}
+
 .auth-card-steam {
   position: absolute;
   inset: 0;
