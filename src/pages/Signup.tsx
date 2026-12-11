@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEventHandler, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import AuthCardSteamBackdrop from '../components/AuthCardSteamBackdrop'
 import AuthVideoBackdrop from '../components/AuthVideoBackdrop'
 import PasswordVisibilityToggle from '../components/PasswordVisibilityToggle'
 import { useAuth } from '../contexts/AuthContext'
@@ -315,6 +316,7 @@ export default function Signup() {
     <main className="signup-page">
       <AuthVideoBackdrop />
       <section className="signup-card" aria-label="Create a restaurant account">
+        <AuthCardSteamBackdrop />
         <Link className="signup-brand" to="/" aria-label="FairPrice Restaurant OS home">
           <span className="signup-brand-mark" aria-hidden="true">F</span>
           <span className="signup-brand-name">FairPrice <small>Restaurant OS</small></span>
