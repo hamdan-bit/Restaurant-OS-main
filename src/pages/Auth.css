@@ -1233,3 +1233,14 @@
     gap: 8px;
   }
 }
+
+.login-subtitle {
+  margin: 10px 0 0;
+  color: var(--login-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+a.login-submit {
+  text-decoration: none;
+}

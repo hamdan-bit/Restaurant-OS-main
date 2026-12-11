@@ -13,6 +13,7 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [passwordVisible, setPasswordVisible] = useState(false)
+  const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false)
   const [resetPassword, setResetPassword] = useState('')
   const [confirmResetPassword, setConfirmResetPassword] = useState('')
   const [keepSignedIn, setKeepSignedIn] = useState(
@@ -20,15 +21,22 @@ export default function Login() {
   )
   const [error, setError] = useState<string | null>(null)
   const [validationError, setValidationError] = useState<string | null>(null)
-  const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const [loadingAction, setLoadingAction] = useState<'sign-in' | 'reset' | 'update' | null>(null)
+  const [loadingAction, setLoadingAction] = useState<'sign-in' | 'update' | null>(null)
   const [isShaking, setIsShaking] = useState(false)
-  const { signIn, resetPassword: sendPasswordReset, updatePassword } = useAuth()
+  const {
+    signIn,
+    updatePassword,
+    signOut,
+    session,
+    loading: authLoading,
+    isPasswordRecovery,
+    clearPasswordRecovery,
+  } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const pageKey = location.key
-  const recoveryMode = new URLSearchParams(location.search).get('recovery') === '1'
+  const recoveryMode = new URLSearchParams(location.search).get('recovery') === '1' || isPasswordRecovery
 
   function triggerShake(focusInvalidField = true) {
     setIsShaking(false)
@@ -38,6 +46,15 @@ export default function Login() {
         document.querySelector<HTMLInputElement>('.login-page [aria-invalid="true"]')?.focus({ preventScroll: true })
       }
     })
+  }
+
+  const handleExitRecovery = async (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault()
+    clearPasswordRecovery()
+    if (session) {
+      await signOut()
+    }
+    navigate('/login', { replace: true })
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -126,34 +143,35 @@ export default function Login() {
     }
   }
 
-  async function handleForgotPassword(event: MouseEvent<HTMLAnchorElement>) {
-    event.preventDefault()
-    setError(null)
-    setValidationError(null)
+  if (recoveryMode && !authLoading && !session) {
+    return (
+      <main className="login-page" key={pageKey}>
+        <section className="login-surface" aria-label="Password reset link expired">
+          <Link className="login-brand" to="/" aria-label="FairPrice Restaurant OS home">
+            <span className="login-brand-mark" aria-hidden="true">F</span>
+            <span className="login-brand-name">FairPrice <small>Restaurant OS</small></span>
+          </Link>
 
-    const trimmedEmail = email.trim()
-    if (!isValidEmail(trimmedEmail)) {
-      setValidationError(!trimmedEmail ? 'Enter your email above to receive a secure reset link.' : 'Enter a valid email address.')
-      triggerShake(false)
-      document.getElementById('email')?.focus()
-      return
-    }
+          <div className="login-content">
+            <div className="login-heading">
+              <h1>Reset link <i>expired.</i></h1>
+              <p className="login-subtitle">
+                This password reset link is invalid or has expired. Request a new one to continue.
+              </p>
+            </div>
 
-    setLoading(true)
-    setLoadingAction('reset')
-    try {
-      const { error: resetError } = await sendPasswordReset(trimmedEmail)
-      if (resetError) {
-        setError(resetError.message)
-      } else {
-        setRecoveryNotice('If an account exists for this email, a secure password reset link is on its way.')
-      }
-    } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : 'Could not send a reset link. Please try again.')
-    } finally {
-      setLoading(false)
-      setLoadingAction(null)
-    }
+            <Link className="login-submit" to="/forgot-password">
+              <span>Request a new link</span>
+              <span className="login-submit-arrow" aria-hidden="true">→</span>
+            </Link>
+
+            <p className="login-footer">
+              <a href="/login" onClick={handleExitRecovery}>Back to sign in</a>
+            </p>
+          </div>
+        </section>
+      </main>
+    )
   }
 
   return (
@@ -175,8 +193,6 @@ export default function Login() {
             </p>
           )}
 
-          {recoveryNotice && <p className="login-recovery-notice" role="status">{recoveryNotice}</p>}
-
           <form
             className="login-form"
             onSubmit={handleSubmit}
@@ -197,7 +213,6 @@ export default function Login() {
                       setEmail(event.currentTarget.value)
                       setValidationError(null)
                       setError(null)
-                      setRecoveryNotice(null)
                       setIsShaking(false)
                     }}
                     autoComplete="email"
@@ -210,9 +225,13 @@ export default function Login() {
                 <div className="login-field">
                   <div className="login-label-row">
                     <label htmlFor="password">Password <span aria-hidden="true">*</span></label>
-                    <a className="login-forgot-link" href="#forgot-password" onClick={handleForgotPassword}>
+                    <Link
+                      className="login-forgot-link"
+                      to="/forgot-password"
+                      state={{ email: email.trim() }}
+                    >
                       Forgot password?
-                    </a>
+                    </Link>
                   </div>
                   <div className="login-password-wrap">
                     <input
@@ -287,23 +306,29 @@ export default function Login() {
                 </div>
                 <div className="login-field">
                   <label htmlFor="confirm-reset-password">Confirm new password <span aria-hidden="true">*</span></label>
-                  <input
-                    id="confirm-reset-password"
-                    name="confirm-new-password"
-                    type="password"
-                    placeholder="Enter your new password again"
-                    value={confirmResetPassword}
-                    onChange={(event) => {
-                      setConfirmResetPassword(event.currentTarget.value)
-                      setValidationError(null)
-                      setError(null)
-                      setIsShaking(false)
-                    }}
-                    autoComplete="new-password"
-                    required
-                    aria-invalid={Boolean(validationError && resetPassword !== confirmResetPassword)}
-                    aria-describedby={error || validationError ? 'login-error' : undefined}
-                  />
+                  <div className="login-password-wrap">
+                    <input
+                      id="confirm-reset-password"
+                      name="confirm-new-password"
+                      type={confirmPasswordVisible ? 'text' : 'password'}
+                      placeholder="Enter your new password again"
+                      value={confirmResetPassword}
+                      onChange={(event) => {
+                        setConfirmResetPassword(event.currentTarget.value)
+                        setValidationError(null)
+                        setError(null)
+                        setIsShaking(false)
+                      }}
+                      autoComplete="new-password"
+                      required
+                      aria-invalid={Boolean(validationError && resetPassword !== confirmResetPassword)}
+                      aria-describedby={error || validationError ? 'login-error' : undefined}
+                    />
+                    <PasswordVisibilityToggle
+                      visible={confirmPasswordVisible}
+                      onToggle={() => setConfirmPasswordVisible((visible) => !visible)}
+                    />
+                  </div>
                 </div>
               </>
             )}
@@ -313,11 +338,9 @@ export default function Login() {
                 <>
                   <span className="login-spinner" aria-hidden="true" />
                   <span>
-                    {loadingAction === 'reset'
-                      ? 'Sending reset link...'
-                      : loadingAction === 'update'
-                        ? 'Updating password...'
-                        : 'Signing in...'}
+                    {loadingAction === 'update'
+                      ? 'Updating password...'
+                      : 'Signing in...'}
                   </span>
                 </>
               ) : (
@@ -331,7 +354,7 @@ export default function Login() {
 
           <p className="login-footer">
             {recoveryMode ? (
-              <Link to="/login">Back to sign in</Link>
+              <a href="/login" onClick={handleExitRecovery}>Back to sign in</a>
             ) : (
               <>New to FairPrice? <Link to="/signup">Start your restaurant</Link></>
             )}

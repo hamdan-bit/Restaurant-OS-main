@@ -12,6 +12,8 @@ interface AuthContextType {
   user: User | null
   session: Session | null
   loading: boolean
+  isPasswordRecovery: boolean
+  clearPasswordRecovery: () => void
   signUp: (
     email: string,
     password: string,
@@ -29,6 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false)
 
   useEffect(() => {
     // Get the current session on mount
@@ -43,13 +46,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     getSession()
 
-    // Listen for auth state changes (login, logout, token refresh)
+    // Listen for auth state changes (login, logout, token refresh, password recovery)
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session)
       setUser(session?.user ?? null)
       setLoading(false)
+
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true)
+      } else if (event === 'SIGNED_OUT') {
+        setIsPasswordRecovery(false)
+      }
     })
 
     return () => {
@@ -88,17 +97,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updatePassword = async (password: string) => {
     const { error } = await supabase.auth.updateUser({ password })
+    if (!error) {
+      setIsPasswordRecovery(false)
+    }
     return { error }
   }
 
+  const clearPasswordRecovery = () => {
+    setIsPasswordRecovery(false)
+  }
+
   const signOut = async () => {
+    setIsPasswordRecovery(false)
     const { error } = await supabase.auth.signOut()
     if (error) throw error
   }
 
   return (
     <AuthContext.Provider
-      value={{ user, session, loading, signUp, signIn, resetPassword, updatePassword, signOut }}
+      value={{
+        user,
+        session,
+        loading,
+        isPasswordRecovery,
+        clearPasswordRecovery,
+        signUp,
+        signIn,
+        resetPassword,
+        updatePassword,
+        signOut,
+      }}
     >
       {children}
     </AuthContext.Provider>
@@ -112,4 +140,3 @@ export function useAuth() {
   }
   return context
 }
-
