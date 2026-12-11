@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import AuthVideoBackdrop from '../components/AuthVideoBackdrop'
 import { useAuth } from '../contexts/AuthContext'
 import './Auth.css'
 
@@ -70,6 +71,7 @@ export default function ForgotPassword() {
 
   return (
     <main className="login-page" key={location.key}>
+      <AuthVideoBackdrop />
       <section className="login-surface" aria-label="Reset your FairPrice Restaurant OS password">
         <Link className="login-brand" to="/" aria-label="FairPrice Restaurant OS home">
           <span className="login-brand-mark" aria-hidden="true">F</span>

@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import AuthVideoBackdrop from '../components/AuthVideoBackdrop'
 import PasswordVisibilityToggle from '../components/PasswordVisibilityToggle'
 import { useAuth } from '../contexts/AuthContext'
 import { createAndSubmitRegistrationApplication } from '../lib/data-services'
@@ -176,6 +177,7 @@ export default function Login() {
 
   return (
     <main className="login-page" key={pageKey}>
+      <AuthVideoBackdrop />
       <section className="login-surface" aria-label="Sign in to FairPrice Restaurant OS">
         <Link className="login-brand" to="/" aria-label="FairPrice Restaurant OS home">
           <span className="login-brand-mark" aria-hidden="true">F</span>

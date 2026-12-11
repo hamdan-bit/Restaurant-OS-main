@@ -32,10 +32,7 @@
   min-height: 100dvh;
   place-items: center;
   padding: 24px;
-  background:
-    linear-gradient(160deg, rgba(24, 18, 15, 0.58) 0%, rgba(38, 27, 22, 0.74) 100%),
-    url('/images/auth-restaurant-bg.jpg') center / cover no-repeat fixed,
-    #261B16;
+  background: #261B16;
   color: var(--text-primary);
   font-family: var(--sans);
 }
@@ -51,6 +48,8 @@
 }
 
 .signup-card {
+  position: relative;
+  z-index: 1;
   display: grid;
   width: min(460px, 100%);
   gap: 16px;
