@@ -40,6 +40,7 @@ export default function Login() {
   const searchParams = new URLSearchParams(location.search)
   const recoveryMode = searchParams.get('recovery') === '1' || isPasswordRecovery
   const emailVerified = searchParams.get('verified') === '1'
+  const passwordReset = searchParams.get('reset') === '1'
 
   function triggerShake(focusInvalidField = true) {
     setIsShaking(false)
@@ -86,7 +87,10 @@ export default function Login() {
           triggerShake()
           return
         }
-        navigate('/dashboard', { replace: true })
+        await signOut()
+        setResetPassword('')
+        setConfirmResetPassword('')
+        navigate('/login?reset=1', { replace: true })
       } catch (reason: unknown) {
         setError(reason instanceof Error ? reason.message : 'Password update failed. Please try again.')
         triggerShake()
@@ -191,9 +195,11 @@ export default function Login() {
             <h1>{recoveryMode ? <>Choose a new <i>password.</i></> : <>Welcome <i>back.</i></>}</h1>
           </div>
 
-          {emailVerified && !recoveryMode && !error && !validationError && (
+          {(emailVerified || passwordReset) && !recoveryMode && !error && !validationError && (
             <p className="login-success" role="status">
-              Your email is verified. Sign in below to continue.
+              {passwordReset
+                ? 'Your password has been updated. Sign in with your new password.'
+                : 'Your email is verified. Sign in below to continue.'}
             </p>
           )}
 

@@ -13,6 +13,10 @@ export default function PublicOnlyRoute() {
   const hasRecoveryParam = location.pathname === '/login'
     && new URLSearchParams(location.search).get('recovery') === '1'
 
+  if (authRecovery && location.pathname !== '/login') {
+    return <Navigate to="/login?recovery=1" replace />
+  }
+
   if (user && !authRecovery && !hasRecoveryParam) {
     return <Navigate to="/dashboard" replace />
   }

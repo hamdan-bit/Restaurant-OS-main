@@ -25,13 +25,24 @@ interface AuthContextType {
   signOut: () => Promise<void>
 }
 
+function hasRecoveryUrlSignal() {
+  if (typeof window === 'undefined') return false
+  const search = new URLSearchParams(window.location.search)
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  return (
+    search.get('recovery') === '1' ||
+    search.get('type') === 'recovery' ||
+    hash.get('type') === 'recovery'
+  )
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
-  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false)
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(() => hasRecoveryUrlSignal())
 
   useEffect(() => {
     // Get the current session on mount
