@@ -6,6 +6,7 @@ import {
   createPublicOrder,
   getPublicRestaurant,
   getPublishedMenu,
+  type MenuCategory,
   type MenuItem,
   type PublicOrderResponse,
   type PublicRestaurant,
@@ -15,6 +16,7 @@ import './PublicOrdering.css'
 type CartLine = { item: MenuItem; quantity: number; notes?: string }
 type PublicOrderContextValue = {
   restaurant: PublicRestaurant | null
+  categories: MenuCategory[]
   menu: MenuItem[]
   cart: CartLine[]
   loading: boolean
@@ -41,6 +43,7 @@ function formatMoney(value: number, currency: string) {
 function PublicOrderProvider({ children }: { children: ReactNode }) {
   const { restaurantSlug = '' } = useParams()
   const [restaurant, setRestaurant] = useState<PublicRestaurant | null>(null)
+  const [categories, setCategories] = useState<MenuCategory[]>([])
   const [menu, setMenu] = useState<MenuItem[]>([])
   const [cart, setCart] = useState<CartLine[]>([])
   const [loading, setLoading] = useState(true)
@@ -52,7 +55,8 @@ function PublicOrderProvider({ children }: { children: ReactNode }) {
       .then(([nextRestaurant, nextMenu]) => {
         if (!active) return
         setRestaurant(nextRestaurant)
-        setMenu(nextMenu)
+        setCategories(nextMenu.categories)
+        setMenu(nextMenu.items)
       })
       .catch((reason: unknown) => {
         if (active) setError(reason instanceof Error ? reason.message : 'This restaurant is unavailable.')
@@ -63,6 +67,7 @@ function PublicOrderProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<PublicOrderContextValue>(() => ({
     restaurant,
+    categories,
     menu,
     cart,
     loading,
@@ -83,7 +88,7 @@ function PublicOrderProvider({ children }: { children: ReactNode }) {
     clear: () => setCart([]),
     total: cart.reduce((sum, line) => sum + line.item.price * line.quantity, 0),
     currency: restaurant?.currency ?? 'UGX',
-  }), [restaurant, menu, cart, loading, error])
+  }), [restaurant, categories, menu, cart, loading, error])
 
   return <PublicOrderContext.Provider value={value}>{children}</PublicOrderContext.Provider>
 }
@@ -91,16 +96,17 @@ function PublicOrderProvider({ children }: { children: ReactNode }) {
 function PublicLayout({ children }: { children: ReactNode }) {
   const { restaurant, cart } = usePublicOrder()
   const { restaurantSlug } = useParams()
+  const { search } = useLocation()
   return (
     <div className="public-ordering">
       <header className="public-header">
-        <Link to={`/r/${restaurantSlug}`} className="public-brand">
+        <Link to={`/r/${restaurantSlug}${search}`} className="public-brand">
           {restaurant?.logo_url
             ? <img src={restaurant.logo_url} alt="" />
-            : <span className="public-brand-mark">F</span>}
+            : <span className="public-brand-mark">{(restaurant?.name?.trim()[0] ?? 'F').toUpperCase()}</span>}
           <span><strong>{restaurant?.name ?? 'FairPrice Restaurant'}</strong><small>Order online</small></span>
         </Link>
-        <Button as={Link} to={`/r/${restaurantSlug}/cart`} basic className="cart-link">
+        <Button as={Link} to={`/r/${restaurantSlug}/cart${search}`} basic className="cart-link">
           <Icon name="shopping basket" /> Cart <b>{cart.reduce((sum, line) => sum + line.quantity, 0)}</b>
         </Button>
       </header>
@@ -121,8 +127,9 @@ function PublicEdgeState({ title, message }: { title: string; message: string })
 }
 
 function MenuPage() {
-  const { menu, loading, error, restaurant, currency, add, cart } = usePublicOrder()
+  const { categories, menu, loading, error, restaurant, currency, add, cart } = usePublicOrder()
   const { restaurantSlug } = useParams()
+  const { search } = useLocation()
   if (loading) return (
     <main className="public-main" role="status" aria-live="polite">
       <div className="public-loading-message"><FoodLoader /><p>Loading menu…</p></div>
@@ -132,7 +139,31 @@ function MenuPage() {
     </main>
   )
   if (error || !restaurant) return <PublicUnavailable />
-  const categories = [...new Set(menu.map((item) => item.category_id))]
+
+  const groupedSections = useMemo(() => {
+    const sections: Array<{ id: string; title: string; items: MenuItem[] }> = []
+    const categorizedItemIds = new Set<string>()
+
+    for (const category of categories) {
+      const categoryItems = menu.filter((item) => item.category_id === category.id)
+      if (categoryItems.length > 0) {
+        sections.push({ id: category.id, title: category.name, items: categoryItems })
+        categoryItems.forEach((item) => categorizedItemIds.add(item.id))
+      }
+    }
+
+    const remainingItems = menu.filter((item) => !categorizedItemIds.has(item.id))
+    if (remainingItems.length > 0) {
+      sections.push({
+        id: 'uncategorized',
+        title: sections.length === 0 ? 'Our menu' : 'More favourites',
+        items: remainingItems,
+      })
+    }
+
+    return sections
+  }, [categories, menu])
+
   return (
     <main className="public-main">
       <section className="public-hero">
@@ -140,22 +171,22 @@ function MenuPage() {
         <h1>Choose something delicious</h1>
         <p>{restaurant.address ?? 'Freshly prepared, made for your table.'}</p>
       </section>
-      {menu.length === 0 ? <div className="empty-menu"><h2>Menu coming soon</h2><p>There are no published items available yet.</p></div> : categories.map((category) => (
-        <section className="menu-section" key={category}>
-          <h2>{category === categories[0] ? 'Our menu' : 'More favourites'}</h2>
+      {menu.length === 0 ? <div className="empty-menu"><h2>Menu coming soon</h2><p>There are no published items available yet.</p></div> : groupedSections.map((section) => (
+        <section className="menu-section" key={section.id}>
+          <h2>{section.title}</h2>
           <div className="menu-grid">
-            {menu.filter((item) => item.category_id === category).map((item) => (
+            {section.items.map((item) => (
               <Card className="menu-card" key={item.id}>
                 {item.image_url ? <img src={item.image_url} alt="" /> : <div className="menu-image-placeholder" aria-hidden="true">🍽️</div>}
                 <Card.Content className="menu-card-body"><Card.Header as="h3">{item.name}</Card.Header><Card.Description>{item.description ?? 'Prepared fresh to order.'}</Card.Description><strong>{formatMoney(item.price, currency)}</strong>
-                  <div className="menu-card-actions"><Link to={`/r/${restaurantSlug}/item/${item.id}`}>Details</Link><Button primary size="small" onClick={() => add(item)}>Add</Button></div>
+                  <div className="menu-card-actions"><Link to={`/r/${restaurantSlug}/item/${item.id}${search}`}>Details</Link><Button primary size="small" onClick={() => add(item)}>Add</Button></div>
                 </Card.Content>
               </Card>
             ))}
           </div>
         </section>
       ))}
-      {cart.length > 0 && <Button as={Link} to={`/r/${restaurantSlug}/cart`} className="floating-cart">View cart · {formatMoney(cart.reduce((sum, line) => sum + line.item.price * line.quantity, 0), currency)}</Button>}
+      {cart.length > 0 && <Button as={Link} to={`/r/${restaurantSlug}/cart${search}`} className="floating-cart">View cart · {formatMoney(cart.reduce((sum, line) => sum + line.item.price * line.quantity, 0), currency)}</Button>}
     </main>
   )
 }
@@ -163,11 +194,12 @@ function MenuPage() {
 function ItemPage() {
   const { menu, currency, add } = usePublicOrder()
   const { restaurantSlug, itemId } = useParams()
+  const { search } = useLocation()
   const item = menu.find((entry) => entry.id === itemId)
   const [quantity, setQuantity] = useState(1)
   const [notes, setNotes] = useState('')
   if (!item) return <PublicUnavailable />
-  return <main className="public-main detail-page"><Button as={Link} to={`/r/${restaurantSlug}`} basic className="back-link"><Icon name="arrow left" /> Back to menu</Button>
+  return <main className="public-main detail-page"><Button as={Link} to={`/r/${restaurantSlug}${search}`} basic className="back-link"><Icon name="arrow left" /> Back to menu</Button>
     {item.image_url ? <img className="detail-image" src={item.image_url} alt="" /> : <div className="detail-image menu-image-placeholder" aria-hidden="true">🍽️</div>}
     <p className="public-eyebrow">MENU ITEM</p><h1>{item.name}</h1><strong className="detail-price">{formatMoney(item.price, currency)}</strong><p>{item.description ?? 'Prepared fresh to order.'}</p>
     <label className="field-label" htmlFor="item-notes">Notes for the kitchen</label><textarea id="item-notes" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Any preferences or allergies?" />
@@ -178,14 +210,16 @@ function ItemPage() {
 function CartPage() {
   const { cart, setQuantity, total, currency } = usePublicOrder()
   const { restaurantSlug } = useParams()
-  return <main className="public-main"><div className="page-heading"><div><p className="public-eyebrow">YOUR ORDER</p><h1>Review your cart</h1></div><Link to={`/r/${restaurantSlug}`}>Add more</Link></div>
-    {cart.length === 0 ? <div className="empty-menu"><h2>Your cart is empty</h2><Button as={Link} to={`/r/${restaurantSlug}`} primary className="primary-button inline-button">Browse menu</Button></div> : <><div className="cart-list">{cart.map((line) => <div className="cart-line" key={line.item.id}><div><h3>{line.item.name}</h3><p>{line.notes || 'No special notes'}</p></div><strong>{formatMoney(line.item.price * line.quantity, currency)}</strong><div className="quantity-row compact"><Button basic icon="minus" aria-label={`Decrease ${line.item.name} quantity`} onClick={() => setQuantity(line.item.id, line.quantity - 1)} /><b>{line.quantity}</b><Button basic icon="plus" aria-label={`Increase ${line.item.name} quantity`} onClick={() => setQuantity(line.item.id, line.quantity + 1)} /></div></div>)}</div><div className="cart-total"><span>Total</span><strong>{formatMoney(total, currency)}</strong></div><Button as={Link} to={`/r/${restaurantSlug}/checkout`} primary className="primary-button checkout-button">Continue to checkout</Button></>}
+  const { search } = useLocation()
+  return <main className="public-main"><div className="page-heading"><div><p className="public-eyebrow">YOUR ORDER</p><h1>Review your cart</h1></div><Link to={`/r/${restaurantSlug}${search}`}>Add more</Link></div>
+    {cart.length === 0 ? <div className="empty-menu"><h2>Your cart is empty</h2><Button as={Link} to={`/r/${restaurantSlug}${search}`} primary className="primary-button inline-button">Browse menu</Button></div> : <><div className="cart-list">{cart.map((line) => <div className="cart-line" key={line.item.id}><div><h3>{line.item.name}</h3><p>{line.notes || 'No special notes'}</p></div><strong>{formatMoney(line.item.price * line.quantity, currency)}</strong><div className="quantity-row compact"><Button basic icon="minus" aria-label={`Decrease ${line.item.name} quantity`} onClick={() => setQuantity(line.item.id, line.quantity - 1)} /><b>{line.quantity}</b><Button basic icon="plus" aria-label={`Increase ${line.item.name} quantity`} onClick={() => setQuantity(line.item.id, line.quantity + 1)} /></div></div>)}</div><div className="cart-total"><span>Total</span><strong>{formatMoney(total, currency)}</strong></div><Button as={Link} to={`/r/${restaurantSlug}/checkout${search}`} primary className="primary-button checkout-button">Continue to checkout</Button></>}
   </main>
 }
 
 function CheckoutPage() {
   const { cart, total, currency, restaurant, clear } = usePublicOrder()
   const { restaurantSlug } = useParams()
+  const { search } = useLocation()
   const [searchParams] = useSearchParams()
   const [orderType, setOrderType] = useState<'DINE_IN' | 'REMOTE'>(searchParams.get('orderType') === 'REMOTE' ? 'REMOTE' : 'DINE_IN')
   const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [notes, setNotes] = useState(''); const [error, setError] = useState<string | null>(null); const [submitting, setSubmitting] = useState(false)
@@ -195,11 +229,11 @@ function CheckoutPage() {
     event.preventDefault(); setError(null); setSubmitting(true)
     try {
       const response = await createPublicOrder({ restaurantSlug: restaurantSlug ?? '', orderType, items: cart.map((line) => ({ menuItemId: line.item.id, quantity: line.quantity })), qrToken, tableId, seatId, customerName: name || undefined, customerPhone: phone || undefined, notes: notes || undefined })
-      clear(); sessionStorage.setItem(`fairprice-order-${response.orderId}`, JSON.stringify(response)); navigate(`/r/${restaurantSlug}/order/${response.orderId}/confirmation`, { state: response })
+      clear(); sessionStorage.setItem(`fairprice-order-${response.orderId}`, JSON.stringify(response)); navigate(`/r/${restaurantSlug}/order/${response.orderId}/confirmation${search}`, { state: response })
     } catch (reason: unknown) { setError(reason instanceof Error ? reason.message : 'We could not submit your order.') } finally { setSubmitting(false) }
   }
   if (!restaurant || cart.length === 0) return <CartPage />
-  return <main className="public-main checkout-page"><Link to={`/r/${restaurantSlug}/cart`} className="back-link">← Back to cart</Link><p className="public-eyebrow">CHECKOUT</p><h1>How would you like to order?</h1>
+  return <main className="public-main checkout-page"><Link to={`/r/${restaurantSlug}/cart${search}`} className="back-link">← Back to cart</Link><p className="public-eyebrow">CHECKOUT</p><h1>How would you like to order?</h1>
     <form onSubmit={submit}><div className="order-type-toggle"><button type="button" className={`order-choice${orderType === 'DINE_IN' ? ' selected' : ''}`} onClick={() => setOrderType('DINE_IN')}>Dine in<small>Order to your table</small></button><button type="button" className={`order-choice${orderType === 'REMOTE' ? ' selected' : ''}`} onClick={() => setOrderType('REMOTE')}>Remote order<small>Pay before collection</small></button></div>
       {orderType === 'REMOTE' && <div className="form-grid"><label>Name<input value={name} onChange={(event) => setName(event.target.value)} required /></label><label>Phone<input value={phone} onChange={(event) => setPhone(event.target.value)} required /></label></div>}
       <label className="field-label" htmlFor="order-notes">Order notes</label><textarea id="order-notes" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Anything we should know?" />
@@ -213,21 +247,23 @@ function OrderResultPage({ paymentState = false }: { paymentState?: boolean }) {
   const location = useLocation(); const { restaurantSlug } = useParams(); const result = (location.state as PublicOrderResponse | null) ?? null
   const stored = result ?? (sessionStorage.getItem(`fairprice-order-${location.pathname.split('/')[3]}`) ? JSON.parse(sessionStorage.getItem(`fairprice-order-${location.pathname.split('/')[3]}`) as string) as PublicOrderResponse : null)
   if (!stored) return <PublicUnavailable />
-  return <main className="public-main public-result"><span className="result-check">{paymentState ? '…' : '✓'}</span><p className="public-eyebrow">{paymentState ? 'PAYMENT' : 'ORDER CONFIRMED'}</p><h1>{paymentState ? 'Payment is pending' : 'Thanks, your order is in'}</h1><p>{paymentState ? 'Complete payment with the provider to start preparation.' : 'The restaurant has received your order and will begin preparing it shortly.'}</p><div className="order-reference"><small>Order reference</small><strong>{stored.orderReference}</strong><span>{formatMoney(stored.total, 'UGX')}</span></div><Link className="primary-button checkout-button" to={`/r/${restaurantSlug}/order/${stored.orderId}/tracking`}>{paymentState ? 'Check payment status' : 'Track your order'}</Link></main>
+  return <main className="public-main public-result"><span className="result-check">{paymentState ? '…' : '✓'}</span><p className="public-eyebrow">{paymentState ? 'PAYMENT' : 'ORDER CONFIRMED'}</p><h1>{paymentState ? 'Payment is pending' : 'Thanks, your order is in'}</h1><p>{paymentState ? 'Complete payment with the provider to start preparation.' : 'The restaurant has received your order and will begin preparing it shortly.'}</p><div className="order-reference"><small>Order reference</small><strong>{stored.orderReference}</strong><span>{formatMoney(stored.total, 'UGX')}</span></div><Link className="primary-button checkout-button" to={`/r/${restaurantSlug}/order/${stored.orderId}/tracking${location.search}`}>{paymentState ? 'Check payment status' : 'Track your order'}</Link></main>
 }
 
 function PaymentStatusPage({ status }: { status: 'succeeded' | 'failed' }) {
   const { restaurantSlug } = useParams()
+  const { search } = useLocation()
   const succeeded = status === 'succeeded'
-  return <main className="public-main public-result"><span className={`result-check ${succeeded ? '' : 'result-failed'}`}>{succeeded ? '✓' : '!'}</span><p className="public-eyebrow">PAYMENT {status.toUpperCase()}</p><h1>{succeeded ? 'Payment confirmed' : 'Payment failed'}</h1><p>{succeeded ? 'Your payment was received and the restaurant can begin preparing your order.' : 'Your payment was not completed. You can try again or contact the restaurant.'}</p><Link className="primary-button checkout-button" to={succeeded ? `/r/${restaurantSlug}` : `/r/${restaurantSlug}/checkout`}>{succeeded ? 'Order something else' : 'Try payment again'}</Link></main>
+  return <main className="public-main public-result"><span className={`result-check ${succeeded ? '' : 'result-failed'}`}>{succeeded ? '✓' : '!'}</span><p className="public-eyebrow">PAYMENT {status.toUpperCase()}</p><h1>{succeeded ? 'Payment confirmed' : 'Payment failed'}</h1><p>{succeeded ? 'Your payment was received and the restaurant can begin preparing your order.' : 'Your payment was not completed. You can try again or contact the restaurant.'}</p><Link className="primary-button checkout-button" to={succeeded ? `/r/${restaurantSlug}${search}` : `/r/${restaurantSlug}/checkout${search}`}>{succeeded ? 'Order something else' : 'Try payment again'}</Link></main>
 }
 
 function TrackingPage() {
   const { restaurantSlug, orderId } = useParams()
+  const { search } = useLocation()
   const stored = sessionStorage.getItem(`fairprice-order-${orderId}`)
   if (!stored) return <PublicUnavailable />
   const order = JSON.parse(stored) as PublicOrderResponse
-  return <main className="public-main public-result"><span className="result-check">↗</span><p className="public-eyebrow">ORDER TRACKING</p><h1>We’re preparing your order</h1><p>Keep this page open for updates from the restaurant.</p><div className="tracking-steps"><span className="done">Order received</span><span>Preparing</span><span>Ready</span></div><p className="tracking-note">Reference <strong>{order.orderReference}</strong></p><Link className="back-link" to={`/r/${restaurantSlug}`}>Order something else</Link></main>
+  return <main className="public-main public-result"><span className="result-check">↗</span><p className="public-eyebrow">ORDER TRACKING</p><h1>We’re preparing your order</h1><p>Keep this page open for updates from the restaurant.</p><div className="tracking-steps"><span className="done">Order received</span><span>Preparing</span><span>Ready</span></div><p className="tracking-note">Reference <strong>{order.orderReference}</strong></p><Link className="back-link" to={`/r/${restaurantSlug}${search}`}>Order something else</Link></main>
 }
 
 export function PublicOrderingRoutes() {
