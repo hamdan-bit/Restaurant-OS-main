@@ -267,6 +267,7 @@ export default function Signup() {
         business_name: formData.restaurantName.trim(),
         business_type: formData.businessType.trim(),
         city: formData.city.trim(),
+        full_name: formData.fullName.trim(),
         owner_name: formData.fullName.trim(),
         contact_phone: formData.phone.trim(),
         public_slug: publicSlug,

@@ -122,6 +122,9 @@ function displayName(user: User | null) {
   const fullName = user?.user_metadata.full_name
   if (typeof fullName === 'string' && fullName.trim()) return fullName.trim()
 
+  const ownerName = user?.user_metadata.owner_name
+  if (typeof ownerName === 'string' && ownerName.trim()) return ownerName.trim()
+
   const name = user?.user_metadata.name
   if (typeof name === 'string' && name.trim()) return name.trim()
 
