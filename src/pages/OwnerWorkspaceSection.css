@@ -195,3 +195,49 @@
 :root[data-theme='dark'] .owner-section-heading select {
   color-scheme: dark;
 }
+
+.owner-logo-field {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border, #e1e8e2);
+  border-radius: 10px;
+  background: var(--surface-alt, #f7faf7);
+}
+.owner-logo-preview {
+  width: 72px;
+  height: 72px;
+  flex: 0 0 auto;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border, #d5e0d8);
+  background: #fff;
+  display: grid;
+  place-items: center;
+}
+.owner-logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.owner-logo-fallback {
+  font: 800 28px/1 var(--font-display, var(--heading));
+  color: var(--accent, #2e7d61);
+}
+.owner-logo-controls {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.owner-logo-controls label {
+  margin: 0;
+}
+@media (max-width: 520px) {
+  .owner-logo-field {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

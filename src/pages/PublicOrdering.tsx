@@ -102,7 +102,7 @@ function PublicLayout({ children }: { children: ReactNode }) {
       <header className="public-header">
         <Link to={`/r/${restaurantSlug}${search}`} className="public-brand">
           {restaurant?.logo_url
-            ? <img src={restaurant.logo_url} alt="" />
+            ? <img src={restaurant.logo_url} alt={`${restaurant.name} logo`} />
             : <span className="public-brand-mark">{(restaurant?.name?.trim()[0] ?? 'F').toUpperCase()}</span>}
           <span><strong>{restaurant?.name ?? 'FairPrice Restaurant'}</strong><small>Order online</small></span>
         </Link>

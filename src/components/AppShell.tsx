@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import { useAuth } from '../contexts/AuthContext'
-import { listMyRestaurants } from '../lib/data-services'
+import { listMyRestaurants, type Restaurant } from '../lib/data-services'
 import { supabase } from '../lib/supabase'
 import './AppShell.css'
 
@@ -152,6 +152,7 @@ export default function AppShell({
   const [signOutError, setSignOutError] = useState<string | null>(null)
   const [navigationOpen, setNavigationOpen] = useState(false)
   const [actionCount, setActionCount] = useState(0)
+  const [restaurant, setRestaurant] = useState<Restaurant | null>(null)
   const { user, signOut } = useAuth()
   const { pathname } = useLocation()
   const sidebarRef = useRef<HTMLElement>(null)
@@ -230,13 +231,22 @@ export default function AppShell({
         return
       }
       const restaurants = await listMyRestaurants()
-      const restaurant = restaurants[0]
-      if (!restaurant) return
-      const { count } = await supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurant.id).is('read_at', null)
+      const currentRestaurant = restaurants[0]
+      if (!currentRestaurant) return
+      if (active) setRestaurant(currentRestaurant)
+      const { count } = await supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('restaurant_id', currentRestaurant.id).is('read_at', null)
       if (active) setActionCount(count ?? 0)
     }
     loadActions().catch(() => { if (active) setActionCount(0) })
-    return () => { active = false }
+    const handleProfileUpdated = (event: Event) => {
+      const updated = (event as CustomEvent<Restaurant>).detail
+      if (updated) setRestaurant(updated)
+    }
+    window.addEventListener('restaurant-profile-updated', handleProfileUpdated)
+    return () => {
+      active = false
+      window.removeEventListener('restaurant-profile-updated', handleProfileUpdated)
+    }
   }, [role])
 
   const handleSignOut = async () => {
@@ -268,9 +278,22 @@ export default function AppShell({
         aria-label={navigationOpen ? 'Workspace navigation' : undefined}
       >
         <div className="sidebar-header">
-          <Link className="shell-brand" to="/" aria-label="FairPrice Restaurant OS home">
-            <span className="brand-mark">F</span>
-            <span><strong>FairPrice</strong><small>Restaurant OS</small></span>
+          <Link
+            className="shell-brand"
+            to={role === 'platform' ? '/platform' : `/${role}`}
+            aria-label={role !== 'platform' && restaurant ? `${restaurant.name} workspace` : 'FairPrice Restaurant OS home'}
+          >
+            {role !== 'platform' && restaurant?.logo_url ? (
+              <img className="brand-logo" src={restaurant.logo_url} alt={`${restaurant.name} logo`} />
+            ) : (
+              <span className="brand-mark">
+                {role !== 'platform' && restaurant?.name ? restaurant.name.trim()[0]?.toUpperCase() || 'F' : 'F'}
+              </span>
+            )}
+            <span>
+              <strong>{role !== 'platform' && restaurant ? restaurant.name : 'FairPrice'}</strong>
+              <small>{role !== 'platform' && restaurant ? (role === 'owner' ? 'Owner Workspace' : 'Manager Workspace') : 'Restaurant OS'}</small>
+            </span>
           </Link>
           <button className="sidebar-close close-button" type="button" aria-label="Close navigation" onClick={() => setNavigationOpen(false)}>
             <span aria-hidden="true">×</span>
@@ -318,8 +341,13 @@ export default function AppShell({
             </button>
           </div>
           <div className="topbar-context">
-            <span>RESTAURANT WORKSPACE</span>
-            <strong>{currentPageLabel}</strong>
+            {role !== 'platform' && restaurant?.logo_url && (
+              <img className="topbar-brand-logo" src={restaurant.logo_url} alt={`${restaurant.name} logo`} />
+            )}
+            <div>
+              <span>{role !== 'platform' && restaurant ? restaurant.name : 'RESTAURANT WORKSPACE'}</span>
+              <strong>{currentPageLabel}</strong>
+            </div>
           </div>
           <div className="topbar-actions">
             <div className="shell-user-menu" ref={profileMenuRef}>

@@ -160,19 +160,101 @@ function SettingsManager({ restaurant, onSaved }: { restaurant: OwnerWorkspaceDa
   const [address, setAddress] = useState(restaurant.address ?? '')
   const [timezone, setTimezone] = useState(restaurant.timezone)
   const [currency, setCurrency] = useState(restaurant.currency)
+  const [logoFile, setLogoFile] = useState<File | undefined>(undefined)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [removeLogo, setRemoveLogo] = useState(false)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!logoFile) {
+      setPreviewUrl(null)
+      return
+    }
+    const objectUrl = URL.createObjectURL(logoFile)
+    setPreviewUrl(objectUrl)
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [logoFile])
+
+  const displayedLogo = removeLogo ? null : (previewUrl ?? restaurant.logo_url)
+
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setSaving(true); setMessage(null); setError(null)
     try {
-      await saveRestaurantSettings(restaurant.id, { name: name.trim(), public_slug: slug.trim().toLowerCase(), phone: phone.trim() || null, address: address.trim() || null, timezone: timezone.trim(), currency: currency.trim().toUpperCase() })
+      await saveRestaurantSettings(
+        restaurant.id,
+        {
+          name: name.trim(),
+          public_slug: slug.trim().toLowerCase(),
+          phone: phone.trim() || null,
+          address: address.trim() || null,
+          timezone: timezone.trim(),
+          currency: currency.trim().toUpperCase(),
+          ...(removeLogo ? { logo_url: null } : {}),
+        },
+        logoFile,
+      )
+      setLogoFile(undefined)
+      setRemoveLogo(false)
       setMessage('Restaurant settings saved.')
       onSaved()
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save restaurant settings.') } finally { setSaving(false) }
   }
-  return <form className="owner-form-card owner-settings-form" onSubmit={submit}>{error && <div className="owner-form-error">{error}</div>}{message && <div className="owner-form-success">{message}</div>}<div className="owner-form-grid"><label>Restaurant name<input required value={name} onChange={(event) => setName(event.target.value)} /></label><label>Public URL slug<input required pattern="[a-z0-9-]+" value={slug} onChange={(event) => setSlug(event.target.value.replace(/[^a-z0-9-]/g, '-'))} /></label><label>Phone<input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} /></label><label>Address<input value={address} onChange={(event) => setAddress(event.target.value)} /></label><label>Timezone<input required value={timezone} onChange={(event) => setTimezone(event.target.value)} /></label><label>Currency<input required maxLength={3} value={currency} onChange={(event) => setCurrency(event.target.value)} /></label></div><div className="owner-form-actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div><small>Restaurant status: {restaurant.status}. Status and approval are controlled by the platform.</small></form>
+  return (
+    <form className="owner-form-card owner-settings-form" onSubmit={submit}>
+      {error && <div className="owner-form-error">{error}</div>}
+      {message && <div className="owner-form-success">{message}</div>}
+      <div className="owner-logo-field">
+        <div className="owner-logo-preview">
+          {displayedLogo
+            ? <img src={displayedLogo} alt={`${name || restaurant.name} logo`} />
+            : <span className="owner-logo-fallback">{(name.trim()[0] || restaurant.name.trim()[0] || 'F').toUpperCase()}</span>}
+        </div>
+        <div className="owner-logo-controls">
+          <label>
+            Restaurant logo
+            <input
+              accept="image/*"
+              type="file"
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                setLogoFile(file)
+                if (file) setRemoveLogo(false)
+              }}
+            />
+          </label>
+          <small>
+            {logoFile
+              ? `Selected: ${logoFile.name}`
+              : 'Displayed in your workspace and digital menus (PNG, JPG, WebP, or SVG, max 5 MB).'}
+          </small>
+          {displayedLogo && (
+            <div className="owner-row-actions">
+              <button
+                type="button"
+                className="owner-secondary-button"
+                onClick={() => { setLogoFile(undefined); setRemoveLogo(true) }}
+              >
+                Remove logo
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="owner-form-grid">
+        <label>Restaurant name<input required value={name} onChange={(event) => setName(event.target.value)} /></label>
+        <label>Public URL slug<input required pattern="[a-z0-9-]+" value={slug} onChange={(event) => setSlug(event.target.value.replace(/[^a-z0-9-]/g, '-'))} /></label>
+        <label>Phone<input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
+        <label>Address<input value={address} onChange={(event) => setAddress(event.target.value)} /></label>
+        <label>Timezone<input required value={timezone} onChange={(event) => setTimezone(event.target.value)} /></label>
+        <label>Currency<input required maxLength={3} value={currency} onChange={(event) => setCurrency(event.target.value)} /></label>
+      </div>
+      <div className="owner-form-actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div>
+      <small>Restaurant status: {restaurant.status}. Status and approval are controlled by the platform.</small>
+    </form>
+  )
 }
 
 

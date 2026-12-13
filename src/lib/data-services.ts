@@ -44,7 +44,7 @@ type RegistrationApplicationInput = Pick<
 >
 
 type RegistrationApplication = Tables<'registration_applications'>
-type Restaurant = Tables<'restaurants'>
+export type Restaurant = Tables<'restaurants'>
 type ManagerInvitation = Tables<'manager_invitations'>
 export type MenuCategory = Tables<'menu_categories'>
 export type MenuItem = Tables<'menu_items'>
@@ -392,17 +392,45 @@ export async function saveSeat(
   return requireData(data, error)
 }
 
+const MAX_LOGO_BYTES = 5 * 1024 * 1024
+
 export async function saveRestaurantSettings(
   restaurantId: string,
-  values: Pick<TablesInsert<'restaurants'>, 'name' | 'public_slug' | 'phone' | 'address' | 'timezone' | 'currency'>,
+  values: Pick<TablesInsert<'restaurants'>, 'name' | 'public_slug' | 'phone' | 'address' | 'timezone' | 'currency'> & { logo_url?: string | null },
+  logoFile?: File,
 ) {
+  let nextValues = { ...values }
+  if (logoFile) {
+    if (!logoFile.type.startsWith('image/')) {
+      throw new Error('Please choose a valid image file (PNG, JPG, WebP, or SVG).')
+    }
+    if (logoFile.size > MAX_LOGO_BYTES) {
+      throw new Error('Logo image must be 5 MB or smaller.')
+    }
+    const extension = logoFile.name.split('.').pop()?.toLowerCase() || 'png'
+    const path = `${restaurantId}/${crypto.randomUUID()}.${extension}`
+    const upload = await supabase.storage.from('restaurant-logos').upload(path, logoFile, {
+      cacheControl: '3600',
+      contentType: logoFile.type,
+      upsert: false,
+    })
+    if (upload.error) throw new Error(upload.error.message)
+    nextValues = {
+      ...nextValues,
+      logo_url: supabase.storage.from('restaurant-logos').getPublicUrl(path).data.publicUrl,
+    }
+  }
   const { data, error } = await supabase
     .from('restaurants')
-    .update(values)
+    .update(nextValues)
     .eq('id', restaurantId)
     .select()
     .single()
-  return requireData(data, error)
+  const updated = requireData(data, error)
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('restaurant-profile-updated', { detail: updated }))
+  }
+  return updated
 }
 
 export async function getManagerDashboard(): Promise<OwnerDashboardData> {
