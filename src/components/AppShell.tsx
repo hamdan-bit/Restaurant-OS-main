@@ -4,6 +4,7 @@ import type { User } from '@supabase/supabase-js'
 import { useAuth } from '../contexts/AuthContext'
 import { listMyRestaurants, type Restaurant } from '../lib/data-services'
 import { supabase } from '../lib/supabase'
+import ProfileAvatarManager from './ProfileAvatarManager'
 import './AppShell.css'
 
 export type AppRole = 'owner' | 'manager' | 'platform'
@@ -151,6 +152,7 @@ export default function AppShell({
   children: ReactNode
 }) {
   const [profileOpen, setProfileOpen] = useState(false)
+  const [profileModalOpen, setProfileModalOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState<string | null>(null)
   const [navigationOpen, setNavigationOpen] = useState(false)
@@ -390,15 +392,16 @@ export default function AppShell({
                     </div>
                   </div>
                   <span className="profile-role">{roleLabels[role]}</span>
-                  {role === 'owner' && (
-                    <Link
-                      to="/owner/settings#profile-photo"
-                      className="profile-photo-link"
-                      onClick={() => setProfileOpen(false)}
-                    >
-                      Change profile photo
-                    </Link>
-                  )}
+                  <button
+                    type="button"
+                    className="profile-edit-button"
+                    onClick={() => {
+                      setProfileOpen(false)
+                      setProfileModalOpen(true)
+                    }}
+                  >
+                    Edit profile &amp; photo
+                  </button>
                   {signOutError && <p className="profile-error" role="alert">{signOutError}</p>}
                   <button className="ui button primary profile-signout" type="button" onClick={handleSignOut} disabled={signingOut} aria-busy={signingOut}>
                     {signingOut && <span className="shell-inline-spinner" aria-hidden="true" />}
@@ -411,6 +414,32 @@ export default function AppShell({
         </header>
         <main className="shell-content">{children}</main>
       </div>
+      {profileModalOpen && (
+        <div
+          className="profile-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit profile"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setProfileModalOpen(false)
+          }}
+        >
+          <div className="profile-modal-card">
+            <div className="profile-modal-header">
+              <h2>Edit profile</h2>
+              <button
+                type="button"
+                className="close-button"
+                aria-label="Close profile editor"
+                onClick={() => setProfileModalOpen(false)}
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+            <ProfileAvatarManager embedded />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

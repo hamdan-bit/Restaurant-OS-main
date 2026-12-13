@@ -1306,15 +1306,55 @@
   flex: 0 0 auto;
 }
 
-.profile-photo-link {
-  display: inline-block;
-  margin-top: 4px;
+.profile-edit-button {
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  background: var(--surface-alt, #f7faf7);
   color: var(--accent-primary);
   font-size: 12px;
   font-weight: 600;
-  text-decoration: none;
+  cursor: pointer;
+  text-align: center;
 }
 
-.profile-photo-link:hover {
-  text-decoration: underline;
+.profile-edit-button:hover {
+  background: #edf5ef;
+}
+
+.profile-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(15, 24, 20, 0.56);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.profile-modal-card {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  border: 1px solid var(--border-light);
+  background: var(--surface-card, #fff);
+  padding: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.24);
+}
+
+.profile-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.profile-modal-header h2 {
+  margin: 0;
+  font: 700 18px/1.2 var(--font-display, var(--heading));
+  color: var(--text-primary);
 }

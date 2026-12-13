@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../contexts/AuthContext'
-import { removeUserAvatar, uploadUserAvatar } from '../lib/data-services'
+import { removeUserAvatar, updateUserFullName, uploadUserAvatar } from '../lib/data-services'
 import './ProfileAvatarManager.css'
 
 function getInitials(name: string) {
@@ -15,9 +15,16 @@ function getInitials(name: string) {
   )
 }
 
-export default function ProfileAvatarManager() {
+export default function ProfileAvatarManager({
+  title = 'Your profile',
+  embedded = false,
+}: {
+  title?: string
+  embedded?: boolean
+}) {
   const { user } = useAuth()
   const [saving, setSaving] = useState(false)
+  const [savingName, setSavingName] = useState(false)
   const [cameraOpen, setCameraOpen] = useState(false)
   const [cameraReady, setCameraReady] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -33,12 +40,18 @@ export default function ProfileAvatarManager() {
       ? user.user_metadata.avatar_url.trim()
       : null
 
-  const displayName =
+  const currentName =
     (typeof user?.user_metadata.full_name === 'string' && user.user_metadata.full_name.trim()) ||
     (typeof user?.user_metadata.owner_name === 'string' && user.user_metadata.owner_name.trim()) ||
     (typeof user?.user_metadata.name === 'string' && user.user_metadata.name.trim()) ||
-    user?.email?.split('@')[0] ||
-    'Your profile'
+    ''
+
+  const displayName = currentName || user?.email?.split('@')[0] || 'Your profile'
+  const [fullNameInput, setFullNameInput] = useState(currentName)
+
+  useEffect(() => {
+    setFullNameInput(currentName)
+  }, [currentName])
 
   const stopCamera = () => {
     if (streamRef.current) {
@@ -60,6 +73,21 @@ export default function ProfileAvatarManager() {
       }
     }
   }, [])
+
+  const handleNameSave = async (event: FormEvent) => {
+    event.preventDefault()
+    setSavingName(true)
+    setMessage(null)
+    setError(null)
+    try {
+      await updateUserFullName(fullNameInput)
+      setMessage('Profile name updated.')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to update profile name.')
+    } finally {
+      setSavingName(false)
+    }
+  }
 
   const handleFileUpload = async (file?: File) => {
     if (!file) return
@@ -141,8 +169,11 @@ export default function ProfileAvatarManager() {
   }
 
   return (
-    <section className="owner-form-card profile-avatar-card" id="profile-photo">
-      <h2>Owner profile picture</h2>
+    <section
+      className={embedded ? 'profile-avatar-embedded' : 'owner-form-card profile-avatar-card'}
+      id={embedded ? undefined : 'profile-photo'}
+    >
+      {!embedded && <h2>{title}</h2>}
       {error && <div className="owner-form-error">{error}</div>}
       {message && <div className="owner-form-success">{message}</div>}
 
@@ -229,6 +260,28 @@ export default function ProfileAvatarManager() {
           </div>
         </div>
       )}
+
+      <form className="profile-name-form" onSubmit={handleNameSave}>
+        <label>
+          Full name
+          <div className="profile-name-row">
+            <input
+              required
+              type="text"
+              placeholder="Enter your full name"
+              value={fullNameInput}
+              onChange={(event) => setFullNameInput(event.target.value)}
+            />
+            <button
+              type="submit"
+              className="owner-primary-button"
+              disabled={savingName || !fullNameInput.trim()}
+            >
+              {savingName ? 'Saving…' : 'Save name'}
+            </button>
+          </div>
+        </label>
+      </form>
     </section>
   )
 }

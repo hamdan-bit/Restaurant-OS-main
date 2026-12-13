@@ -766,6 +766,17 @@ export async function testPosConnection(
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 
+export async function updateUserFullName(fullName: string): Promise<void> {
+  const trimmed = fullName.trim()
+  if (!trimmed) {
+    throw new Error('Please enter your full name.')
+  }
+  const { error } = await supabase.auth.updateUser({
+    data: { full_name: trimmed },
+  })
+  if (error) throw new Error(error.message)
+}
+
 export async function uploadUserAvatar(avatarFile: File): Promise<string> {
   if (!avatarFile.type.startsWith('image/')) {
     throw new Error('Please choose a valid image file (PNG, JPG, or WebP).')
