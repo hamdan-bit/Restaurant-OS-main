@@ -763,3 +763,39 @@ export async function testPosConnection(
   })
   return requireData(data, error)
 }
+
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024
+
+export async function uploadUserAvatar(avatarFile: File): Promise<string> {
+  if (!avatarFile.type.startsWith('image/')) {
+    throw new Error('Please choose a valid image file (PNG, JPG, or WebP).')
+  }
+  if (avatarFile.size > MAX_AVATAR_BYTES) {
+    throw new Error('Profile picture must be 5 MB or smaller.')
+  }
+  const { data: userData, error: userError } = await supabase.auth.getUser()
+  if (userError || !userData.user) {
+    throw new Error('You must be signed in to update your profile picture.')
+  }
+  const extension = avatarFile.name.split('.').pop()?.toLowerCase() || 'jpg'
+  const path = `${userData.user.id}/${crypto.randomUUID()}.${extension}`
+  const upload = await supabase.storage.from('user-avatars').upload(path, avatarFile, {
+    cacheControl: '3600',
+    contentType: avatarFile.type,
+    upsert: false,
+  })
+  if (upload.error) throw new Error(upload.error.message)
+  const avatarUrl = supabase.storage.from('user-avatars').getPublicUrl(path).data.publicUrl
+  const { error: updateError } = await supabase.auth.updateUser({
+    data: { avatar_url: avatarUrl },
+  })
+  if (updateError) throw new Error(updateError.message)
+  return avatarUrl
+}
+
+export async function removeUserAvatar(): Promise<void> {
+  const { error } = await supabase.auth.updateUser({
+    data: { avatar_url: null },
+  })
+  if (error) throw new Error(error.message)
+}

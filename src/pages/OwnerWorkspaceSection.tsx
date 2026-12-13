@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Button, Header, Segment, Statistic, Table } from 'semantic-ui-react'
 import AppShell from '../components/AppShell'
+import ProfileAvatarManager from '../components/ProfileAvatarManager'
 import { createQrCode, getOwnerWorkspace, getPosConnection, inviteManager, recordPhysicalPayment, removeManagerAccess, revokeManagerInvitation, revokeQrCode, saveMenuCategory, saveMenuItem, savePosConnection, saveRestaurantSettings, saveRestaurantTable, saveSeat, testPosConnection, updateManagerInvitation, type OwnerWorkspaceData, type PosConnection, type PosProvider } from '../lib/data-services'
 import QRCode from 'qrcode'
 import { EmptyState, WorkspaceLoadingState } from './StatePage'
@@ -55,7 +56,7 @@ function OwnerSectionContent({ data, section, onSaved }: { data: OwnerWorkspaceD
   if (section === 'reports') return <Section title={heading} description="Analyze completed sales and download the underlying order ledger for spreadsheets."><ReportManager orders={orders} currency={currency} restaurantName={restaurant.name} /></Section>
   if (section === 'billing') return <Section title={heading} description="Subscription charges are separate from customer meal payments."><Segment className="owner-detail-card"><strong>{subscription ? 'Subscription active' : 'No subscription configured'}</strong><p>{subscription ? `Status: ${subscription.status}. Billing period ends ${subscription.current_period_end ? new Date(subscription.current_period_end).toLocaleDateString() : 'not set'}.` : 'Contact your platform administrator to configure a plan.'}</p></Segment></Section>
   if (section === 'qr-codes') return <Section title={heading} description="Generate, download, and revoke dine-in QR codes for tables and seats."><QrManager data={data} onSaved={onSaved} /></Section>
-  if (section === 'settings') return <Section title={heading} description="Update the restaurant profile used by your workspace and public ordering page."><SettingsManager restaurant={restaurant} onSaved={onSaved} /><PosConnectionManager restaurantId={restaurant.id} /></Section>
+  if (section === 'settings') return <Section title={heading} description="Update the restaurant profile used by your workspace and public ordering page."><ProfileAvatarManager /><SettingsManager restaurant={restaurant} onSaved={onSaved} /><PosConnectionManager restaurantId={restaurant.id} /></Section>
   return <Section title={heading} description="This owner workspace section is ready for its next workflow module." />
 }
 

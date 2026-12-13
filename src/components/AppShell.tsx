@@ -265,6 +265,10 @@ export default function AppShell({
   }
 
   const accountName = displayName(user)
+  const avatarUrl =
+    typeof user?.user_metadata.avatar_url === 'string' && user.user_metadata.avatar_url.trim()
+      ? user.user_metadata.avatar_url.trim()
+      : null
   const currentPageLabel = [...navigation[role]]
     .sort((first, second) => second.to.length - first.to.length)
     .find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))?.label ?? roleLabels[role]
@@ -365,7 +369,9 @@ export default function AppShell({
                 aria-expanded={profileOpen}
                 aria-label={`Profile for ${accountName}`}
               >
-                <span className="user-avatar">{initials(accountName)}</span>
+                <span className="user-avatar">
+                  {avatarUrl ? <img src={avatarUrl} alt={accountName} /> : initials(accountName)}
+                </span>
                 <span className="shell-user-details">
                   <strong>{accountName}</strong>
                   <small>{roleLabels[role]}</small>
@@ -374,9 +380,25 @@ export default function AppShell({
               {profileOpen && (
                 <section className="profile-menu" aria-label="Profile details">
                   <small>Profile</small>
-                  <strong>{accountName}</strong>
-                  <span>{user?.email ?? 'Email unavailable'}</span>
+                  <div className="profile-menu-identity">
+                    <span className="user-avatar user-avatar-lg">
+                      {avatarUrl ? <img src={avatarUrl} alt={accountName} /> : initials(accountName)}
+                    </span>
+                    <div>
+                      <strong>{accountName}</strong>
+                      <span>{user?.email ?? 'Email unavailable'}</span>
+                    </div>
+                  </div>
                   <span className="profile-role">{roleLabels[role]}</span>
+                  {role === 'owner' && (
+                    <Link
+                      to="/owner/settings#profile-photo"
+                      className="profile-photo-link"
+                      onClick={() => setProfileOpen(false)}
+                    >
+                      Change profile photo
+                    </Link>
+                  )}
                   {signOutError && <p className="profile-error" role="alert">{signOutError}</p>}
                   <button className="ui button primary profile-signout" type="button" onClick={handleSignOut} disabled={signingOut} aria-busy={signingOut}>
                     {signingOut && <span className="shell-inline-spinner" aria-hidden="true" />}
