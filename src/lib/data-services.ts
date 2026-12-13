@@ -68,6 +68,18 @@ export type OwnerDashboardData = {
   planName: string | null
 }
 
+export type PosProvider = 'WEBHOOK' | 'LOYVERSE' | 'ODOO'
+export type PosConnection = Tables<'pos_connections'>
+
+export type PosConnectionInput = {
+  provider: PosProvider
+  enabled: boolean
+  endpoint_url: string | null
+  api_key: string | null
+  webhook_secret: string | null
+  external_store_id: string | null
+}
+
 export type PlatformConsoleData = {
   applications: Tables<'registration_applications'>[]
   restaurants: Restaurant[]
@@ -76,6 +88,8 @@ export type PlatformConsoleData = {
   subscriptions: Tables<'subscriptions'>[]
   invoices: Tables<'subscription_invoices'>[]
   auditLogs: Tables<'audit_logs'>[]
+  posConnections: PosConnection[]
+  payments: Tables<'payments'>[]
 }
 
 export type PlatformAdminDirectoryEntry = {
@@ -446,6 +460,8 @@ export async function getPlatformConsole(): Promise<PlatformConsoleData> {
     subscriptionsResult,
     invoicesResult,
     auditResult,
+    posResult,
+    paymentsResult,
   ] = await Promise.all([
     supabase.from('registration_applications').select('*').order('created_at', { ascending: false }).limit(100),
     supabase.from('restaurants').select('*').order('created_at', { ascending: false }).limit(100),
@@ -454,6 +470,8 @@ export async function getPlatformConsole(): Promise<PlatformConsoleData> {
     supabase.from('subscriptions').select('*').order('created_at', { ascending: false }).limit(100),
     supabase.from('subscription_invoices').select('*').order('created_at', { ascending: false }).limit(100),
     supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(50),
+    supabase.from('pos_connections').select('*').order('updated_at', { ascending: false }).limit(100),
+    supabase.from('payments').select('*').order('created_at', { ascending: false }).limit(50),
   ])
   return {
     applications: requireData(applicationsResult.data, applicationsResult.error),
@@ -463,6 +481,8 @@ export async function getPlatformConsole(): Promise<PlatformConsoleData> {
     subscriptions: requireData(subscriptionsResult.data, subscriptionsResult.error),
     invoices: requireData(invoicesResult.data, invoicesResult.error),
     auditLogs: requireData(auditResult.data, auditResult.error),
+    posConnections: posResult.error ? [] : (posResult.data ?? []),
+    payments: paymentsResult.error ? [] : (paymentsResult.data ?? []),
   }
 }
 
@@ -661,5 +681,57 @@ export async function createPublicOrder(
     'public-order',
     { body: input },
   )
+  return requireData(data, error)
+}
+
+export async function getPosConnection(
+  restaurantId: string,
+): Promise<PosConnection | null> {
+  const { data, error } = await supabase
+    .from('pos_connections')
+    .select('*')
+    .eq('restaurant_id', restaurantId)
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  return data
+}
+
+export async function savePosConnection(
+  restaurantId: string,
+  input: PosConnectionInput,
+): Promise<PosConnection> {
+  const { data, error } = await supabase
+    .from('pos_connections')
+    .upsert(
+      {
+        restaurant_id: restaurantId,
+        provider: input.provider,
+        enabled: input.enabled,
+        endpoint_url: input.endpoint_url,
+        api_key: input.api_key,
+        webhook_secret: input.webhook_secret,
+        external_store_id: input.external_store_id,
+        status: input.enabled ? 'DISCONNECTED' : 'DISCONNECTED',
+      },
+      { onConflict: 'restaurant_id' },
+    )
+    .select('*')
+    .single()
+  return requireData(data, error)
+}
+
+export async function testPosConnection(
+  restaurantId: string,
+): Promise<{ ok: boolean; provider?: string; status?: string; testedAt?: string; note?: string; error?: string }> {
+  const { data, error } = await supabase.functions.invoke<{
+    ok: boolean
+    provider?: string
+    status?: string
+    testedAt?: string
+    note?: string
+    error?: string
+  }>('pos-sync', {
+    body: { action: 'test', restaurantId },
+  })
   return requireData(data, error)
 }

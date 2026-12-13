@@ -767,11 +767,22 @@ function Support() {
 }
 
 function SystemHealth({ data }: { data: PlatformConsoleData }) {
+  const enabledPos = data.posConnections.filter((conn) => conn.enabled)
+  const connectedPos = enabledPos.filter((conn) => conn.status === 'CONNECTED')
+  const erroredPos = enabledPos.filter((conn) => conn.status === 'ERROR')
+  const confirmedPayments = data.payments.filter((payment) => payment.status === 'CONFIRMED')
+
+  const posStatus = enabledPos.length === 0
+    ? { status: 'Standalone', healthy: true, detail: 'No tenants have enabled an external POS connector; running standalone.' }
+    : erroredPos.length > 0
+      ? { status: `${erroredPos.length} error(s)`, healthy: false, detail: `${connectedPos.length}/${enabledPos.length} enabled POS connectors healthy. Check tenant settings.` }
+      : { status: `${connectedPos.length}/${enabledPos.length} connected`, healthy: connectedPos.length > 0, detail: `${enabledPos.length} tenant POS connector(s) enabled.` }
+
   const services = [
     { name: 'API Gateway', status: 'Operational', healthy: true, detail: 'Platform services are responding.' },
-    { name: 'Database', status: 'Operational', healthy: true, detail: 'Hosted data queries are responding.' },
-    { name: 'POS Sync', status: 'Not configured', healthy: false, detail: 'No POS connector is configured.' },
-    { name: 'Payment Webhooks', status: 'Deployed', healthy: false, detail: 'Webhook processing is deployed; live delivery probes are not exposed.' },
+    { name: 'Database', status: 'Operational', healthy: true, detail: `${data.restaurants.length} restaurant tenant(s) loaded from Postgres.` },
+    { name: 'POS Sync', ...posStatus },
+    { name: 'Payment Webhooks', status: data.payments.length ? 'Active' : 'Deployed', healthy: true, detail: `${confirmedPayments.length} confirmed of ${data.payments.length} recent payment(s).` },
   ]
 
   return (

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Button, Header, Segment, Statistic, Table } from 'semantic-ui-react'
 import AppShell from '../components/AppShell'
-import { createQrCode, getOwnerWorkspace, inviteManager, recordPhysicalPayment, removeManagerAccess, revokeManagerInvitation, revokeQrCode, saveMenuCategory, saveMenuItem, saveRestaurantSettings, saveRestaurantTable, saveSeat, updateManagerInvitation, type OwnerWorkspaceData } from '../lib/data-services'
+import { createQrCode, getOwnerWorkspace, getPosConnection, inviteManager, recordPhysicalPayment, removeManagerAccess, revokeManagerInvitation, revokeQrCode, saveMenuCategory, saveMenuItem, savePosConnection, saveRestaurantSettings, saveRestaurantTable, saveSeat, testPosConnection, updateManagerInvitation, type OwnerWorkspaceData, type PosConnection, type PosProvider } from '../lib/data-services'
 import QRCode from 'qrcode'
 import { EmptyState, WorkspaceLoadingState } from './StatePage'
 import './OwnerWorkspaceSection.css'
@@ -55,7 +55,7 @@ function OwnerSectionContent({ data, section, onSaved }: { data: OwnerWorkspaceD
   if (section === 'reports') return <Section title={heading} description="Analyze completed sales and download the underlying order ledger for spreadsheets."><ReportManager orders={orders} currency={currency} restaurantName={restaurant.name} /></Section>
   if (section === 'billing') return <Section title={heading} description="Subscription charges are separate from customer meal payments."><Segment className="owner-detail-card"><strong>{subscription ? 'Subscription active' : 'No subscription configured'}</strong><p>{subscription ? `Status: ${subscription.status}. Billing period ends ${subscription.current_period_end ? new Date(subscription.current_period_end).toLocaleDateString() : 'not set'}.` : 'Contact your platform administrator to configure a plan.'}</p></Segment></Section>
   if (section === 'qr-codes') return <Section title={heading} description="Generate, download, and revoke dine-in QR codes for tables and seats."><QrManager data={data} onSaved={onSaved} /></Section>
-  if (section === 'settings') return <Section title={heading} description="Update the restaurant profile used by your workspace and public ordering page."><SettingsManager restaurant={restaurant} onSaved={onSaved} /></Section>
+  if (section === 'settings') return <Section title={heading} description="Update the restaurant profile used by your workspace and public ordering page."><SettingsManager restaurant={restaurant} onSaved={onSaved} /><PosConnectionManager restaurantId={restaurant.id} /></Section>
   return <Section title={heading} description="This owner workspace section is ready for its next workflow module." />
 }
 
@@ -173,6 +173,155 @@ function SettingsManager({ restaurant, onSaved }: { restaurant: OwnerWorkspaceDa
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save restaurant settings.') } finally { setSaving(false) }
   }
   return <form className="owner-form-card owner-settings-form" onSubmit={submit}>{error && <div className="owner-form-error">{error}</div>}{message && <div className="owner-form-success">{message}</div>}<div className="owner-form-grid"><label>Restaurant name<input required value={name} onChange={(event) => setName(event.target.value)} /></label><label>Public URL slug<input required pattern="[a-z0-9-]+" value={slug} onChange={(event) => setSlug(event.target.value.replace(/[^a-z0-9-]/g, '-'))} /></label><label>Phone<input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} /></label><label>Address<input value={address} onChange={(event) => setAddress(event.target.value)} /></label><label>Timezone<input required value={timezone} onChange={(event) => setTimezone(event.target.value)} /></label><label>Currency<input required maxLength={3} value={currency} onChange={(event) => setCurrency(event.target.value)} /></label></div><div className="owner-form-actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div><small>Restaurant status: {restaurant.status}. Status and approval are controlled by the platform.</small></form>
+}
+
+
+function PosConnectionManager({ restaurantId }: { restaurantId: string }) {
+  const [connection, setConnection] = useState<PosConnection | null>(null)
+  const [provider, setProvider] = useState<PosProvider>('WEBHOOK')
+  const [enabled, setEnabled] = useState(false)
+  const [endpointUrl, setEndpointUrl] = useState('')
+  const [apiKey, setApiKey] = useState('')
+  const [webhookSecret, setWebhookSecret] = useState('')
+  const [externalStoreId, setExternalStoreId] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [testing, setTesting] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    getPosConnection(restaurantId)
+      .then((result) => {
+        if (!active || !result) return
+        setConnection(result)
+        setProvider((result.provider as PosProvider) || 'WEBHOOK')
+        setEnabled(result.enabled)
+        setEndpointUrl(result.endpoint_url ?? '')
+        setApiKey(result.api_key ?? '')
+        setWebhookSecret(result.webhook_secret ?? '')
+        setExternalStoreId(result.external_store_id ?? '')
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : 'Unable to load POS integration.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => { active = false }
+  }, [restaurantId])
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setSaving(true); setMessage(null); setError(null)
+    try {
+      const saved = await savePosConnection(restaurantId, {
+        provider,
+        enabled,
+        endpoint_url: endpointUrl.trim() || null,
+        api_key: apiKey.trim() || null,
+        webhook_secret: webhookSecret.trim() || null,
+        external_store_id: externalStoreId.trim() || null,
+      })
+      setConnection(saved)
+      setMessage('POS integration settings saved.')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to save POS settings.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const runTest = async () => {
+    setTesting(true); setMessage(null); setError(null)
+    try {
+      const result = await testPosConnection(restaurantId)
+      if (!result.ok) {
+        setError(result.error ?? 'POS connection test failed.')
+      } else {
+        setMessage(result.note ?? `POS connection test succeeded (${result.provider ?? provider}).`)
+      }
+      const refreshed = await getPosConnection(restaurantId)
+      if (refreshed) setConnection(refreshed)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to test POS connection.')
+    } finally {
+      setTesting(false)
+    }
+  }
+
+  return (
+    <form className="owner-form-card owner-settings-form" onSubmit={submit} style={{ marginTop: '1.5rem' }}>
+      <h2>POS Integration (Optional)</h2>
+      <p style={{ marginBottom: '1rem', opacity: 0.8 }}>
+        Restaurant OS runs standalone by default. Enable a POS connector to forward confirmed orders to an external POS system.
+      </p>
+      {error && <div className="owner-form-error">{error}</div>}
+      {message && <div className="owner-form-success">{message}</div>}
+      {loading ? (
+        <p>Loading POS settings…</p>
+      ) : (
+        <>
+          <div className="owner-form-grid">
+            <label>
+              Provider
+              <select value={provider} onChange={(event) => setProvider(event.target.value as PosProvider)}>
+                <option value="WEBHOOK">Generic Webhook (HMAC-SHA256)</option>
+                <option value="LOYVERSE">Loyverse POS</option>
+                <option value="ODOO">Odoo POS</option>
+              </select>
+            </label>
+            <label>
+              External store / outlet ID
+              <input value={externalStoreId} onChange={(event) => setExternalStoreId(event.target.value)} placeholder="Optional store identifier" />
+            </label>
+            {provider === 'WEBHOOK' ? (
+              <>
+                <label>
+                  Webhook endpoint URL
+                  <input type="url" value={endpointUrl} onChange={(event) => setEndpointUrl(event.target.value)} placeholder="https://pos.example.com/webhooks/orders" />
+                </label>
+                <label>
+                  Signing secret
+                  <input type="password" value={webhookSecret} onChange={(event) => setWebhookSecret(event.target.value)} placeholder="Shared HMAC-SHA256 secret" />
+                </label>
+              </>
+            ) : (
+              <>
+                <label>
+                  API key / token
+                  <input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder={`${provider} API token`} />
+                </label>
+                <label>
+                  API base URL (optional)
+                  <input type="url" value={endpointUrl} onChange={(event) => setEndpointUrl(event.target.value)} placeholder="https://api.loyverse.com/v1.0" />
+                </label>
+              </>
+            )}
+          </div>
+          <div className="owner-checkboxes" style={{ marginTop: '0.75rem' }}>
+            <label>
+              <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} /> Enable automatic POS order sync
+            </label>
+          </div>
+          <div className="owner-form-actions">
+            <button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save POS settings'}</button>
+            {connection && (
+              <button type="button" className="owner-secondary-button" disabled={testing || saving} onClick={runTest}>
+                {testing ? 'Testing…' : 'Test connection'}
+              </button>
+            )}
+          </div>
+          <small>
+            Status: {connection ? `${connection.status}${connection.last_synced_at ? ` · last synced ${new Date(connection.last_synced_at).toLocaleString()}` : ''}` : 'Not configured'}
+            {connection?.last_error ? ` · Last error: ${connection.last_error}` : ''}
+          </small>
+        </>
+      )}
+    </form>
+  )
 }
 
 type ManagerPreset = 'FLOOR_MANAGER' | 'SHIFT_LEAD' | 'SENIOR_MANAGER'

@@ -337,10 +337,12 @@ export type Database = {
           created_at: string
           customer_name: string | null
           customer_phone: string | null
+          external_pos_order_id: string | null
           id: string
           notes: string | null
           order_reference: string
           order_type: Database["public"]["Enums"]["order_type"]
+          pos_synced_at: string | null
           restaurant_id: string
           seat_id: string | null
           status: Database["public"]["Enums"]["order_status"]
@@ -355,10 +357,12 @@ export type Database = {
           created_at?: string
           customer_name?: string | null
           customer_phone?: string | null
+          external_pos_order_id?: string | null
           id?: string
           notes?: string | null
           order_reference: string
           order_type: Database["public"]["Enums"]["order_type"]
+          pos_synced_at?: string | null
           restaurant_id: string
           seat_id?: string | null
           status?: Database["public"]["Enums"]["order_status"]
@@ -373,10 +377,12 @@ export type Database = {
           created_at?: string
           customer_name?: string | null
           customer_phone?: string | null
+          external_pos_order_id?: string | null
           id?: string
           notes?: string | null
           order_reference?: string
           order_type?: Database["public"]["Enums"]["order_type"]
+          pos_synced_at?: string | null
           restaurant_id?: string
           seat_id?: string | null
           status?: Database["public"]["Enums"]["order_status"]
@@ -564,6 +570,65 @@ export type Database = {
             columns: ["permission_id"]
             isOneToOne: false
             referencedRelation: "permissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pos_connections: {
+        Row: {
+          api_key: string | null
+          config: Json
+          created_at: string
+          enabled: boolean
+          endpoint_url: string | null
+          external_store_id: string | null
+          id: string
+          last_error: string | null
+          last_synced_at: string | null
+          provider: string
+          restaurant_id: string
+          status: string
+          updated_at: string
+          webhook_secret: string | null
+        }
+        Insert: {
+          api_key?: string | null
+          config?: Json
+          created_at?: string
+          enabled?: boolean
+          endpoint_url?: string | null
+          external_store_id?: string | null
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          provider: string
+          restaurant_id: string
+          status?: string
+          updated_at?: string
+          webhook_secret?: string | null
+        }
+        Update: {
+          api_key?: string | null
+          config?: Json
+          created_at?: string
+          enabled?: boolean
+          endpoint_url?: string | null
+          external_store_id?: string | null
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          provider?: string
+          restaurant_id?: string
+          status?: string
+          updated_at?: string
+          webhook_secret?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pos_connections_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: true
+            referencedRelation: "restaurants"
             referencedColumns: ["id"]
           },
         ]
