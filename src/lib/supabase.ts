@@ -12,8 +12,20 @@ if (!supabaseUrl || !supabaseAnonKey) {
 }
 
 const rememberSessionKey = 'fairprice-keep-signed-in'
+const memoryStorage = new Map<string, string>()
+
 let persistAuthSession = typeof window !== 'undefined'
   && window.localStorage.getItem(rememberSessionKey) === 'true'
+
+function clearStoredAuthTokens(storage: Storage | undefined) {
+  if (!storage) return
+  for (let i = storage.length - 1; i >= 0; i -= 1) {
+    const key = storage.key(i)
+    if (key && key.startsWith('sb-') && key.endsWith('-auth-token')) {
+      storage.removeItem(key)
+    }
+  }
+}
 
 export function setAuthSessionPersistence(remember: boolean) {
   persistAuthSession = remember
@@ -22,27 +34,31 @@ export function setAuthSessionPersistence(remember: boolean) {
     window.localStorage.setItem(rememberSessionKey, 'true')
   } else {
     window.localStorage.removeItem(rememberSessionKey)
-    for (let i = window.localStorage.length - 1; i >= 0; i -= 1) {
-      const key = window.localStorage.key(i)
-      if (key && key.startsWith('sb-') && key.endsWith('-auth-token')) {
-        window.localStorage.removeItem(key)
-      }
-    }
+    clearStoredAuthTokens(window.localStorage)
+    clearStoredAuthTokens(window.sessionStorage)
   }
 }
 
 const authStorage = {
   getItem(key: string) {
-    const storage = persistAuthSession ? window.localStorage : window.sessionStorage
-    return storage.getItem(key)
+    if (persistAuthSession && typeof window !== 'undefined') {
+      return window.localStorage.getItem(key)
+    }
+    return memoryStorage.get(key) ?? null
   },
   setItem(key: string, value: string) {
-    const storage = persistAuthSession ? window.localStorage : window.sessionStorage
-    storage.setItem(key, value)
+    if (persistAuthSession && typeof window !== 'undefined') {
+      window.localStorage.setItem(key, value)
+      return
+    }
+    memoryStorage.set(key, value)
   },
   removeItem(key: string) {
-    window.localStorage.removeItem(key)
-    window.sessionStorage.removeItem(key)
+    memoryStorage.delete(key)
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(key)
+      window.sessionStorage.removeItem(key)
+    }
   },
 }
 
