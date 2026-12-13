@@ -37,7 +37,9 @@ export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const pageKey = location.key
-  const recoveryMode = new URLSearchParams(location.search).get('recovery') === '1' || isPasswordRecovery
+  const searchParams = new URLSearchParams(location.search)
+  const recoveryMode = searchParams.get('recovery') === '1' || isPasswordRecovery
+  const emailVerified = searchParams.get('verified') === '1'
 
   function triggerShake(focusInvalidField = true) {
     setIsShaking(false)
@@ -188,6 +190,12 @@ export default function Login() {
           <div className="login-heading">
             <h1>{recoveryMode ? <>Choose a new <i>password.</i></> : <>Welcome <i>back.</i></>}</h1>
           </div>
+
+          {emailVerified && !recoveryMode && !error && !validationError && (
+            <p className="login-success" role="status">
+              Your email is verified. Sign in below to continue.
+            </p>
+          )}
 
           {(error || validationError) && (
             <p className="login-error" role="alert" id="login-error">
