@@ -71,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     password: string,
     metadata?: Record<string, string>,
   ) => {
+    setAuthSessionPersistence(false)
     const { error } = await supabase.auth.signUp({
       email,
       password,
@@ -79,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error }
   }
 
-  const signIn = async (email: string, password: string, rememberSession = true) => {
+  const signIn = async (email: string, password: string, rememberSession = false) => {
     setAuthSessionPersistence(rememberSession)
     const { error } = await supabase.auth.signInWithPassword({
       email,
@@ -109,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     setIsPasswordRecovery(false)
+    setAuthSessionPersistence(false)
     const { error } = await supabase.auth.signOut()
     if (error) throw error
   }
