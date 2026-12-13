@@ -221,8 +221,7 @@
 .shared-state.ui.segment,
 .state-page.ui.segment,
 .workspace-placeholder.ui.segment {
-  margin-top: 40px;
-  margin-bottom: 40px;
+  margin: 9vh auto;
 }
 
 .state-page .ui.button.state-action,
