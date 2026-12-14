@@ -13,6 +13,7 @@ import {
   rejectRegistration,
   requestRegistrationInformation,
   saveSubscriptionPlan,
+  updateTenantStatus,
   type PlatformAdminDirectoryEntry,
   type PlatformConsoleData,
   type PlatformPlanInput,
@@ -43,6 +44,83 @@ const planFeatureCodes = [
   'manager_accounts',
   'csv_export',
 ]
+
+function escapeCsvCell(value: string | number | null | undefined): string {
+  const raw = value === null || value === undefined ? '' : String(value)
+  if (/[",\n\r]/.test(raw)) {
+    return `"${raw.replace(/"/g, '""')}"`
+  }
+  return raw
+}
+
+function downloadCsv(
+  filename: string,
+  headers: string[],
+  rows: Array<Array<string | number | null | undefined>>,
+) {
+  const lines = [
+    headers.map(escapeCsvCell).join(','),
+    ...rows.map((row) => row.map(escapeCsvCell).join(',')),
+  ]
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  document.body.appendChild(anchor)
+  anchor.click()
+  document.body.removeChild(anchor)
+  URL.revokeObjectURL(url)
+}
+
+function escapeHtml(value: string | number | null | undefined): string {
+  const raw = value === null || value === undefined ? '' : String(value)
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+function exportPrintablePdf(
+  title: string,
+  subtitle: string,
+  headers: string[],
+  rows: Array<Array<string | number | null | undefined>>,
+) {
+  const popup = window.open('', '_blank', 'width=960,height=720')
+  if (!popup) return
+  const headCells = headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')
+  const bodyRows = rows
+    .map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`)
+    .join('')
+  popup.document.write(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(title)} — FairPrice Platform</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; color: #17231f; margin: 32px; }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    p { margin: 0 0 18px; color: #566860; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th, td { border: 1px solid #d5e0d8; padding: 8px 10px; text-align: left; }
+    th { background: #f4f8f4; font-weight: 700; text-transform: uppercase; font-size: 10px; }
+    @media print { body { margin: 16px; } }
+  </style>
+</head>
+<body>
+  <h1>${escapeHtml(title)}</h1>
+  <p>${escapeHtml(subtitle)} · Exported ${escapeHtml(new Date().toLocaleString())}</p>
+  <table>
+    <thead><tr>${headCells}</tr></thead>
+    <tbody>${bodyRows || `<tr><td colspan="${headers.length}">No records to export.</td></tr>`}</tbody>
+  </table>
+  <script>window.onload = function() { window.print(); };</script>
+</body>
+</html>`)
+  popup.document.close()
+}
 
 function statusLabel(value: string) {
   return value.replaceAll('_', ' ').toLowerCase().replace(/^\w/, (letter) => letter.toUpperCase())
@@ -152,7 +230,7 @@ function ConsoleContent({ data, refresh }: { data: PlatformConsoleData; refresh:
     <div className="platform-page">
       {view === 'overview' && <Overview data={data} pending={pendingApprovals} activeTenants={activeTenants} activeSubscriptions={activeSubscriptions.length} monthlyRevenue={monthlyRevenue} />}
       {view === 'registrations' && <Registrations data={data} refresh={refresh} />}
-      {view === 'tenants' && <Tenants data={data} />}
+      {view === 'tenants' && <Tenants data={data} refresh={refresh} />}
       {view === 'plans' && <Plans data={data} refresh={refresh} />}
       {view === 'subscriptions' && <Subscriptions data={data} />}
       {view === 'billing' && <Billing data={data} monthlyRevenue={monthlyRevenue} />}
@@ -343,23 +421,91 @@ function RegistrationReview({
   )
 }
 
-function Tenants({ data }: { data: PlatformConsoleData }) {
+function Tenants({ data, refresh }: { data: PlatformConsoleData; refresh: () => Promise<void> }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState<FilterStatus>('all')
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'PENDING_SETUP' | 'SUSPENDED' | 'CLOSED'>('ALL')
+  const [updatingStatus, setUpdatingStatus] = useState<PlatformConsoleData['restaurants'][number]['status'] | null>(null)
+  const [modalError, setModalError] = useState<string | null>(null)
+
   const tenants = useMemo(() => data.restaurants.filter((restaurant) => {
-    const statusMatches = filter === 'all'
-      || (filter === 'pending' && restaurant.status === 'PENDING_SETUP')
-      || (filter === 'approved' && restaurant.status === 'ACTIVE')
+    const statusMatches = statusFilter === 'ALL' || restaurant.status === statusFilter
     const value = `${restaurant.name} ${restaurant.public_slug} ${restaurant.address ?? ''} ${restaurant.phone ?? ''}`.toLowerCase()
     return statusMatches && value.includes(search.trim().toLowerCase())
-  }), [data.restaurants, filter, search])
+  }), [data.restaurants, statusFilter, search])
   const selected = data.restaurants.find((restaurant) => restaurant.id === selectedId) ?? null
+
+  const tenantExportHeaders = ['Restaurant', 'Slug', 'Phone', 'Location', 'Status', 'Currency', 'Created']
+  const tenantExportRows = tenants.map((r) => [
+    r.name,
+    r.public_slug,
+    r.phone ?? '',
+    r.address ?? '',
+    r.status,
+    r.currency,
+    formatDate(r.created_at),
+  ])
+
+  const changeStatus = async (nextStatus: PlatformConsoleData['restaurants'][number]['status']) => {
+    if (!selected) return
+    if (nextStatus === 'CLOSED' && !window.confirm(`Close "${selected.name}"? Customers and staff will no longer be able to operate this workspace.`)) {
+      return
+    }
+    setUpdatingStatus(nextStatus)
+    setModalError(null)
+    try {
+      await updateTenantStatus(selected.id, nextStatus)
+      await refresh()
+    } catch (reason) {
+      setModalError(reason instanceof Error ? reason.message : 'Unable to update tenant status.')
+    } finally {
+      setUpdatingStatus(null)
+    }
+  }
 
   return (
     <>
-      <PlatformHeader eyebrow="PLATFORM OPERATIONS" title="Tenant accounts" description="Review restaurant workspaces and their current operational status." />
-      <SearchAndFilter search={search} onSearch={setSearch} filter={filter} onFilter={setFilter} label="Search tenants" />
+      <PlatformHeader
+        eyebrow="PLATFORM OPERATIONS"
+        title="Tenant accounts"
+        description="Review restaurant workspaces, manage operational status, and export tenant records."
+        actions={(
+          <>
+            <button
+              className="ui button"
+              type="button"
+              onClick={() => downloadCsv('fairprice-tenants.csv', tenantExportHeaders, tenantExportRows)}
+            >
+              Export CSV
+            </button>
+            <button
+              className="ui button"
+              type="button"
+              onClick={() => exportPrintablePdf('Tenant Accounts', `${tenants.length} restaurant workspace(s)`, tenantExportHeaders, tenantExportRows)}
+            >
+              Export PDF
+            </button>
+          </>
+        )}
+      />
+      <div className="platform-toolbar">
+        <label className="platform-search">
+          <span className="sr-only">Search tenants</span>
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search tenants" />
+        </label>
+        <div className="filter-pills" role="group" aria-label="Tenant status filter">
+          {(['ALL', 'ACTIVE', 'PENDING_SETUP', 'SUSPENDED', 'CLOSED'] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              className={statusFilter === item ? 'is-selected' : ''}
+              onClick={() => setStatusFilter(item)}
+            >
+              {item === 'ALL' ? 'All' : statusLabel(item)}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="platform-table-wrap">
         <table className="platform-table tenants-table">
           <thead><tr><th>Restaurant</th><th>Slug</th><th>Location</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
@@ -371,7 +517,15 @@ function Tenants({ data }: { data: PlatformConsoleData }) {
                 <td>{restaurant.address ?? 'Not set'}</td>
                 <td><StatusBadge status={restaurant.status} /></td>
                 <td className="tabular-numbers">{formatDate(restaurant.created_at)}</td>
-                <td><button className="ui button table-action" type="button" onClick={() => setSelectedId(restaurant.id)}>Manage</button></td>
+                <td>
+                  <button
+                    className="ui button table-action"
+                    type="button"
+                    onClick={() => { setModalError(null); setSelectedId(restaurant.id) }}
+                  >
+                    Manage
+                  </button>
+                </td>
               </tr>
             ))}
             {!tenants.length && <TableEmpty colSpan={6} title="No matching tenants" detail="Try changing the search or status filter." />}
@@ -385,13 +539,41 @@ function Tenants({ data }: { data: PlatformConsoleData }) {
             <p className="platform-eyebrow">TENANT ACCOUNT</p>
             <h2 id="tenant-detail-title">{selected.name}</h2>
             <StatusBadge status={selected.status} />
+            {modalError && <p className="platform-form-error" style={{ marginTop: 10 }}>{modalError}</p>}
             <dl>
               <div><dt>Public slug</dt><dd>{selected.public_slug}</dd></div>
               <div><dt>Phone</dt><dd>{selected.phone ?? 'Not provided'}</dd></div>
               <div><dt>Location</dt><dd>{selected.address ?? 'Not provided'}</dd></div>
+              <div><dt>Currency</dt><dd>{selected.currency}</dd></div>
               <div><dt>Created</dt><dd>{formatDate(selected.created_at)}</dd></div>
             </dl>
-            <Link className="platform-button platform-button--secondary" to={`/r/${selected.public_slug}`} target="_blank" rel="noreferrer">View public restaurant</Link>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+              <AsyncButton
+                className="ui button primary"
+                loading={updatingStatus === 'ACTIVE'}
+                disabled={Boolean(updatingStatus) || selected.status === 'ACTIVE'}
+                onClick={() => changeStatus('ACTIVE')}
+              >
+                Activate
+              </AsyncButton>
+              <AsyncButton
+                className="ui button"
+                loading={updatingStatus === 'SUSPENDED'}
+                disabled={Boolean(updatingStatus) || selected.status === 'SUSPENDED'}
+                onClick={() => changeStatus('SUSPENDED')}
+              >
+                Suspend
+              </AsyncButton>
+              <AsyncButton
+                className="ui button"
+                loading={updatingStatus === 'CLOSED'}
+                disabled={Boolean(updatingStatus) || selected.status === 'CLOSED'}
+                onClick={() => changeStatus('CLOSED')}
+              >
+                Close tenant
+              </AsyncButton>
+              <Link className="platform-button platform-button--secondary" to={`/r/${selected.public_slug}`} target="_blank" rel="noreferrer">View public restaurant</Link>
+            </div>
           </section>
         </div>
       )}
@@ -599,7 +781,62 @@ function Billing({ data, monthlyRevenue }: { data: PlatformConsoleData; monthlyR
 
   return (
     <>
-      <PlatformHeader eyebrow="REVENUE OPERATIONS" title="Billing & revenue" description="Track recurring revenue, invoice collections, and outstanding tenant balances." />
+      <PlatformHeader
+        eyebrow="REVENUE OPERATIONS"
+        title="Billing & revenue"
+        description="Track recurring revenue, invoice collections, and outstanding tenant balances."
+        actions={(
+          <>
+            <button
+              className="ui button"
+              type="button"
+              onClick={() => downloadCsv(
+                'fairprice-billing-invoices.csv',
+                ['Invoice Ref', 'Restaurant', 'Amount', 'Currency', 'Status', 'Issued', 'Due'],
+                data.invoices.map((inv) => {
+                  const sub = subscriptionById.get(inv.subscription_id)
+                  const rest = sub ? data.restaurants.find((r) => r.id === sub.restaurant_id) : undefined
+                  return [
+                    inv.provider_reference ?? inv.id.slice(0, 8).toUpperCase(),
+                    rest?.name ?? inv.subscription_id,
+                    inv.amount,
+                    inv.currency,
+                    inv.status,
+                    formatDate(inv.created_at),
+                    formatDate(inv.due_at),
+                  ]
+                }),
+              )}
+            >
+              Export CSV
+            </button>
+            <button
+              className="ui button"
+              type="button"
+              onClick={() => exportPrintablePdf(
+                'Billing & Revenue Invoices',
+                `${data.invoices.length} invoice(s)`,
+                ['Invoice Ref', 'Restaurant', 'Amount', 'Currency', 'Status', 'Issued', 'Due'],
+                data.invoices.map((inv) => {
+                  const sub = subscriptionById.get(inv.subscription_id)
+                  const rest = sub ? data.restaurants.find((r) => r.id === sub.restaurant_id) : undefined
+                  return [
+                    inv.provider_reference ?? inv.id.slice(0, 8).toUpperCase(),
+                    rest?.name ?? inv.subscription_id,
+                    inv.amount,
+                    inv.currency,
+                    inv.status,
+                    formatDate(inv.created_at),
+                    formatDate(inv.due_at),
+                  ]
+                }),
+              )}
+            >
+              Export PDF
+            </button>
+          </>
+        )}
+      />
       <section className="platform-metrics" aria-label="Billing metrics">
         <Metric label="MRR (UGX)" value={money(monthlyRevenue)} detail="Current billable subscription value" primary />
         <Metric label="Collected" value={money(collected)} detail="Paid tenant invoices" />
@@ -818,7 +1055,50 @@ function SystemHealth({ data }: { data: PlatformConsoleData }) {
 function Audit({ data }: { data: PlatformConsoleData }) {
   return (
     <>
-      <PlatformHeader eyebrow="SECURITY & GOVERNANCE" title="Audit log" description="Review administrative and tenant decision events." />
+      <PlatformHeader
+        eyebrow="SECURITY & GOVERNANCE"
+        title="Audit log"
+        description="Review administrative and tenant decision events."
+        actions={(
+          <>
+            <button
+              className="ui button"
+              type="button"
+              onClick={() => downloadCsv(
+                'fairprice-audit-logs.csv',
+                ['Action', 'Entity', 'Actor', 'Time', 'Metadata'],
+                data.auditLogs.map((entry) => [
+                  entry.action,
+                  entry.entity_type,
+                  entry.actor_user_id ?? 'System',
+                  formatDate(entry.created_at, true),
+                  JSON.stringify(entry.metadata),
+                ]),
+              )}
+            >
+              Export CSV
+            </button>
+            <button
+              className="ui button"
+              type="button"
+              onClick={() => exportPrintablePdf(
+                'Platform Audit Log',
+                `${data.auditLogs.length} audit event(s)`,
+                ['Action', 'Entity', 'Actor', 'Time', 'Metadata'],
+                data.auditLogs.map((entry) => [
+                  entry.action,
+                  entry.entity_type,
+                  entry.actor_user_id ?? 'System',
+                  formatDate(entry.created_at, true),
+                  JSON.stringify(entry.metadata),
+                ]),
+              )}
+            >
+              Export PDF
+            </button>
+          </>
+        )}
+      />
       <div className="platform-table-wrap">
         <table className="platform-table audit-table">
           <thead><tr><th>Action</th><th>Entity</th><th>Actor</th><th>Time</th><th>Metadata</th></tr></thead>
