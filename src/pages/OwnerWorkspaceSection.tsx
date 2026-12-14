@@ -415,15 +415,26 @@ function StaffManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: ()
   const [preset, setPreset] = useState<ManagerPreset>('FLOOR_MANAGER')
   const [editingId, setEditingId] = useState('')
   const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    setSaving(true); setError(null)
+    setSaving(true); setMessage(null); setError(null)
     try {
       if (editingId) {
         await updateManagerInvitation(editingId, name.trim(), preset)
+        setMessage('Invitation updated.')
       } else {
-        await inviteManager({ restaurantId: data.restaurant.id, email: email.trim(), fullName: name.trim(), preset })
+        const invitedEmail = email.trim()
+        const result = await inviteManager({ restaurantId: data.restaurant.id, email: invitedEmail, fullName: name.trim(), preset })
+        const inviteUrl = result.invitePath ? `${window.location.origin}${result.invitePath}` : ''
+        if (result.emailSent) {
+          setMessage(`Invitation email sent to ${invitedEmail}.`)
+        } else if (result.existingUser) {
+          setMessage(`Invitation created for ${invitedEmail} (existing account). They can sign in and accept it on their dashboard${inviteUrl ? ` or at ${inviteUrl}` : ''}.`)
+        } else {
+          setMessage(`Invitation saved${result.warning ? ` (email delivery skipped: ${result.warning})` : ''}. Share this link with ${invitedEmail}: ${inviteUrl}`)
+        }
       }
       setName(''); setEmail(''); setPreset('FLOOR_MANAGER'); setEditingId(''); onSaved()
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save staff member.') } finally { setSaving(false) }
@@ -443,6 +454,7 @@ function StaffManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: ()
   }
   return <div className="owner-manager">
     {error && <div className="owner-form-error">{error}</div>}
+    {message && <div className="owner-form-success">{message}</div>}
     <form className="owner-form-card" onSubmit={submit}><h2>{editingId ? 'Edit pending invitation' : 'Invite staff member'}</h2><div className="owner-form-grid"><label>Full name<input required value={name} onChange={(event) => setName(event.target.value)} /></label><label>Email<input required disabled={Boolean(editingId)} type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label></div><label>Permission preset<select value={preset} onChange={(event) => setPreset(event.target.value as ManagerPreset)}><option value="FLOOR_MANAGER">Floor manager</option><option value="SHIFT_LEAD">Shift lead</option><option value="SENIOR_MANAGER">Senior manager</option></select></label><div className="owner-form-actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : editingId ? 'Save invitation' : 'Send email invitation'}</button>{editingId && <button type="button" className="owner-secondary-button" onClick={() => { setEditingId(''); setName(''); setEmail(''); setPreset('FLOOR_MANAGER') }}>Cancel</button>}</div>{!editingId && <small>The staff member receives a secure sign-in invitation by email and completes account setup through Supabase Auth.</small>}</form>
     <div className="owner-manager-list"><h2>Staff and invitations</h2>{data.invitations.length ? data.invitations.map((invitation) => <div className="owner-list-row" key={invitation.id}><span><strong>{invitation.full_name}</strong><small>{invitation.email} · {invitation.preset} · {invitation.status}{invitation.invited_user_id ? ` · User ${invitation.invited_user_id.slice(0, 8)}` : ''}</small></span><div className="owner-row-actions">{invitation.status === 'PENDING' && <><button type="button" className="owner-secondary-button" onClick={() => edit(invitation)}>Edit</button><button type="button" className="owner-secondary-button" disabled={saving} onClick={() => revoke(invitation.id)}>Revoke</button></>}{invitation.status === 'ACCEPTED' && invitation.invited_user_id && <button type="button" className="owner-secondary-button" disabled={saving} onClick={() => remove(invitation.invited_user_id as string)}>Remove access</button>}</div></div>) : <EmptyState title="No staff yet" message="Invite a manager to start building your restaurant team." />}</div>
   </div>

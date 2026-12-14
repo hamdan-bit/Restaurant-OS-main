@@ -68,6 +68,10 @@ type ManagerInviteResponse = {
   invitationId: string
   userId: string | null
   status: 'PENDING'
+  existingUser?: boolean
+  emailSent?: boolean
+  warning?: string
+  invitePath?: string
 }
 
 type RegistrationApplicationInput = Pick<
@@ -181,6 +185,28 @@ export type AccountDestination =
 function requireData<T>(data: T | null, error: { message: string } | null): T {
   if (error) {
     throw new Error(error.message)
+  }
+  if (data === null) {
+    throw new Error('Supabase returned no data')
+  }
+  return data
+}
+
+async function invokeEdgeFunction<T>(functionName: string, body: unknown): Promise<T> {
+  const { data, error } = await supabase.functions.invoke<T>(functionName, { body: body as Record<string, unknown> })
+  if (error) {
+    let detailedMessage = error.message
+    const context = (error as { context?: Response }).context
+    if (context && typeof context.json === 'function') {
+      try {
+        const payload = (await context.clone().json()) as { error?: string; message?: string }
+        if (payload?.error) detailedMessage = payload.error
+        else if (payload?.message) detailedMessage = payload.message
+      } catch {
+        // Fallback to original error.message
+      }
+    }
+    throw new Error(detailedMessage)
   }
   if (data === null) {
     throw new Error('Supabase returned no data')
@@ -752,11 +778,7 @@ export async function requestRegistrationInformation(applicationId: string, reas
 export async function inviteManager(
   input: ManagerInviteRequest,
 ): Promise<ManagerInviteResponse> {
-  const { data, error } = await supabase.functions.invoke<ManagerInviteResponse>(
-    'manager-onboarding',
-    { body: input },
-  )
-  return requireData(data, error)
+  return invokeEdgeFunction<ManagerInviteResponse>('manager-onboarding', input)
 }
 
 export async function listManagerInvitations(
