@@ -127,7 +127,10 @@ export default function AcceptInvite() {
 
   return (
     <AppShell role="manager">
-      <Segment className="state-page" style={{ maxWidth: 520, margin: '24px auto' }}>
+      <Segment
+        className="state-page"
+        style={{ width: '100%', maxWidth: 480, boxSizing: 'border-box' }}
+      >
         <span className="state-mark">✓</span>
         <p className="state-eyebrow">FairPrice Manager Invitation</p>
         <Header as="h1">
@@ -141,7 +144,7 @@ export default function AcceptInvite() {
             : 'Set your password and confirm below to activate your manager access.'}
         </p>
         {primaryInvite && (
-          <p style={{ fontSize: 13, opacity: 0.8, marginTop: 6 }}>
+          <p style={{ fontSize: 13, opacity: 0.85, marginTop: 6 }}>
             <strong>Role permissions:</strong> {presetPermissionsSummary(primaryInvite.preset)}
           </p>
         )}
@@ -150,10 +153,20 @@ export default function AcceptInvite() {
           <p style={{ color: '#b42318', fontWeight: 600, marginTop: 10 }}>{error}</p>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 12, marginTop: 18, textAlign: 'left' }}>
+        <form
+          onSubmit={handleSubmit}
+          style={{
+            display: 'grid',
+            gap: 12,
+            marginTop: 18,
+            width: '100%',
+            minWidth: 0,
+            textAlign: 'left',
+          }}
+        >
           {!skipPassword && (
             <>
-              <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600 }}>
+              <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600, minWidth: 0 }}>
                 Create password
                 <input
                   type="password"
@@ -162,10 +175,17 @@ export default function AcceptInvite() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="At least 8 characters"
-                  style={{ padding: '10px 12px', borderRadius: 8, border: '1px solid #cbd5e1' }}
+                  style={{
+                    width: '100%',
+                    minWidth: 0,
+                    boxSizing: 'border-box',
+                    padding: '10px 12px',
+                    borderRadius: 8,
+                    border: '1px solid #cbd5e1',
+                  }}
                 />
               </label>
-              <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600 }}>
+              <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600, minWidth: 0 }}>
                 Confirm password
                 <input
                   type="password"
@@ -174,7 +194,14 @@ export default function AcceptInvite() {
                   value={confirmPassword}
                   onChange={(event) => setConfirmPassword(event.target.value)}
                   placeholder="Re-enter your password"
-                  style={{ padding: '10px 12px', borderRadius: 8, border: '1px solid #cbd5e1' }}
+                  style={{
+                    width: '100%',
+                    minWidth: 0,
+                    boxSizing: 'border-box',
+                    padding: '10px 12px',
+                    borderRadius: 8,
+                    border: '1px solid #cbd5e1',
+                  }}
                 />
               </label>
             </>
@@ -183,8 +210,10 @@ export default function AcceptInvite() {
           <Button
             type="submit"
             primary
+            fluid
             className="state-action state-button"
             disabled={Boolean(acceptingId)}
+            style={{ width: '100%', whiteSpace: 'normal' }}
           >
             {acceptingId
               ? 'Activating access…'
@@ -193,37 +222,27 @@ export default function AcceptInvite() {
                 : `Set Password & Enter ${primaryInvite?.restaurant_name ?? 'Workspace'}`}
           </Button>
 
-          {needsPasswordSetup ? (
-            <button
-              type="button"
-              onClick={() => setSkipPassword((prev) => !prev)}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#467061',
-                fontSize: 12,
-                cursor: 'pointer',
-                textDecoration: 'underline',
-              }}
-            >
-              {skipPassword ? 'Set a new password instead' : 'I already have a password — skip password setup'}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setSkipPassword((prev) => !prev)}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#467061',
-                fontSize: 12,
-                cursor: 'pointer',
-                textDecoration: 'underline',
-              }}
-            >
-              {skipPassword ? 'Set or update my password first' : 'Skip password setup'}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setSkipPassword((prev) => !prev)}
+            style={{
+              width: '100%',
+              background: 'transparent',
+              border: 'none',
+              color: '#467061',
+              fontSize: 12,
+              lineHeight: 1.4,
+              cursor: 'pointer',
+              textDecoration: 'underline',
+              whiteSpace: 'normal',
+              textAlign: 'center',
+              padding: '4px 0',
+            }}
+          >
+            {needsPasswordSetup
+              ? (skipPassword ? 'Set a new password instead' : 'I already have a password — skip password setup')
+              : (skipPassword ? 'Set or update my password first' : 'Skip password setup')}
+          </button>
         </form>
       </Segment>
     </AppShell>
