@@ -276,6 +276,7 @@
 .billing-period {
   display: inline-flex;
   flex: 0 0 auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   padding: 4px;
@@ -484,7 +485,7 @@
 .platform-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 1200;
   display: grid;
   overflow-y: auto;
   place-items: center;

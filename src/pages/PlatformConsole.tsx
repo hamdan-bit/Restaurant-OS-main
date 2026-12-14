@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Segment } from 'semantic-ui-react'
@@ -493,7 +494,7 @@ function Tenants({ data, refresh }: { data: PlatformConsoleData; refresh: () => 
           <span className="sr-only">Search tenants</span>
           <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search tenants" />
         </label>
-        <div className="filter-pills" role="group" aria-label="Tenant status filter">
+        <div className="filter-tabs" role="group" aria-label="Tenant status filter">
           {(['ALL', 'ACTIVE', 'PENDING_SETUP', 'SUSPENDED', 'CLOSED'] as const).map((item) => (
             <button
               key={item}
@@ -532,7 +533,7 @@ function Tenants({ data, refresh }: { data: PlatformConsoleData; refresh: () => 
           </tbody>
         </table>
       </div>
-      {selected && (
+      {selected && createPortal(
         <div className="platform-modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setSelectedId(null)}>
           <section className="platform-modal tenant-detail" role="dialog" aria-modal="true" aria-labelledby="tenant-detail-title">
             <button className="platform-modal-close" type="button" aria-label="Close tenant details" onClick={() => setSelectedId(null)}>×</button>
@@ -575,7 +576,8 @@ function Tenants({ data, refresh }: { data: PlatformConsoleData; refresh: () => 
               <Link className="platform-button platform-button--secondary" to={`/r/${selected.public_slug}`} target="_blank" rel="noreferrer">View public restaurant</Link>
             </div>
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )
