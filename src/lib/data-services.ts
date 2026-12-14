@@ -778,6 +778,29 @@ export async function saveSubscriptionPlan(input: PlatformPlanInput, planId: str
   return savedPlan
 }
 
+export async function updateTenantStatus(
+  restaurantId: string,
+  status: Restaurant['status'],
+): Promise<Restaurant> {
+  const { data, error } = await supabase
+    .from('restaurants')
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq('id', restaurantId)
+    .select('*')
+    .single()
+  const updated = requireData(data, error)
+  const { data: authData } = await supabase.auth.getUser()
+  await supabase.from('audit_logs').insert({
+    restaurant_id: restaurantId,
+    actor_user_id: authData.user?.id ?? null,
+    action: 'tenant.status_updated',
+    entity_type: 'restaurant',
+    entity_id: restaurantId,
+    metadata: { status },
+  })
+  return updated
+}
+
 export async function approveRegistration(
   applicationId: string,
   planId: string | null,
