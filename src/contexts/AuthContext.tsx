@@ -20,6 +20,7 @@ interface AuthContextType {
     metadata?: Record<string, string>,
   ) => Promise<{ error: Error | null }>
   signIn: (email: string, password: string, rememberSession?: boolean) => Promise<{ error: Error | null }>
+  signInWithGoogle: () => Promise<{ error: Error | null }>
   resetPassword: (email: string) => Promise<{ error: Error | null }>
   updatePassword: (password: string) => Promise<{ error: Error | null }>
   signOut: () => Promise<void>
@@ -103,6 +104,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error }
   }
 
+  const signInWithGoogle = async () => {
+    setAuthSessionPersistence(true)
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/dashboard`,
+      },
+    })
+    return { error }
+  }
+
   const resetPassword = async (email: string) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/login?recovery=1`,
@@ -139,6 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clearPasswordRecovery,
         signUp,
         signIn,
+        signInWithGoogle,
         resetPassword,
         updatePassword,
         signOut,

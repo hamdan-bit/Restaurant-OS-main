@@ -153,8 +153,9 @@ export default function Signup() {
   const [passwordVisible, setPasswordVisible] = useState(false)
   const [isShaking, setIsShaking] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
   const [success, setSuccess] = useState(false)
-  const { signUp } = useAuth()
+  const { signUp, signInWithGoogle } = useAuth()
   const passwordStrength = getPasswordStrength(formData.password)
   const { title, description, caption } = stepContent[step]
 
@@ -312,6 +313,26 @@ export default function Signup() {
     }
   }
 
+  async function handleGoogleSignup() {
+    if (loading || googleLoading) return
+    setRequestError(null)
+    setGoogleLoading(true)
+    try {
+      const { error } = await signInWithGoogle()
+      if (error) {
+        setRequestError(error.message)
+        setIsShaking(true)
+        setPanelVersion((version) => version + 1)
+        setGoogleLoading(false)
+      }
+    } catch (reason: unknown) {
+      setRequestError(reason instanceof Error ? reason.message : 'Google sign up failed. Please try again.')
+      setIsShaking(true)
+      setPanelVersion((version) => version + 1)
+      setGoogleLoading(false)
+    }
+  }
+
   return (
     <main className="signup-page">
       <AuthVideoBackdrop />
@@ -351,6 +372,38 @@ export default function Signup() {
                 ))}
               </div>
             </div>
+
+            {step === 1 && (
+              <div className="signup-oauth-block">
+                <button
+                  className="signup-control signup-oauth-button"
+                  type="button"
+                  onClick={handleGoogleSignup}
+                  disabled={loading || googleLoading}
+                  aria-busy={googleLoading}
+                >
+                  {googleLoading ? (
+                    <>
+                      <span className="signup-spinner" aria-hidden="true" />
+                      <span>Connecting to Google...</span>
+                    </>
+                  ) : (
+                    <>
+                      <svg className="signup-oauth-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                        <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+                      </svg>
+                      <span>Continue with Google</span>
+                    </>
+                  )}
+                </button>
+                <div className="signup-oauth-divider" role="separator" aria-label="or continue with email">
+                  <span>or continue with email</span>
+                </div>
+              </div>
+            )}
 
             <form className="signup-form" onSubmit={handleSubmit} noValidate aria-labelledby="signup-step-title">
               <div className={`signup-step${isShaking ? ' signup-step--invalid' : ''}`} key={`${step}-${panelVersion}`}>
