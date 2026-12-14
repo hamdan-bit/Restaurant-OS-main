@@ -25,6 +25,38 @@ export type PublicOrderResponse = {
   paymentRequired: boolean
 }
 
+export type PublicOrderStatus = {
+  orderId: string
+  orderReference: string
+  orderType: 'DINE_IN' | 'REMOTE'
+  status: Enums<'order_status'>
+  total: number
+  currency: string
+  customerName: string | null
+  notes: string | null
+  createdAt: string
+  acceptedAt: string | null
+  completedAt: string | null
+  updatedAt: string
+  paymentStatus: Enums<'payment_status'> | null
+  paymentMethod: Enums<'payment_method'> | null
+  items: Array<{
+    itemName: string
+    quantity: number
+    unitPrice: number
+    lineTotal: number
+  }>
+}
+
+export type PublicPaymentCheckoutResponse = {
+  paymentId: string
+  orderId: string
+  paymentStatus: Enums<'payment_status'>
+  orderStatus: Enums<'order_status'>
+  alreadyProcessed?: boolean
+  providerReference?: string
+}
+
 type ManagerInviteRequest = {
   restaurantId: string
   email: string
@@ -821,6 +853,51 @@ export async function createPublicOrder(
     { body: input },
   )
   return requireData(data, error)
+}
+
+export async function getPublicOrderStatus(
+  orderId: string,
+  orderReference: string,
+): Promise<PublicOrderStatus> {
+  const { data, error } = await supabase.rpc('get_public_order_status' as never, {
+    requested_order_id: orderId,
+    requested_order_reference: orderReference,
+  } as never)
+  return requireData(data as PublicOrderStatus | null, error)
+}
+
+export async function submitPublicPaymentCheckout(input: {
+  orderId: string
+  orderReference: string
+  method: 'MOBILE_MONEY' | 'CARD'
+  phone?: string
+  outcome?: 'succeeded' | 'failed'
+}): Promise<PublicPaymentCheckoutResponse> {
+  const { data, error } = await supabase.functions.invoke<PublicPaymentCheckoutResponse>(
+    'public-payment-checkout',
+    { body: input },
+  )
+  return requireData(data, error)
+}
+
+export function subscribeToPublicOrder(orderId: string, onChange: () => void): () => void {
+  const channel = supabase
+    .channel(`public-order-${orderId}`)
+    .on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` },
+      onChange,
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'payments', filter: `order_id=eq.${orderId}` },
+      onChange,
+    )
+    .subscribe()
+
+  return () => {
+    void supabase.removeChannel(channel)
+  }
 }
 
 export async function getPosConnection(

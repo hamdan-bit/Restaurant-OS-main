@@ -4,11 +4,15 @@ import { Button, Card, Icon, Message, Segment } from 'semantic-ui-react'
 import FoodLoader from '../components/FoodLoader'
 import {
   createPublicOrder,
+  getPublicOrderStatus,
   getPublicRestaurant,
   getPublishedMenu,
+  submitPublicPaymentCheckout,
+  subscribeToPublicOrder,
   type MenuCategory,
   type MenuItem,
   type PublicOrderResponse,
+  type PublicOrderStatus,
   type PublicRestaurant,
 } from '../lib/data-services'
 import './PublicOrdering.css'
@@ -229,7 +233,15 @@ function CheckoutPage() {
     event.preventDefault(); setError(null); setSubmitting(true)
     try {
       const response = await createPublicOrder({ restaurantSlug: restaurantSlug ?? '', orderType, items: cart.map((line) => ({ menuItemId: line.item.id, quantity: line.quantity })), qrToken, tableId, seatId, customerName: name || undefined, customerPhone: phone || undefined, notes: notes || undefined })
-      clear(); sessionStorage.setItem(`fairprice-order-${response.orderId}`, JSON.stringify(response)); navigate(`/r/${restaurantSlug}/order/${response.orderId}/confirmation${search}`, { state: response })
+      clear()
+      sessionStorage.setItem(`fairprice-order-${response.orderId}`, JSON.stringify(response))
+      const params = new URLSearchParams(search)
+      params.set('ref', response.orderReference)
+      const nextSearch = `?${params.toString()}`
+      const target = response.paymentRequired
+        ? `/r/${restaurantSlug}/order/${response.orderId}/payment-pending${nextSearch}`
+        : `/r/${restaurantSlug}/order/${response.orderId}/confirmation${nextSearch}`
+      navigate(target, { state: response })
     } catch (reason: unknown) { setError(reason instanceof Error ? reason.message : 'We could not submit your order.') } finally { setSubmitting(false) }
   }
   if (!restaurant || cart.length === 0) return <CartPage />
@@ -243,27 +255,440 @@ function CheckoutPage() {
   </main>
 }
 
-function OrderResultPage({ paymentState = false }: { paymentState?: boolean }) {
-  const location = useLocation(); const { restaurantSlug } = useParams(); const result = (location.state as PublicOrderResponse | null) ?? null
-  const stored = result ?? (sessionStorage.getItem(`fairprice-order-${location.pathname.split('/')[3]}`) ? JSON.parse(sessionStorage.getItem(`fairprice-order-${location.pathname.split('/')[3]}`) as string) as PublicOrderResponse : null)
+function readStoredOrder(orderId: string | undefined, state: unknown): PublicOrderResponse | null {
+  if (state && typeof state === 'object' && 'orderId' in state && 'orderReference' in state) {
+    return state as PublicOrderResponse
+  }
+  if (!orderId) return null
+  const raw = sessionStorage.getItem(`fairprice-order-${orderId}`)
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) as PublicOrderResponse
+  } catch {
+    return null
+  }
+}
+
+function OrderResultPage() {
+  const location = useLocation()
+  const { restaurantSlug } = useParams()
+  const { currency } = usePublicOrder()
+  const orderId = location.pathname.split('/')[3]
+  const stored = readStoredOrder(orderId, location.state)
   if (!stored) return <PublicUnavailable />
-  return <main className="public-main public-result"><span className="result-check">{paymentState ? '…' : '✓'}</span><p className="public-eyebrow">{paymentState ? 'PAYMENT' : 'ORDER CONFIRMED'}</p><h1>{paymentState ? 'Payment is pending' : 'Thanks, your order is in'}</h1><p>{paymentState ? 'Complete payment with the provider to start preparation.' : 'The restaurant has received your order and will begin preparing it shortly.'}</p><div className="order-reference"><small>Order reference</small><strong>{stored.orderReference}</strong><span>{formatMoney(stored.total, 'UGX')}</span></div><Link className="primary-button checkout-button" to={`/r/${restaurantSlug}/order/${stored.orderId}/tracking${location.search}`}>{paymentState ? 'Check payment status' : 'Track your order'}</Link></main>
+  return (
+    <main className="public-main public-result">
+      <span className="result-check">✓</span>
+      <p className="public-eyebrow">ORDER CONFIRMED</p>
+      <h1>Thanks, your order is in</h1>
+      <p>The restaurant has received your order and will begin preparing it shortly.</p>
+      <div className="order-reference">
+        <small>Order reference</small>
+        <strong>{stored.orderReference}</strong>
+        <span>{formatMoney(stored.total, currency)}</span>
+      </div>
+      <Link
+        className="primary-button checkout-button"
+        to={`/r/${restaurantSlug}/order/${stored.orderId}/tracking${location.search}`}
+      >
+        Track your order
+      </Link>
+    </main>
+  )
+}
+
+function PaymentPendingPage() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { restaurantSlug } = useParams()
+  const [searchParams] = useSearchParams()
+  const { currency } = usePublicOrder()
+  const orderId = location.pathname.split('/')[3]
+  const stored = readStoredOrder(orderId, location.state)
+  const orderReference = stored?.orderReference ?? searchParams.get('ref') ?? ''
+
+  const [method, setMethod] = useState<'MOBILE_MONEY' | 'CARD'>('MOBILE_MONEY')
+  const [phone, setPhone] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  if (!orderId || !orderReference) return <PublicUnavailable />
+
+  async function handlePay(event: FormEvent) {
+    event.preventDefault()
+    setError(null)
+    setSubmitting(true)
+    try {
+      const result = await submitPublicPaymentCheckout({
+        orderId,
+        orderReference,
+        method,
+        phone: method === 'MOBILE_MONEY' ? phone : undefined,
+      })
+      if (result.paymentStatus === 'CONFIRMED') {
+        navigate(`/r/${restaurantSlug}/order/${orderId}/payment-succeeded${location.search}`, {
+          state: stored,
+        })
+      } else {
+        navigate(`/r/${restaurantSlug}/order/${orderId}/payment-failed${location.search}`, {
+          state: stored,
+        })
+      }
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : 'Unable to process payment.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <main className="public-main public-result">
+      <span className="result-check">…</span>
+      <p className="public-eyebrow">ONLINE PAYMENT</p>
+      <h1>Complete your payment</h1>
+      <p>Pay now so the kitchen can confirm and start preparing your remote order.</p>
+      <div className="order-reference">
+        <small>Order reference</small>
+        <strong>{orderReference}</strong>
+        {stored && <span>{formatMoney(stored.total, currency)}</span>}
+      </div>
+
+      <form className="payment-checkout-box" onSubmit={(event) => void handlePay(event)}>
+        <div className="payment-method-grid">
+          <button
+            type="button"
+            className={`payment-method-card ${method === 'MOBILE_MONEY' ? 'selected' : ''}`}
+            onClick={() => setMethod('MOBILE_MONEY')}
+          >
+            <strong>Mobile Money</strong>
+            <small>MTN MoMo or Airtel Money</small>
+          </button>
+          <button
+            type="button"
+            className={`payment-method-card ${method === 'CARD' ? 'selected' : ''}`}
+            onClick={() => setMethod('CARD')}
+          >
+            <strong>Card Checkout</strong>
+            <small>Visa or Mastercard</small>
+          </button>
+        </div>
+
+        {method === 'MOBILE_MONEY' && (
+          <label>
+            Mobile Money phone number
+            <input
+              type="tel"
+              placeholder="e.g. 0772 123 456"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              required
+            />
+          </label>
+        )}
+
+        {error && (
+          <Message negative className="form-error" role="alert">
+            {error}
+          </Message>
+        )}
+
+        <Button
+          primary
+          type="submit"
+          className="primary-button checkout-button"
+          loading={submitting}
+          disabled={submitting}
+        >
+          {submitting
+            ? 'Processing payment…'
+            : stored
+              ? `Pay ${formatMoney(stored.total, currency)}`
+              : 'Pay now'}
+        </Button>
+
+        <Link
+          className="back-link"
+          style={{ textAlign: 'center' }}
+          to={`/r/${restaurantSlug}/order/${orderId}/tracking${location.search}`}
+        >
+          View live order status
+        </Link>
+      </form>
+    </main>
+  )
 }
 
 function PaymentStatusPage({ status }: { status: 'succeeded' | 'failed' }) {
   const { restaurantSlug } = useParams()
-  const { search } = useLocation()
+  const location = useLocation()
+  const orderId = location.pathname.split('/')[3]
   const succeeded = status === 'succeeded'
-  return <main className="public-main public-result"><span className={`result-check ${succeeded ? '' : 'result-failed'}`}>{succeeded ? '✓' : '!'}</span><p className="public-eyebrow">PAYMENT {status.toUpperCase()}</p><h1>{succeeded ? 'Payment confirmed' : 'Payment failed'}</h1><p>{succeeded ? 'Your payment was received and the restaurant can begin preparing your order.' : 'Your payment was not completed. You can try again or contact the restaurant.'}</p><Link className="primary-button checkout-button" to={succeeded ? `/r/${restaurantSlug}${search}` : `/r/${restaurantSlug}/checkout${search}`}>{succeeded ? 'Order something else' : 'Try payment again'}</Link></main>
+  return (
+    <main className="public-main public-result">
+      <span className={`result-check ${succeeded ? '' : 'result-failed'}`}>
+        {succeeded ? '✓' : '!'}
+      </span>
+      <p className="public-eyebrow">PAYMENT {status.toUpperCase()}</p>
+      <h1>{succeeded ? 'Payment confirmed' : 'Payment failed'}</h1>
+      <p>
+        {succeeded
+          ? 'Your payment was received and the restaurant can begin preparing your order.'
+          : 'Your payment was not completed. You can try again or contact the restaurant.'}
+      </p>
+      {succeeded && orderId ? (
+        <Link
+          className="primary-button checkout-button"
+          to={`/r/${restaurantSlug}/order/${orderId}/tracking${location.search}`}
+        >
+          Track your order
+        </Link>
+      ) : (
+        <Link
+          className="primary-button checkout-button"
+          to={
+            orderId
+              ? `/r/${restaurantSlug}/order/${orderId}/payment-pending${location.search}`
+              : `/r/${restaurantSlug}/checkout${location.search}`
+          }
+        >
+          Try payment again
+        </Link>
+      )}
+      <Link className="back-link" to={`/r/${restaurantSlug}${location.search}`}>
+        Order something else
+      </Link>
+    </main>
+  )
+}
+
+function trackingHeadline(status: PublicOrderStatus['status']) {
+  switch (status) {
+    case 'RECEIVED':
+      return 'Order received by restaurant'
+    case 'ACCEPTED':
+      return 'Order accepted by kitchen'
+    case 'PREPARING':
+      return 'Kitchen is preparing your order'
+    case 'READY':
+      return 'Your order is ready!'
+    case 'SERVED':
+      return 'Served to your table'
+    case 'COLLECTED':
+      return 'Order collected'
+    case 'REJECTED':
+      return 'Order was rejected'
+    case 'CANCELLED':
+      return 'Order was cancelled'
+    default:
+      return 'Order status'
+  }
 }
 
 function TrackingPage() {
-  const { restaurantSlug, orderId } = useParams()
-  const { search } = useLocation()
-  const stored = sessionStorage.getItem(`fairprice-order-${orderId}`)
-  if (!stored) return <PublicUnavailable />
-  const order = JSON.parse(stored) as PublicOrderResponse
-  return <main className="public-main public-result"><span className="result-check">↗</span><p className="public-eyebrow">ORDER TRACKING</p><h1>We’re preparing your order</h1><p>Keep this page open for updates from the restaurant.</p><div className="tracking-steps"><span className="done">Order received</span><span>Preparing</span><span>Ready</span></div><p className="tracking-note">Reference <strong>{order.orderReference}</strong></p><Link className="back-link" to={`/r/${restaurantSlug}${search}`}>Order something else</Link></main>
+  const { restaurantSlug } = useParams()
+  const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const orderId = location.pathname.split('/')[3]
+  const stored = readStoredOrder(orderId, location.state)
+
+  const initialRef = stored?.orderReference ?? searchParams.get('ref') ?? ''
+  const [orderRef, setOrderRef] = useState(initialRef)
+  const [refInput, setRefInput] = useState(initialRef)
+  const [liveOrder, setLiveOrder] = useState<PublicOrderStatus | null>(null)
+  const [loading, setLoading] = useState(Boolean(initialRef))
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!orderId || !orderRef) {
+      setLoading(false)
+      return
+    }
+    let active = true
+    const fetchStatus = async () => {
+      try {
+        const result = await getPublicOrderStatus(orderId, orderRef)
+        if (!active) return
+        setLiveOrder(result)
+        setError(null)
+      } catch (reason: unknown) {
+        if (!active) return
+        setError(reason instanceof Error ? reason.message : 'Unable to load order tracking.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    void fetchStatus()
+    const unsubscribe = subscribeToPublicOrder(orderId, () => {
+      void fetchStatus()
+    })
+    const poll = window.setInterval(() => {
+      void fetchStatus()
+    }, 5000)
+
+    return () => {
+      active = false
+      unsubscribe()
+      window.clearInterval(poll)
+    }
+  }, [orderId, orderRef])
+
+  if (!orderId) return <PublicUnavailable />
+
+  if (!orderRef) {
+    return (
+      <main className="public-main public-result">
+        <span className="result-check">↗</span>
+        <p className="public-eyebrow">ORDER TRACKING</p>
+        <h1>Track your order</h1>
+        <p>Enter your order reference to view live kitchen updates.</p>
+        <form
+          className="tracking-ref-form"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const trimmed = refInput.trim().toUpperCase()
+            if (!trimmed) return
+            const next = new URLSearchParams(searchParams)
+            next.set('ref', trimmed)
+            setSearchParams(next)
+            setLoading(true)
+            setOrderRef(trimmed)
+          }}
+        >
+          <input
+            placeholder="e.g. FP-20261214-ABCD"
+            value={refInput}
+            onChange={(event) => setRefInput(event.target.value)}
+            required
+          />
+          <Button primary type="submit" className="primary-button checkout-button">
+            Check live status
+          </Button>
+        </form>
+      </main>
+    )
+  }
+
+  if (loading && !liveOrder) {
+    return (
+      <main className="public-main public-result">
+        <FoodLoader />
+        <p>Loading live order status…</p>
+      </main>
+    )
+  }
+
+  if (error && !liveOrder) {
+    return (
+      <main className="public-main public-result">
+        <span className="result-check result-failed">!</span>
+        <p className="public-eyebrow">ORDER TRACKING</p>
+        <h1>Order not found</h1>
+        <p>{error}</p>
+        <Link className="back-link" to={`/r/${restaurantSlug}${location.search}`}>
+          Back to menu
+        </Link>
+      </main>
+    )
+  }
+
+  if (!liveOrder) return <PublicUnavailable />
+
+  const terminalBad = liveOrder.status === 'REJECTED' || liveOrder.status === 'CANCELLED'
+  const stageOrder = ['RECEIVED', 'ACCEPTED', 'PREPARING', 'READY', 'SERVED', 'COLLECTED']
+  const currentIdx = stageOrder.indexOf(liveOrder.status)
+  const steps = [
+    { key: 'RECEIVED', label: 'Received', done: currentIdx >= 0 },
+    { key: 'ACCEPTED', label: 'Accepted', done: currentIdx >= 1 },
+    { key: 'PREPARING', label: 'Preparing', done: currentIdx >= 2 },
+    {
+      key: 'READY',
+      label: currentIdx >= 4 ? (liveOrder.orderType === 'DINE_IN' ? 'Served' : 'Collected') : 'Ready',
+      done: currentIdx >= 3,
+    },
+  ]
+
+  return (
+    <main className="public-main public-result">
+      <div className="tracking-live-badge">
+        <i />
+        Live order updates
+      </div>
+      <p className="public-eyebrow">ORDER {liveOrder.orderReference}</p>
+      <h1>{trackingHeadline(liveOrder.status)}</h1>
+      <p>
+        {terminalBad
+          ? 'Please contact restaurant staff if you have questions about this order.'
+          : 'This page updates automatically as the kitchen progresses your order.'}
+      </p>
+
+      {terminalBad ? (
+        <Message negative style={{ maxWidth: 460, margin: '16px auto' }}>
+          Status: <strong>{liveOrder.status}</strong>
+        </Message>
+      ) : (
+        <div className="tracking-steps four-step">
+          {steps.map((step, index) => {
+            const isCurrent =
+              (index === 0 && liveOrder.status === 'RECEIVED') ||
+              (index === 1 && liveOrder.status === 'ACCEPTED') ||
+              (index === 2 && liveOrder.status === 'PREPARING') ||
+              (index === 3 && ['READY', 'SERVED', 'COLLECTED'].includes(liveOrder.status))
+            return (
+              <span
+                key={step.key}
+                className={isCurrent ? 'current' : step.done ? 'done' : ''}
+              >
+                {step.label}
+              </span>
+            )
+          })}
+        </div>
+      )}
+
+      {liveOrder.orderType === 'REMOTE' && liveOrder.paymentStatus !== 'CONFIRMED' && !terminalBad && (
+        <div style={{ margin: '12px auto', maxWidth: 460 }}>
+          <Link
+            className="primary-button checkout-button"
+            to={`/r/${restaurantSlug}/order/${liveOrder.orderId}/payment-pending${location.search}`}
+          >
+            Complete online payment · {formatMoney(liveOrder.total, liveOrder.currency)}
+          </Link>
+        </div>
+      )}
+
+      <div className="tracking-summary">
+        <div className="tracking-summary-head">
+          <strong>Order summary</strong>
+          <span>
+            {liveOrder.paymentStatus === 'CONFIRMED'
+              ? 'Paid'
+              : liveOrder.orderType === 'REMOTE'
+                ? 'Payment pending'
+                : 'Pay at table / counter'}
+          </span>
+        </div>
+        <div className="tracking-items">
+          {liveOrder.items.map((item, idx) => (
+            <div className="tracking-item-row" key={`${item.itemName}-${idx}`}>
+              <span>
+                <strong>{item.quantity}×</strong> {item.itemName}
+              </span>
+              <span>{formatMoney(item.lineTotal, liveOrder.currency)}</span>
+            </div>
+          ))}
+        </div>
+        <div className="tracking-total-row">
+          <span>Total</span>
+          <strong>{formatMoney(liveOrder.total, liveOrder.currency)}</strong>
+        </div>
+      </div>
+
+      <Link className="back-link" to={`/r/${restaurantSlug}${location.search}`}>
+        Order something else
+      </Link>
+    </main>
+  )
 }
 
 export function PublicOrderingRoutes() {
@@ -275,7 +700,7 @@ function PublicOrderingPage() {
   if (pathname.endsWith('/cart')) return <CartPage />
   if (pathname.endsWith('/checkout')) return <CheckoutPage />
   if (pathname.endsWith('/confirmation')) return <OrderResultPage />
-  if (pathname.endsWith('/payment-pending')) return <OrderResultPage paymentState />
+  if (pathname.endsWith('/payment-pending')) return <PaymentPendingPage />
   if (pathname.endsWith('/payment-succeeded')) return <PaymentStatusPage status="succeeded" />
   if (pathname.endsWith('/payment-failed')) return <PaymentStatusPage status="failed" />
   if (pathname.endsWith('/invalid-qr')) return <PublicEdgeState title="Invalid QR code" message="This table QR code is invalid or has been revoked. Ask the restaurant for a current code." />
