@@ -5,6 +5,7 @@ import PublicOnlyRoute from './components/PublicOnlyRoute'
 import ForgotPassword from './pages/ForgotPassword'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
+import AcceptInvite from './pages/AcceptInvite'
 import Dashboard from './pages/Dashboard'
 import {
   NotFoundPage,
@@ -38,6 +39,7 @@ function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/accept-invite" element={<AcceptInvite />} />
             <Route path="/register" element={<RegistrationPage />} />
             <Route
               path="/application-status"

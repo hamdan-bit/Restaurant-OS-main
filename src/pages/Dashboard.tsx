@@ -1,10 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { getAccountDestination, type AccountDestination } from '../lib/data-services'
+import { useAuth } from '../contexts/AuthContext'
+import {
+  getAccountDestination,
+  getMyPendingManagerInvitations,
+  type AccountDestination,
+  type PendingManagerInvitation,
+} from '../lib/data-services'
 import { ErrorState, LoadingState, StatePage } from './StatePage'
 
 export default function Dashboard() {
+  const { user } = useAuth()
   const [destination, setDestination] = useState<AccountDestination | null>(null)
+  const [pendingInvitations, setPendingInvitations] = useState<PendingManagerInvitation[]>([])
   const [error, setError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
 
@@ -12,7 +20,12 @@ export default function Dashboard() {
     setRefreshing(true)
     setError(null)
     try {
-      setDestination(await getAccountDestination())
+      const [dest, invites] = await Promise.all([
+        getAccountDestination(),
+        getMyPendingManagerInvitations().catch(() => [] as PendingManagerInvitation[]),
+      ])
+      setDestination(dest)
+      setPendingInvitations(invites)
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : 'Unable to resolve your workspace.')
     } finally {
@@ -22,8 +35,15 @@ export default function Dashboard() {
 
   useEffect(() => {
     let active = true
-    getAccountDestination()
-      .then((result) => active && setDestination(result))
+    Promise.all([
+      getAccountDestination(),
+      getMyPendingManagerInvitations().catch(() => [] as PendingManagerInvitation[]),
+    ])
+      .then(([result, invites]) => {
+        if (!active) return
+        setDestination(result)
+        setPendingInvitations(invites)
+      })
       .catch((reason: unknown) => active && setError(reason instanceof Error ? reason.message : 'Unable to resolve your workspace.'))
       .finally(() => active && setRefreshing(false))
     return () => { active = false }
@@ -33,6 +53,17 @@ export default function Dashboard() {
     return <ErrorState title="Workspace unavailable" message={error} action={{ label: 'Sign out and try again', to: '/login' }} />
   }
   if (!destination) return <LoadingState message="Finding your FairPrice workspace…" />
+
+  const metadataInviteId =
+    typeof user?.user_metadata?.manager_invitation_id === 'string'
+      ? user.user_metadata.manager_invitation_id
+      : ''
+
+  if (destination.kind === 'empty' && (pendingInvitations.length > 0 || metadataInviteId)) {
+    const inviteId = pendingInvitations[0]?.id || metadataInviteId
+    return <Navigate to={`/accept-invite?invitationId=${encodeURIComponent(inviteId)}`} replace />
+  }
+
   if (destination.kind === 'application') {
     const status = destination.application.status
     const message = status === 'REJECTED'

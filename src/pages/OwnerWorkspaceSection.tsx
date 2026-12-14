@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { Button, Header, Segment, Statistic, Table } from 'semantic-ui-react'
 import AppShell from '../components/AppShell'
 import ProfileAvatarManager from '../components/ProfileAvatarManager'
-import { createQrCode, getOwnerWorkspace, getPosConnection, inviteManager, recordPhysicalPayment, removeManagerAccess, revokeManagerInvitation, revokeQrCode, saveMenuCategory, saveMenuItem, savePosConnection, saveRestaurantSettings, saveRestaurantTable, saveSeat, testPosConnection, updateManagerInvitation, type OwnerWorkspaceData, type PosConnection, type PosProvider } from '../lib/data-services'
+import { changeOwnerSubscriptionPlan, createQrCode, getOwnerBillingData, getOwnerWorkspace, getPosConnection, inviteManager, recordPhysicalPayment, removeManagerAccess, revokeManagerInvitation, revokeQrCode, saveMenuCategory, saveMenuItem, savePosConnection, saveRestaurantSettings, saveRestaurantTable, saveSeat, syncOrderToPos, testPosConnection, updateManagerInvitation, type OwnerBillingData, type OwnerWorkspaceData, type PosConnection, type PosProvider } from '../lib/data-services'
 import QRCode from 'qrcode'
 import { EmptyState, WorkspaceLoadingState } from './StatePage'
 import './OwnerWorkspaceSection.css'
@@ -45,16 +45,16 @@ export default function OwnerWorkspaceSection() {
 }
 
 function OwnerSectionContent({ data, section, onSaved }: { data: OwnerWorkspaceData; section: string; onSaved: () => void }) {
-  const { restaurant, orders, subscription } = data
+  const { restaurant, orders } = data
   const currency = restaurant.currency
   const heading = titleFromPath(`/owner/${section}`)
-  if (section === 'orders') return <Section title={heading} description="Review recent customer orders and their current service status."><DataTable headers={['Reference', 'Type', 'Customer', 'Status', 'Total']} rows={orders.map((order) => [order.order_reference, order.order_type, order.customer_name ?? 'Walk-in', order.status, money(order.total, currency)])} empty="No orders have been placed yet." /></Section>
+  if (section === 'orders') return <Section title={heading} description="Review recent customer orders, service status, and external POS sync."><OrdersManager data={data} currency={currency} onSaved={onSaved} /></Section>
   if (section === 'menu') return <Section title={heading} description="Create categories and manage every menu item component."><MenuManager data={data} currency={currency} onSaved={onSaved} /></Section>
   if (section === 'tables') return <Section title={heading} description="Create tables and add seats for dine-in ordering."><TableManager data={data} onSaved={onSaved} /></Section>
   if (section === 'staff') return <Section title={heading} description="Invite staff by email, edit pending invitations, and remove restaurant access."><StaffManager data={data} onSaved={onSaved} /></Section>
   if (section === 'payments') return <Section title={heading} description="Record and reconcile customer payments received by the restaurant."><PaymentManager data={data} currency={currency} onSaved={onSaved} /></Section>
   if (section === 'reports') return <Section title={heading} description="Analyze completed sales and download the underlying order ledger for spreadsheets."><ReportManager orders={orders} currency={currency} restaurantName={restaurant.name} /></Section>
-  if (section === 'billing') return <Section title={heading} description="Subscription charges are separate from customer meal payments."><Segment className="owner-detail-card"><strong>{subscription ? 'Subscription active' : 'No subscription configured'}</strong><p>{subscription ? `Status: ${subscription.status}. Billing period ends ${subscription.current_period_end ? new Date(subscription.current_period_end).toLocaleDateString() : 'not set'}.` : 'Contact your platform administrator to configure a plan.'}</p></Segment></Section>
+  if (section === 'billing') return <Section title={heading} description="Manage your restaurant subscription plan, billing cycle, and invoice history."><BillingManager data={data} currency={currency} onSaved={onSaved} /></Section>
   if (section === 'qr-codes') return <Section title={heading} description="Generate, download, and revoke dine-in QR codes for tables and seats."><QrManager data={data} onSaved={onSaved} /></Section>
   if (section === 'settings') return <Section title={heading} description="Update the restaurant profile used by your workspace and public ordering page."><ProfileAvatarManager /><SettingsManager restaurant={restaurant} onSaved={onSaved} /><PosConnectionManager restaurantId={restaurant.id} /></Section>
   return <Section title={heading} description="This owner workspace section is ready for its next workflow module." />
@@ -267,6 +267,9 @@ function PosConnectionManager({ restaurantId }: { restaurantId: string }) {
   const [apiKey, setApiKey] = useState('')
   const [webhookSecret, setWebhookSecret] = useState('')
   const [externalStoreId, setExternalStoreId] = useState('')
+  const [odooDatabase, setOdooDatabase] = useState('')
+  const [odooUsername, setOdooUsername] = useState('')
+  const [loyversePaymentTypeId, setLoyversePaymentTypeId] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
@@ -286,6 +289,10 @@ function PosConnectionManager({ restaurantId }: { restaurantId: string }) {
         setApiKey(result.api_key ?? '')
         setWebhookSecret(result.webhook_secret ?? '')
         setExternalStoreId(result.external_store_id ?? '')
+        const cfg = (result.config ?? {}) as Record<string, unknown>
+        setOdooDatabase(typeof cfg.odooDatabase === 'string' ? cfg.odooDatabase : '')
+        setOdooUsername(typeof cfg.odooUsername === 'string' ? cfg.odooUsername : '')
+        setLoyversePaymentTypeId(typeof cfg.loyversePaymentTypeId === 'string' ? cfg.loyversePaymentTypeId : '')
       })
       .catch((reason: unknown) => {
         if (active) setError(reason instanceof Error ? reason.message : 'Unable to load POS integration.')
@@ -307,6 +314,11 @@ function PosConnectionManager({ restaurantId }: { restaurantId: string }) {
         api_key: apiKey.trim() || null,
         webhook_secret: webhookSecret.trim() || null,
         external_store_id: externalStoreId.trim() || null,
+        config: {
+          ...(odooDatabase.trim() ? { odooDatabase: odooDatabase.trim() } : {}),
+          ...(odooUsername.trim() ? { odooUsername: odooUsername.trim() } : {}),
+          ...(loyversePaymentTypeId.trim() ? { loyversePaymentTypeId: loyversePaymentTypeId.trim() } : {}),
+        },
       })
       setConnection(saved)
       setMessage('POS integration settings saved.')
@@ -378,9 +390,32 @@ function PosConnectionManager({ restaurantId }: { restaurantId: string }) {
                   <input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder={`${provider} API token`} />
                 </label>
                 <label>
-                  API base URL (optional)
-                  <input type="url" value={endpointUrl} onChange={(event) => setEndpointUrl(event.target.value)} placeholder="https://api.loyverse.com/v1.0" />
+                  API base URL {provider === 'ODOO' ? '(required for Odoo)' : '(optional)'}
+                  <input
+                    type="url"
+                    value={endpointUrl}
+                    onChange={(event) => setEndpointUrl(event.target.value)}
+                    placeholder={provider === 'ODOO' ? 'https://mycompany.odoo.com' : 'https://api.loyverse.com/v1.0'}
+                  />
                 </label>
+                {provider === 'ODOO' && (
+                  <>
+                    <label>
+                      Odoo database name
+                      <input value={odooDatabase} onChange={(event) => setOdooDatabase(event.target.value)} placeholder="e.g. mycompany-prod" />
+                    </label>
+                    <label>
+                      Odoo username / login
+                      <input value={odooUsername} onChange={(event) => setOdooUsername(event.target.value)} placeholder="e.g. pos-bot@restaurant.com" />
+                    </label>
+                  </>
+                )}
+                {provider === 'LOYVERSE' && (
+                  <label>
+                    Loyverse payment type ID (optional)
+                    <input value={loyversePaymentTypeId} onChange={(event) => setLoyversePaymentTypeId(event.target.value)} placeholder="Optional payment_type_id UUID" />
+                  </label>
+                )}
               </>
             )}
           </div>
@@ -519,11 +554,211 @@ function TableManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: ()
   return <div className="owner-manager">{error && <div className="owner-form-error">{error}</div>}<div className="owner-form-grid"><form className="owner-form-card" onSubmit={submitTable}><h2>{tableId ? 'Edit table' : 'Add table'}</h2><label>Name<input required value={tableName} onChange={(event) => setTableName(event.target.value)} placeholder="Table 1" /></label><label>Capacity<input required min="1" type="number" value={capacity} onChange={(event) => setCapacity(event.target.value)} /></label><div className="owner-form-actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : tableId ? 'Save table' : 'Add table'}</button>{tableId && <button type="button" className="owner-secondary-button" onClick={() => setTableId('')}>Cancel</button>}</div></form><form className="owner-form-card" onSubmit={submitSeat}><h2>{seatId ? 'Edit seat' : 'Add seat'}</h2><label>Table<select required value={seatTable} onChange={(event) => setSeatTable(event.target.value)}><option value="">Select table</option>{data.tables.map((table) => <option key={table.id} value={table.id}>{table.name}</option>)}</select></label><label>Seat name<input required value={seatName} onChange={(event) => setSeatName(event.target.value)} placeholder="Seat 1" /></label><div className="owner-form-actions"><button type="submit" disabled={saving || !seatTable}>{saving ? 'Saving…' : seatId ? 'Save seat' : 'Add seat'}</button>{seatId && <button type="button" className="owner-secondary-button" onClick={() => setSeatId('')}>Cancel</button>}</div></form></div><div className="owner-manager-list"><h2>Tables and seats</h2>{data.tables.length ? data.tables.map((table) => <div className="owner-list-row owner-table-row" key={table.id}><span><strong>{table.name} · capacity {table.capacity}</strong><small>{table.is_active ? 'Active' : 'Inactive'} · {data.seats.filter((seat) => seat.table_id === table.id).length} seat(s)</small></span><div className="owner-row-actions"><button type="button" className="owner-secondary-button" onClick={() => { setTableId(table.id); setTableName(table.name); setCapacity(String(table.capacity)) }}>Edit</button>{data.seats.filter((seat) => seat.table_id === table.id).map((seat) => <button type="button" className="owner-tag-button" key={seat.id} onClick={() => { setSeatId(seat.id); setSeatName(seat.name); setSeatTable(seat.table_id) }}>{seat.name} · Edit</button>)}</div></div>) : <EmptyState title="No tables yet" message="Add a table before adding seats." />}</div></div>
 }
 
+
+function OrdersManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; currency: string; onSaved: () => void }) {
+  const [syncingId, setSyncingId] = useState('')
+  const [message, setMessage] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleSync = async (orderId: string) => {
+    setSyncingId(orderId)
+    setMessage(null)
+    setError(null)
+    try {
+      const res = await syncOrderToPos(data.restaurant.id, orderId)
+      if (res.skipped) {
+        setMessage(res.reason || 'POS sync is not enabled for this restaurant.')
+      } else if (!res.ok) {
+        setError(res.error || 'Failed to sync order to POS.')
+      } else {
+        setMessage(`Order synced to POS (${res.externalOrderId ?? 'confirmed'}).`)
+        onSaved()
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to sync order to POS.')
+    } finally {
+      setSyncingId('')
+    }
+  }
+
+  return (
+    <div className="owner-manager">
+      {error && <div className="owner-form-error">{error}</div>}
+      {message && <div className="owner-form-success">{message}</div>}
+      <DataTable
+        headers={['Reference', 'Type', 'Customer', 'Status', 'Total', 'POS Sync']}
+        rows={data.orders.map((order) => [
+          order.order_reference,
+          order.order_type,
+          order.customer_name ?? 'Walk-in',
+          order.status,
+          money(order.total, currency),
+          order.external_pos_order_id ? (
+            <span className="owner-pos-badge is-synced">{order.external_pos_order_id}</span>
+          ) : (
+            <button
+              type="button"
+              className="owner-tag-button"
+              disabled={syncingId === order.id}
+              onClick={() => handleSync(order.id)}
+            >
+              {syncingId === order.id ? 'Syncing…' : 'Sync to POS'}
+            </button>
+          ),
+        ])}
+        empty="No orders have been placed yet."
+      />
+    </div>
+  )
+}
+
+function BillingManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; currency: string; onSaved: () => void }) {
+  const { restaurant, subscription } = data
+  const [billingData, setBillingData] = useState<OwnerBillingData | null>(null)
+  const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'ANNUAL'>('MONTHLY')
+  const [loading, setLoading] = useState(true)
+  const [switchingPlanId, setSwitchingPlanId] = useState('')
+  const [message, setMessage] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const loadBilling = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      setBillingData(await getOwnerBillingData(subscription?.id ?? null))
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to load subscription plans.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void loadBilling()
+  }, [subscription?.id, subscription?.plan_id])
+
+  const activePlan = billingData?.plans.find((plan) => plan.id === subscription?.plan_id) ?? null
+
+  const handlePlanChange = async (planId: string, planName: string) => {
+    setSwitchingPlanId(planId)
+    setMessage(null)
+    setError(null)
+    try {
+      await changeOwnerSubscriptionPlan(restaurant.id, planId, billingCycle)
+      setMessage(`Subscription updated to ${planName} (${billingCycle.toLowerCase()}).`)
+      onSaved()
+      await loadBilling()
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to update subscription plan.')
+    } finally {
+      setSwitchingPlanId('')
+    }
+  }
+
+  return (
+    <div className="owner-manager">
+      {error && <div className="owner-form-error">{error}</div>}
+      {message && <div className="owner-form-success">{message}</div>}
+
+      <Segment className="owner-detail-card">
+        <div className="owner-billing-summary">
+          <div>
+            <strong>{activePlan ? `${activePlan.name} Plan` : subscription ? 'Subscription active' : 'No active subscription'}</strong>
+            <p>
+              {subscription
+                ? `Status: ${subscription.status} · Billing period ends ${subscription.current_period_end ? new Date(subscription.current_period_end).toLocaleDateString() : 'not set'}.`
+                : 'Choose a FairPrice plan below to activate self-service billing.'}
+            </p>
+          </div>
+          <div className="owner-billing-cycle" role="group" aria-label="Billing cycle">
+            <button
+              type="button"
+              className={billingCycle === 'MONTHLY' ? 'is-selected' : 'owner-secondary-button'}
+              onClick={() => setBillingCycle('MONTHLY')}
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              className={billingCycle === 'ANNUAL' ? 'is-selected' : 'owner-secondary-button'}
+              onClick={() => setBillingCycle('ANNUAL')}
+            >
+              Annual
+            </button>
+          </div>
+        </div>
+      </Segment>
+
+      {loading ? (
+        <Segment className="owner-detail-card"><p>Loading available plans…</p></Segment>
+      ) : (
+        <div className="owner-plan-grid">
+          {billingData?.plans.map((plan) => {
+            const isCurrent = subscription?.plan_id === plan.id && ['ACTIVE', 'TRIAL'].includes(subscription.status)
+            const price = billingCycle === 'ANNUAL' ? plan.annual_price : plan.monthly_price
+            return (
+              <div key={plan.id} className={`owner-plan-card${isCurrent ? ' is-current' : ''}`}>
+                <div className="owner-plan-head">
+                  <h3>{plan.name}</h3>
+                  {isCurrent && <span className="owner-pos-badge is-synced">Current</span>}
+                </div>
+                <div className="owner-plan-price">
+                  <strong>{money(price, currency)}</strong>
+                  <span>/{billingCycle === 'ANNUAL' ? 'year' : 'month'}</span>
+                </div>
+                {plan.description && <p className="owner-plan-desc">{plan.description}</p>}
+                <ul className="owner-plan-features">
+                  {plan.plan_entitlements.filter((item) => item.enabled).map((item) => (
+                    <li key={item.feature_code}>
+                      {item.feature_code.replace(/_/g, ' ')}
+                      {item.limit_value !== null ? ` (${item.limit_value})` : ''}
+                    </li>
+                  ))}
+                </ul>
+                <div className="owner-form-actions">
+                  <button
+                    type="button"
+                    disabled={isCurrent || Boolean(switchingPlanId)}
+                    onClick={() => handlePlanChange(plan.id, plan.name)}
+                  >
+                    {isCurrent
+                      ? 'Current plan'
+                      : switchingPlanId === plan.id
+                        ? 'Updating…'
+                        : subscription
+                          ? 'Switch to plan'
+                          : 'Activate plan'}
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      <div className="owner-manager-list">
+        <h2>Subscription invoices</h2>
+        <DataTable
+          headers={['Reference', 'Amount', 'Status', 'Issued', 'Paid']}
+          rows={(billingData?.invoices ?? []).map((inv) => [
+            inv.provider_reference ?? inv.id.slice(0, 8).toUpperCase(),
+            money(inv.amount, inv.currency),
+            inv.status,
+            new Date(inv.created_at).toLocaleDateString(),
+            inv.paid_at ? new Date(inv.paid_at).toLocaleDateString() : '—',
+          ])}
+          empty="No subscription invoices recorded yet."
+        />
+      </div>
+    </div>
+  )
+}
+
 function Section({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
   return <main className="owner-section"><div className="owner-section-heading"><div><p>OWNER WORKSPACE</p><Header as="h1">{title}</Header><span>{description}</span></div><Button as={Link} to="/owner" basic>← Overview</Button></div>{children ?? <EmptyState title="No data to display" message="This section has no records yet." />}</main>
 }
 
-function DataTable({ headers, rows, empty }: { headers: string[]; rows: string[][]; empty: string }) {
+function DataTable({ headers, rows, empty }: { headers: string[]; rows: ReactNode[][]; empty: string }) {
   if (rows.length === 0) return <EmptyState title="Nothing here yet" message={empty} />
   return <div className="owner-data-table"><Table celled compact striped stackable><Table.Header><Table.Row>{headers.map((header) => <Table.HeaderCell key={header}>{header}</Table.HeaderCell>)}</Table.Row></Table.Header><Table.Body>{rows.map((row, index) => <Table.Row key={`${row[0]}-${index}`}>{row.map((cell, cellIndex) => <Table.Cell key={`${cell}-${cellIndex}`}>{cell}</Table.Cell>)}</Table.Row>)}</Table.Body></Table></div>
 }

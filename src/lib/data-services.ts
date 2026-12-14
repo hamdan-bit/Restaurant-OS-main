@@ -114,6 +114,29 @@ export type PosConnectionInput = {
   api_key: string | null
   webhook_secret: string | null
   external_store_id: string | null
+  config?: Record<string, unknown>
+}
+
+export type OwnerBillingPlan = Tables<'subscription_plans'> & {
+  plan_entitlements: Tables<'plan_entitlements'>[]
+}
+
+export type OwnerBillingData = {
+  plans: OwnerBillingPlan[]
+  invoices: Tables<'subscription_invoices'>[]
+}
+
+export type PendingManagerInvitation = {
+  id: string
+  restaurant_id: string
+  restaurant_name: string
+  restaurant_slug: string
+  restaurant_address: string | null
+  email: string
+  full_name: string
+  preset: string
+  expires_at: string
+  created_at: string
 }
 
 export type PlatformConsoleData = {
@@ -399,7 +422,9 @@ export async function recordPhysicalPayment(
     status: 'CONFIRMED',
     confirmed_at: new Date().toISOString(),
   }).select().single()
-  return requireData(data, error)
+  const payment = requireData(data, error)
+  void triggerPosSyncBestEffort(restaurantId, orderId)
+  return payment
 }
 
 export async function saveMenuCategory(
@@ -583,7 +608,11 @@ export async function updateOrderStatus(orderId: string, nextStatus: OrderStatus
     .eq('id', orderId)
     .select()
     .single()
-  return requireData(data, error)
+  const updated = requireData(data, error)
+  if (nextStatus === 'ACCEPTED') {
+    void triggerPosSyncBestEffort(updated.restaurant_id, updated.id)
+  }
+  return updated
 }
 
 export function subscribeToRestaurantOperations(restaurantId: string, onChange: () => void): () => void {
@@ -633,10 +662,13 @@ export async function getAccountDestination(): Promise<AccountDestination> {
   if (platformError) throw new Error(platformError.message)
   if (platformUser) return { kind: 'platform', path: '/platform' }
 
-  const restaurants = await listMyRestaurants()
+  const [{ data: authData }, restaurants] = await Promise.all([
+    supabase.auth.getUser(),
+    listMyRestaurants(),
+  ])
   const restaurant = restaurants[0]
   if (restaurant) {
-    if (restaurant.owner_user_id) {
+    if (authData.user && restaurant.owner_user_id === authData.user.id) {
       return { kind: 'owner', path: '/owner', restaurant }
     }
     return { kind: 'manager', path: '/manager', restaurant }
@@ -949,13 +981,89 @@ export async function savePosConnection(
         api_key: input.api_key,
         webhook_secret: input.webhook_secret,
         external_store_id: input.external_store_id,
-        status: input.enabled ? 'DISCONNECTED' : 'DISCONNECTED',
+        config: (input.config ?? {}) as TablesInsert<'pos_connections'>['config'],
+        status: 'DISCONNECTED',
       },
       { onConflict: 'restaurant_id' },
     )
     .select('*')
     .single()
   return requireData(data, error)
+}
+
+export async function syncOrderToPos(
+  restaurantId: string,
+  orderId: string,
+): Promise<{ ok: boolean; skipped?: boolean; reason?: string; externalOrderId?: string; error?: string }> {
+  const { data, error } = await supabase.functions.invoke<{
+    ok: boolean
+    skipped?: boolean
+    externalOrderId?: string
+    error?: string
+  }>('pos-sync', {
+    body: { action: 'sync_order', restaurantId, orderId },
+  })
+  return requireData(data, error)
+}
+
+async function triggerPosSyncBestEffort(restaurantId: string, orderId: string) {
+  try {
+    await syncOrderToPos(restaurantId, orderId)
+  } catch {
+    // Best-effort auto-sync should not interrupt order confirmation or payment recording
+  }
+}
+
+export async function getOwnerBillingData(
+  subscriptionId: string | null,
+): Promise<OwnerBillingData> {
+  const [plansResult, entitlementsResult, invoicesResult] = await Promise.all([
+    supabase
+      .from('subscription_plans')
+      .select('*')
+      .eq('is_active', true)
+      .order('monthly_price'),
+    supabase
+      .from('plan_entitlements')
+      .select('*'),
+    subscriptionId
+      ? supabase
+          .from('subscription_invoices')
+          .select('*')
+          .eq('subscription_id', subscriptionId)
+          .order('created_at', { ascending: false })
+          .limit(20)
+      : Promise.resolve({ data: [] as Tables<'subscription_invoices'>[], error: null }),
+  ])
+  const plans = requireData(plansResult.data, plansResult.error)
+  const entitlements = entitlementsResult.error ? [] : (entitlementsResult.data ?? [])
+  const invoices = invoicesResult.error ? [] : (invoicesResult.data ?? [])
+  return {
+    plans: plans.map((plan) => ({
+      ...plan,
+      plan_entitlements: entitlements.filter((item) => item.plan_id === plan.id),
+    })),
+    invoices,
+  }
+}
+
+export async function changeOwnerSubscriptionPlan(
+  restaurantId: string,
+  planId: string,
+  billingCycle: 'MONTHLY' | 'ANNUAL' = 'MONTHLY',
+): Promise<string> {
+  const { data, error } = await supabase.rpc('change_owner_subscription_plan' as never, {
+    target_restaurant_id: restaurantId,
+    target_plan_id: planId,
+    billing_cycle: billingCycle,
+  } as never)
+  return requireData(data as string | null, error)
+}
+
+export async function getMyPendingManagerInvitations(): Promise<PendingManagerInvitation[]> {
+  const { data, error } = await supabase.rpc('get_my_pending_manager_invitations' as never)
+  if (error) throw new Error(error.message)
+  return (data ?? []) as PendingManagerInvitation[]
 }
 
 export async function testPosConnection(

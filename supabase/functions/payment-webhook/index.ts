@@ -50,6 +50,38 @@ async function signPayload(secret: string, payload: string) {
   return bytesToHex(new Uint8Array(signature))
 }
 
+async function triggerPosSyncBestEffort(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  orderId: string,
+) {
+  try {
+    const adminClient = createClient(supabaseUrl, serviceRoleKey)
+    const { data: order } = await adminClient
+      .from('orders')
+      .select('id, restaurant_id')
+      .eq('id', orderId)
+      .maybeSingle()
+    if (!order?.restaurant_id) return
+
+    await fetch(`${supabaseUrl}/functions/v1/pos-sync`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${serviceRoleKey}`,
+      },
+      body: JSON.stringify({
+        action: 'sync_order',
+        restaurantId: order.restaurant_id,
+        orderId: order.id,
+      }),
+      signal: AbortSignal.timeout(8000),
+    })
+  } catch {
+    // Best-effort POS sync should never fail payment reconciliation
+  }
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -112,6 +144,10 @@ Deno.serve(async (request) => {
   }
 
   const result = Array.isArray(data) ? data[0] : data
+  if (result?.payment_status === 'CONFIRMED' && !result?.already_processed && result?.order_id) {
+    await triggerPosSyncBestEffort(supabaseUrl, serviceRoleKey, result.order_id)
+  }
+
   return jsonResponse({
     paymentId: result.payment_id,
     orderId: result.order_id,

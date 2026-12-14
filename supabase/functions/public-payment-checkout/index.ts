@@ -40,6 +40,31 @@ async function signPayload(secret: string, payload: string) {
   return bytesToHex(new Uint8Array(signature))
 }
 
+async function triggerPosSyncBestEffort(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  restaurantId: string,
+  orderId: string,
+) {
+  try {
+    await fetch(`${supabaseUrl}/functions/v1/pos-sync`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${serviceRoleKey}`,
+      },
+      body: JSON.stringify({
+        action: 'sync_order',
+        restaurantId,
+        orderId,
+      }),
+      signal: AbortSignal.timeout(8000),
+    })
+  } catch {
+    // Best-effort POS sync should never fail checkout
+  }
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -185,6 +210,10 @@ Deno.serve(async (request) => {
   }
 
   const result = Array.isArray(reconciled) ? reconciled[0] : reconciled
+  if (result?.payment_status === 'CONFIRMED' && !result?.already_processed) {
+    await triggerPosSyncBestEffort(supabaseUrl, serviceRoleKey, order.restaurant_id, order.id)
+  }
+
   return jsonResponse({
     paymentId: result.payment_id,
     orderId: result.order_id,
