@@ -1,4 +1,4 @@
-import type { Tables, TablesInsert } from './database.types'
+import type { Enums, Tables, TablesInsert } from './database.types'
 import { supabase } from './supabase'
 
 export type PublicOrderItem = {
@@ -122,6 +122,19 @@ export type OwnerWorkspaceData = {
   seats: Tables<'seats'>[]
   qrCodes: Tables<'qr_codes'>[]
   subscription: Tables<'subscriptions'> | null
+}
+
+export type Order = Tables<'orders'>
+export type OrderItem = Tables<'order_items'>
+export type OrderStatus = Enums<'order_status'>
+
+export type ManagerWorkspaceData = {
+  restaurant: Restaurant
+  orders: Order[]
+  orderItems: OrderItem[]
+  payments: Tables<'payments'>[]
+  tables: Tables<'restaurant_tables'>[]
+  seats: Tables<'seats'>[]
 }
 
 export type WorkspaceRole = 'owner' | 'manager' | 'platform'
@@ -435,6 +448,104 @@ export async function saveRestaurantSettings(
 
 export async function getManagerDashboard(): Promise<OwnerDashboardData> {
   return getOwnerDashboard()
+}
+
+export async function getManagerWorkspace(): Promise<ManagerWorkspaceData> {
+  const restaurants = await listMyRestaurants()
+  const restaurant = restaurants[0]
+  if (!restaurant) throw new Error('No restaurant workspace is assigned to this account')
+
+  const [ordersResult, paymentsResult, tablesResult, seatsResult] = await Promise.all([
+    supabase
+      .from('orders')
+      .select('*')
+      .eq('restaurant_id', restaurant.id)
+      .order('created_at', { ascending: false })
+      .limit(150),
+    supabase
+      .from('payments')
+      .select('*')
+      .eq('restaurant_id', restaurant.id)
+      .order('created_at', { ascending: false })
+      .limit(150),
+    supabase
+      .from('restaurant_tables')
+      .select('*')
+      .eq('restaurant_id', restaurant.id)
+      .order('name'),
+    supabase
+      .from('seats')
+      .select('*')
+      .eq('restaurant_id', restaurant.id)
+      .order('name'),
+  ])
+
+  const orders = requireData(ordersResult.data, ordersResult.error)
+  const orderIds = orders.map((order) => order.id)
+  let orderItems: OrderItem[] = []
+  if (orderIds.length > 0) {
+    const itemsResult = await supabase
+      .from('order_items')
+      .select('*')
+      .in('order_id', orderIds)
+      .order('created_at', { ascending: true })
+    orderItems = requireData(itemsResult.data, itemsResult.error)
+  }
+
+  return {
+    restaurant,
+    orders,
+    orderItems,
+    payments: requireData(paymentsResult.data, paymentsResult.error),
+    tables: requireData(tablesResult.data, tablesResult.error),
+    seats: requireData(seatsResult.data, seatsResult.error),
+  }
+}
+
+export async function updateOrderStatus(orderId: string, nextStatus: OrderStatus): Promise<Order> {
+  const now = new Date().toISOString()
+  const patch: {
+    status: OrderStatus
+    updated_at: string
+    accepted_at?: string
+    completed_at?: string
+  } = {
+    status: nextStatus,
+    updated_at: now,
+  }
+  if (nextStatus === 'ACCEPTED') {
+    patch.accepted_at = now
+  }
+  if (['SERVED', 'COLLECTED', 'REJECTED', 'CANCELLED'].includes(nextStatus)) {
+    patch.completed_at = now
+  }
+  const { data, error } = await supabase
+    .from('orders')
+    .update(patch)
+    .eq('id', orderId)
+    .select()
+    .single()
+  return requireData(data, error)
+}
+
+export function subscribeToRestaurantOperations(restaurantId: string, onChange: () => void): () => void {
+  const channel = supabase
+    .channel(`restaurant-ops-${restaurantId}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'orders', filter: `restaurant_id=eq.${restaurantId}` },
+      onChange,
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'payments', filter: `restaurant_id=eq.${restaurantId}` },
+      onChange,
+    )
+    .subscribe()
+
+  return () => {
+    void supabase.removeChannel(channel)
+  }
 }
 
 export async function canAccessWorkspace(role: WorkspaceRole): Promise<boolean> {

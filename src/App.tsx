@@ -11,11 +11,11 @@ import {
   PermissionDeniedPage,
   SessionExpiredPage,
   StatePage,
-  WorkspacePlaceholder,
 } from './pages/StatePage'
 import { PublicOrderingRoutes } from './pages/PublicOrdering'
 import OwnerOverview from './pages/OwnerOverview'
 import ManagerOverview from './pages/ManagerOverview'
+import ManagerWorkspaceSection from './pages/ManagerWorkspaceSection'
 import PlatformConsole from './pages/PlatformConsole'
 import WorkspaceAccessRoute from './components/WorkspaceAccessRoute'
 import RegistrationPage from './pages/RegistrationPage'
@@ -55,7 +55,7 @@ function App() {
             </Route>
             <Route element={<WorkspaceAccessRoute role="manager" />}>
               <Route path="/manager" element={<ManagerOverview />} />
-              <Route path="/manager/*" element={<WorkspacePlaceholder role="manager" />} />
+              <Route path="/manager/*" element={<ManagerWorkspaceSection />} />
             </Route>
             <Route element={<WorkspaceAccessRoute role="platform" />}>
               <Route path="/platform/*" element={<PlatformConsole />} />

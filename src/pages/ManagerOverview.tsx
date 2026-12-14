@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Segment, Statistic } from 'semantic-ui-react'
 import AppShell from '../components/AppShell'
-import { getManagerDashboard, type OwnerDashboardData } from '../lib/data-services'
+import { getManagerDashboard, subscribeToRestaurantOperations, type OwnerDashboardData } from '../lib/data-services'
 import { EmptyState, WorkspaceLoadingState } from './StatePage'
 import './ManagerOverview.css'
 
@@ -29,6 +29,14 @@ export default function ManagerOverview() {
       .finally(() => active && setLoading(false))
     return () => { active = false }
   }, [])
+
+  const restaurantId = data?.restaurant.id
+  useEffect(() => {
+    if (!restaurantId) return
+    return subscribeToRestaurantOperations(restaurantId, () => {
+      void getManagerDashboard().then((result) => setData(result)).catch(() => undefined)
+    })
+  }, [restaurantId])
 
   if (loading) return <AppShell role="manager"><WorkspaceLoadingState message="Loading live operations…" /></AppShell>
   if (!data || error) return <AppShell role="manager"><section className="manager-error"><h1>Operations unavailable</h1><p>{error ?? 'No restaurant workspace is assigned to this account.'}</p></section></AppShell>
