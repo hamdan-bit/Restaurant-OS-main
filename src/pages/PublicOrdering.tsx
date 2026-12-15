@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type FormEvent
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button, Card, Icon, Message, Segment } from 'semantic-ui-react'
 import FoodLoader from '../components/FoodLoader'
+import GoogleMapPicker from '../components/GoogleMapPicker'
 import {
   createPublicOrder,
   getPublicOrderStatus,
@@ -42,6 +43,23 @@ function usePublicOrder() {
 
 function formatMoney(value: number, currency: string) {
   return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value)
+}
+
+function haversineDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180
+  const earthRadiusKm = 6371
+  const dLat = toRad(lat2 - lat1)
+  const dLng = toRad(lng2 - lng1)
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2)
+  return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+function formatDistanceLabel(km: number): string {
+  if (km < 1) return `${Math.max(50, Math.round(km * 1000))} m away`
+  if (km < 10) return `${km.toFixed(1)} km away`
+  return `${Math.round(km)} km away`
 }
 
 function PublicOrderProvider({ children }: { children: ReactNode }) {
@@ -135,6 +153,68 @@ function MenuPage() {
   const { restaurantSlug } = useParams()
   const { search } = useLocation()
   const [showMap, setShowMap] = useState(false)
+  const [distanceKm, setDistanceKm] = useState<number | null>(null)
+  const [locatingDistance, setLocatingDistance] = useState(false)
+  const [distanceError, setDistanceError] = useState<string | null>(null)
+
+  const restaurantLat = restaurant?.latitude ?? null
+  const restaurantLng = restaurant?.longitude ?? null
+
+  const requestDistance = () => {
+    if (restaurantLat == null || restaurantLng == null || !navigator.geolocation) {
+      setDistanceError('Location is not available in this browser.')
+      return
+    }
+    setLocatingDistance(true)
+    setDistanceError(null)
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setDistanceKm(
+          haversineDistanceKm(
+            position.coords.latitude,
+            position.coords.longitude,
+            restaurantLat,
+            restaurantLng,
+          ),
+        )
+        setLocatingDistance(false)
+      },
+      () => {
+        setDistanceError('Location permission denied.')
+        setLocatingDistance(false)
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    )
+  }
+
+  useEffect(() => {
+    if (restaurantLat == null || restaurantLng == null) return
+    if (!navigator.permissions?.query) return
+    let active = true
+    navigator.permissions
+      .query({ name: 'geolocation' })
+      .then((status) => {
+        if (active && status.state === 'granted') {
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              if (!active) return
+              setDistanceKm(
+                haversineDistanceKm(
+                  position.coords.latitude,
+                  position.coords.longitude,
+                  restaurantLat,
+                  restaurantLng,
+                ),
+              )
+            },
+            () => undefined,
+            { enableHighAccuracy: true, timeout: 10000 },
+          )
+        }
+      })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [restaurantLat, restaurantLng])
   if (loading) return (
     <main className="public-main" role="status" aria-live="polite">
       <div className="public-loading-message"><FoodLoader /><p>Loading menu…</p></div>
@@ -196,8 +276,25 @@ function MenuPage() {
             >
               Get directions ↗
             </a>
+            {restaurant.latitude != null && restaurant.longitude != null && (
+              distanceKm != null ? (
+                <span className="public-distance-badge" aria-live="polite">
+                  📍 {formatDistanceLabel(distanceKm)}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="public-map-toggle"
+                  onClick={requestDistance}
+                  disabled={locatingDistance}
+                >
+                  {locatingDistance ? 'Locating…' : 'Check distance'}
+                </button>
+              )
+            )}
           </div>
         ) : null}
+        {distanceError && <p className="public-distance-error">{distanceError}</p>}
         {showMap && (
           <div className="public-map-wrap">
             <iframe
@@ -205,11 +302,11 @@ function MenuPage() {
               className="public-map-iframe"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-              src={`https://maps.google.com/maps?q=${encodeURIComponent(
+              src={
                 restaurant.latitude != null && restaurant.longitude != null
-                  ? `${restaurant.latitude},${restaurant.longitude}`
-                  : (restaurant.address ?? restaurant.name),
-              )}&z=15&output=embed`}
+                  ? `https://www.openstreetmap.org/export/embed.html?bbox=${restaurant.longitude - 0.008}%2C${restaurant.latitude - 0.006}%2C${restaurant.longitude + 0.008}%2C${restaurant.latitude + 0.006}&layer=mapnik&marker=${restaurant.latitude}%2C${restaurant.longitude}`
+                  : `https://maps.google.com/maps?q=${encodeURIComponent(restaurant.address ?? restaurant.name)}&z=15&output=embed`
+              }
             />
           </div>
         )}
@@ -265,13 +362,39 @@ function CheckoutPage() {
   const { search } = useLocation()
   const [searchParams] = useSearchParams()
   const [orderType, setOrderType] = useState<'DINE_IN' | 'REMOTE'>(searchParams.get('orderType') === 'REMOTE' ? 'REMOTE' : 'DINE_IN')
-  const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [notes, setNotes] = useState(''); const [error, setError] = useState<string | null>(null); const [submitting, setSubmitting] = useState(false)
+  const [fulfillment, setFulfillment] = useState<'PICKUP' | 'DELIVERY'>('PICKUP')
+  const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [notes, setNotes] = useState('')
+  const [deliveryAddress, setDeliveryAddress] = useState('')
+  const [deliveryLat, setDeliveryLat] = useState<number | null>(null)
+  const [deliveryLng, setDeliveryLng] = useState<number | null>(null)
+  const [error, setError] = useState<string | null>(null); const [submitting, setSubmitting] = useState(false)
   const navigate = useNavigate()
   const qrToken = searchParams.get('qrToken') ?? undefined; const tableId = searchParams.get('tableId') ?? undefined; const seatId = searchParams.get('seatId') ?? undefined
+  const deliveryDistanceKm =
+    restaurant?.latitude != null &&
+    restaurant?.longitude != null &&
+    deliveryLat != null &&
+    deliveryLng != null
+      ? haversineDistanceKm(restaurant.latitude, restaurant.longitude, deliveryLat, deliveryLng)
+      : null
   const submit = async (event: FormEvent) => {
     event.preventDefault(); setError(null); setSubmitting(true)
     try {
-      const response = await createPublicOrder({ restaurantSlug: restaurantSlug ?? '', orderType, items: cart.map((line) => ({ menuItemId: line.item.id, quantity: line.quantity })), qrToken, tableId, seatId, customerName: name || undefined, customerPhone: phone || undefined, notes: notes || undefined })
+      const isDelivery = orderType === 'REMOTE' && fulfillment === 'DELIVERY'
+      const response = await createPublicOrder({
+        restaurantSlug: restaurantSlug ?? '',
+        orderType,
+        items: cart.map((line) => ({ menuItemId: line.item.id, quantity: line.quantity })),
+        qrToken,
+        tableId,
+        seatId,
+        customerName: name || undefined,
+        customerPhone: phone || undefined,
+        notes: notes || undefined,
+        deliveryAddress: isDelivery ? deliveryAddress.trim() || undefined : undefined,
+        deliveryLatitude: isDelivery ? deliveryLat : null,
+        deliveryLongitude: isDelivery ? deliveryLng : null,
+      })
       clear()
       sessionStorage.setItem(`fairprice-order-${response.orderId}`, JSON.stringify(response))
       const params = new URLSearchParams(search)
@@ -286,7 +409,43 @@ function CheckoutPage() {
   if (!restaurant || cart.length === 0) return <CartPage />
   return <main className="public-main checkout-page"><Link to={`/r/${restaurantSlug}/cart${search}`} className="back-link">← Back to cart</Link><p className="public-eyebrow">CHECKOUT</p><h1>How would you like to order?</h1>
     <form onSubmit={submit}><div className="order-type-toggle"><button type="button" className={`order-choice${orderType === 'DINE_IN' ? ' selected' : ''}`} onClick={() => setOrderType('DINE_IN')}>Dine in<small>Order to your table</small></button><button type="button" className={`order-choice${orderType === 'REMOTE' ? ' selected' : ''}`} onClick={() => setOrderType('REMOTE')}>Remote order<small>Pay before collection</small></button></div>
-      {orderType === 'REMOTE' && <div className="form-grid"><label>Name<input value={name} onChange={(event) => setName(event.target.value)} required /></label><label>Phone<input value={phone} onChange={(event) => setPhone(event.target.value)} required /></label></div>}
+      {orderType === 'REMOTE' && (
+        <>
+          <div className="form-grid"><label>Name<input value={name} onChange={(event) => setName(event.target.value)} required /></label><label>Phone<input value={phone} onChange={(event) => setPhone(event.target.value)} required /></label></div>
+          <div className="fulfillment-toggle" role="group" aria-label="Remote order fulfillment">
+            <button type="button" className={`order-choice${fulfillment === 'PICKUP' ? ' selected' : ''}`} onClick={() => setFulfillment('PICKUP')}>Pickup<small>Collect at the counter</small></button>
+            <button type="button" className={`order-choice${fulfillment === 'DELIVERY' ? ' selected' : ''}`} onClick={() => setFulfillment('DELIVERY')}>Delivery<small>Drop a pin for your address</small></button>
+          </div>
+          {fulfillment === 'DELIVERY' && (
+            <div className="delivery-location-box">
+              <label>
+                Delivery address / landmark
+                <input
+                  value={deliveryAddress}
+                  onChange={(event) => setDeliveryAddress(event.target.value)}
+                  placeholder="e.g. Plot 14, Acacia Avenue or near Kabale Stadium"
+                  required
+                />
+              </label>
+              <GoogleMapPicker
+                address={deliveryAddress}
+                latitude={deliveryLat}
+                longitude={deliveryLng}
+                onChange={(next) => {
+                  if (next.address !== undefined) setDeliveryAddress(next.address)
+                  setDeliveryLat(next.latitude)
+                  setDeliveryLng(next.longitude)
+                }}
+              />
+              {deliveryDistanceKm != null && (
+                <p className="delivery-distance-note">
+                  Estimated distance from {restaurant.name}: <strong>{formatDistanceLabel(deliveryDistanceKm)}</strong>
+                </p>
+              )}
+            </div>
+          )}
+        </>
+      )}
       <label className="field-label" htmlFor="order-notes">Order notes</label><textarea id="order-notes" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Anything we should know?" />
       {orderType === 'DINE_IN' && !qrToken && <p className="checkout-warning">Scan a valid table QR code before placing a dine-in order.</p>}
       {error && <Message negative className="form-error" role="alert">{error}</Message>}<div className="checkout-summary"><span>Total to pay</span><strong>{formatMoney(total, currency)}</strong></div><Button primary type="submit" className="primary-button checkout-button" disabled={submitting || (orderType === 'DINE_IN' && !qrToken)} loading={submitting} aria-busy={submitting}>{submitting ? 'Placing order…' : orderType === 'REMOTE' ? `Continue to payment · ${formatMoney(total, currency)}` : `Place dine-in order · ${formatMoney(total, currency)}`}</Button>

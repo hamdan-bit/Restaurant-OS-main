@@ -337,6 +337,9 @@ export type Database = {
           created_at: string
           customer_name: string | null
           customer_phone: string | null
+          delivery_address: string | null
+          delivery_latitude: number | null
+          delivery_longitude: number | null
           external_pos_order_id: string | null
           id: string
           notes: string | null
@@ -357,6 +360,9 @@ export type Database = {
           created_at?: string
           customer_name?: string | null
           customer_phone?: string | null
+          delivery_address?: string | null
+          delivery_latitude?: number | null
+          delivery_longitude?: number | null
           external_pos_order_id?: string | null
           id?: string
           notes?: string | null
@@ -377,6 +383,9 @@ export type Database = {
           created_at?: string
           customer_name?: string | null
           customer_phone?: string | null
+          delivery_address?: string | null
+          delivery_latitude?: number | null
+          delivery_longitude?: number | null
           external_pos_order_id?: string | null
           id?: string
           notes?: string | null
@@ -1233,6 +1242,9 @@ export type Database = {
         Args: {
           requested_customer_name?: string
           requested_customer_phone?: string
+          requested_delivery_address?: string
+          requested_delivery_latitude?: number
+          requested_delivery_longitude?: number
           requested_items: Json
           requested_notes?: string
           requested_order_type: Database["public"]["Enums"]["order_type"]

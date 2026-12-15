@@ -1126,6 +1126,24 @@ function OrderDetailView({
           </div>
         </div>
 
+        {(order.delivery_address || (order.delivery_latitude != null && order.delivery_longitude != null)) && (
+          <div className="manager-order-notes" style={{ marginBottom: 14 }}>
+            <strong>Delivery:</strong> {order.delivery_address ?? 'Pinned location'}
+            {order.delivery_latitude != null && order.delivery_longitude != null && (
+              <>
+                {' · '}
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${order.delivery_latitude},${order.delivery_longitude}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open delivery pin ↗
+                </a>
+              </>
+            )}
+          </div>
+        )}
+
         {order.notes && (
           <div className="manager-order-notes" style={{ marginBottom: 14 }}>
             Customer note: {order.notes}

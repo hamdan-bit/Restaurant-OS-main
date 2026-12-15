@@ -16,6 +16,9 @@ export type PublicOrderRequest = {
   customerName?: string
   customerPhone?: string
   notes?: string
+  deliveryAddress?: string
+  deliveryLatitude?: number | null
+  deliveryLongitude?: number | null
 }
 
 export type PublicOrderResponse = {

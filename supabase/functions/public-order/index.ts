@@ -10,6 +10,9 @@ type PublicOrderRequest = {
   customerName?: string
   customerPhone?: string
   notes?: string
+  deliveryAddress?: string
+  deliveryLatitude?: number | null
+  deliveryLongitude?: number | null
 }
 
 const corsHeaders = {
@@ -64,6 +67,9 @@ Deno.serve(async (request) => {
     requested_customer_name: payload.customerName ?? null,
     requested_customer_phone: payload.customerPhone ?? null,
     requested_notes: payload.notes ?? null,
+    requested_delivery_address: payload.deliveryAddress ?? null,
+    requested_delivery_latitude: payload.deliveryLatitude ?? null,
+    requested_delivery_longitude: payload.deliveryLongitude ?? null,
   })
 
   if (error) {
