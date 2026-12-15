@@ -69,7 +69,7 @@ with sync_playwright() as pw:
     expect(page.get_by_text('Regional analytics unavailable.',exact=False)).to_be_visible()
     expect(page.get_by_text('Live occupancy is unavailable;',exact=False)).to_be_visible()
     payment_panel=page.get_by_role('heading',name='Orders by payment method').locator('..')
-    expect(payment_panel.get_by_text('Multiple methods',exact=True)).to_be_visible()
+    expect(payment_panel.get_by_label('Payment method distribution').get_by_text('Multiple methods',exact=True)).to_be_visible()
     chart_panel=page.get_by_role('heading',name='Order value by business day').locator('..')
     summary=chart_panel.locator('summary')
     summary.focus(); page.keyboard.press('Enter')
