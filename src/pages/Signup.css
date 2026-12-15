@@ -51,6 +51,8 @@
   position: relative;
   z-index: 1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  box-sizing: border-box;
   width: min(500px, 100%);
   gap: 16px;
   padding: 32px;
@@ -950,4 +952,12 @@
   background: var(--surface-input);
   color: var(--text-primary);
   font-size: 13px;
+}
+
+.signup-card > *,
+.signup-form,
+.signup-fields {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
