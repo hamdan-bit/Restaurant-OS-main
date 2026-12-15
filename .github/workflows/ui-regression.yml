@@ -1,0 +1,59 @@
+name: UI regression acceptance
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ui-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+      VITE_SUPABASE_ANON_KEY: fixture
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Static routes and permission guards
+        run: node --test --test-name-pattern='frontend route surface|protected workspaces' tests/acceptance.test.mjs
+      - name: Build fixture-only application
+        run: npm run build
+      - name: Install isolated Chromium test environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ui-venv"
+          "$RUNNER_TEMP/ui-venv/bin/python" -m pip install playwright==1.58.2
+          "$RUNNER_TEMP/ui-venv/bin/python" -m playwright install --with-deps chromium
+      - name: UI-004 feedback, UI-003 grid and UI-002 navigation
+        run: |
+          set -euo pipefail
+          npm run preview -- --host 127.0.0.1 --port 5175 --strictPort > "$RUNNER_TEMP/ui-preview.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..90}; do
+            if curl -fsS http://127.0.0.1:5175/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:5175/ >/dev/null
+          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_004.py
+          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_003.py grid
+          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_002.py
+      - name: UI-003 form and UI-001 theme regression
+        run: |
+          set -euo pipefail
+          npm run dev -- --host 127.0.0.1 --port 5175 --strictPort > "$RUNNER_TEMP/ui-dev.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..90}; do
+            if curl -fsS http://127.0.0.1:5175/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:5175/ >/dev/null
+          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_003.py form
+          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_001.py after
