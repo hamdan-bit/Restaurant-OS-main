@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import './GoogleMapPicker.css'
 
 interface GoogleMapPickerProps {
@@ -8,234 +8,265 @@ interface GoogleMapPickerProps {
   onChange: (next: { address?: string; latitude: number | null; longitude: number | null }) => void
 }
 
-interface LatLngLiteral {
+interface LeafletLatLng {
   lat: number
   lng: number
 }
 
-interface GoogleMapsApi {
-  maps: {
-    Map: new (el: HTMLElement, opts: Record<string, unknown>) => {
-      setCenter: (pos: LatLngLiteral) => void
-      setZoom: (zoom: number) => void
-      addListener: (event: string, cb: (e: { latLng?: { lat: () => number; lng: () => number } }) => void) => void
-    }
-    Marker: new (opts: Record<string, unknown>) => {
-      setPosition: (pos: LatLngLiteral) => void
-      addListener: (event: string, cb: () => void) => void
-      getPosition: () => { lat: () => number; lng: () => number } | null
-    }
-    Geocoder: new () => {
-      geocode: (
-        req: { location: LatLngLiteral },
-        cb: (results: Array<{ formatted_address?: string }> | null, status: string) => void,
-      ) => void
-    }
-    places?: {
-      Autocomplete: new (input: HTMLInputElement, opts?: Record<string, unknown>) => {
-        addListener: (event: string, cb: () => void) => void
-        getPlace: () => {
-          formatted_address?: string
-          name?: string
-          geometry?: { location?: { lat: () => number; lng: () => number } }
-        }
-      }
-    }
-  }
+interface LeafletMap {
+  setView: (center: [number, number], zoom: number) => void
+  on: (event: string, cb: (e: { latlng: LeafletLatLng }) => void) => void
+  remove: () => void
+}
+
+interface LeafletMarker {
+  setLatLng: (coords: [number, number]) => void
+  getLatLng: () => LeafletLatLng
+  on: (event: string, cb: () => void) => void
+}
+
+interface LeafletGlobal {
+  map: (el: HTMLElement, opts?: Record<string, unknown>) => LeafletMap
+  tileLayer: (url: string, opts?: Record<string, unknown>) => { addTo: (map: LeafletMap) => void }
+  marker: (coords: [number, number], opts?: Record<string, unknown>) => LeafletMarker & { addTo: (map: LeafletMap) => LeafletMarker }
+}
+
+interface NominatimResult {
+  place_id: number
+  display_name: string
+  lat: string
+  lon: string
 }
 
 declare global {
   interface Window {
-    google?: GoogleMapsApi
+    L?: LeafletGlobal
   }
 }
 
-let mapsLoadPromise: Promise<GoogleMapsApi> | null = null
+const LEAFLET_CSS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
+const LEAFLET_JS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+const DEFAULT_CENTER: [number, number] = [0.3476, 32.5825] // Kampala default
 
-function loadGoogleMaps(apiKey: string): Promise<GoogleMapsApi> {
-  if (window.google?.maps) return Promise.resolve(window.google)
-  if (mapsLoadPromise) return mapsLoadPromise
+let leafletLoadPromise: Promise<LeafletGlobal> | null = null
 
-  mapsLoadPromise = new Promise((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>('script[data-google-maps-loader="true"]')
+function loadLeaflet(): Promise<LeafletGlobal> {
+  if (window.L) return Promise.resolve(window.L)
+  if (leafletLoadPromise) return leafletLoadPromise
+
+  leafletLoadPromise = new Promise((resolve, reject) => {
+    if (!document.querySelector('link[data-leaflet-css="true"]')) {
+      const link = document.createElement('link')
+      link.rel = 'stylesheet'
+      link.href = LEAFLET_CSS_URL
+      link.dataset.leafletCss = 'true'
+      document.head.appendChild(link)
+    }
+
+    const existing = document.querySelector<HTMLScriptElement>('script[data-leaflet-loader="true"]')
     if (existing) {
       existing.addEventListener('load', () => {
-        if (window.google?.maps) resolve(window.google)
-        else reject(new Error('Google Maps failed to initialize.'))
+        if (window.L) resolve(window.L)
+        else reject(new Error('Leaflet failed to initialize.'))
       })
-      existing.addEventListener('error', () => reject(new Error('Failed to load Google Maps script.')))
+      existing.addEventListener('error', () => reject(new Error('Failed to load map library.')))
       return
     }
 
     const script = document.createElement('script')
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places`
+    script.src = LEAFLET_JS_URL
     script.async = true
     script.defer = true
-    script.dataset.googleMapsLoader = 'true'
+    script.dataset.leafletLoader = 'true'
     script.onload = () => {
-      if (window.google?.maps) resolve(window.google)
-      else reject(new Error('Google Maps failed to initialize.'))
+      if (window.L) resolve(window.L)
+      else reject(new Error('Leaflet failed to initialize.'))
     }
-    script.onerror = () => reject(new Error('Failed to load Google Maps script.'))
+    script.onerror = () => reject(new Error('Failed to load map library.'))
     document.head.appendChild(script)
   })
 
-  return mapsLoadPromise
+  return leafletLoadPromise
 }
 
-const DEFAULT_CENTER: LatLngLiteral = { lat: 0.3476, lng: 32.5825 } // Kampala default
+async function reverseGeocode(lat: number, lng: number): Promise<string | undefined> {
+  try {
+    const response = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`,
+      { headers: { Accept: 'application/json' } },
+    )
+    if (!response.ok) return undefined
+    const payload = (await response.json()) as { display_name?: string }
+    return payload.display_name?.trim() || undefined
+  } catch {
+    return undefined
+  }
+}
 
 export default function GoogleMapPicker({ address, latitude, longitude, onChange }: GoogleMapPickerProps) {
-  const apiKey = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() || ''
   const mapContainerRef = useRef<HTMLDivElement | null>(null)
-  const searchInputRef = useRef<HTMLInputElement | null>(null)
-  const mapRef = useRef<InstanceType<GoogleMapsApi['maps']['Map']> | null>(null)
-  const markerRef = useRef<InstanceType<GoogleMapsApi['maps']['Marker']> | null>(null)
+  const mapRef = useRef<LeafletMap | null>(null)
+  const markerRef = useRef<LeafletMarker | null>(null)
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
 
-  const [mapsReady, setMapsReady] = useState(false)
-  const [mapsError, setMapsError] = useState<string | null>(null)
+  const [mapReady, setMapReady] = useState(false)
+  const [mapError, setMapError] = useState<string | null>(null)
   const [locating, setLocating] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [searchQuery, setSearchQuery] = useState(address)
+  const [searchResults, setSearchResults] = useState<NominatimResult[]>([])
 
   useEffect(() => {
-    if (!apiKey) return
+    setSearchQuery(address)
+  }, [address])
+
+  useEffect(() => {
     let active = true
-    loadGoogleMaps(apiKey)
+    loadLeaflet()
       .then(() => {
-        if (active) setMapsReady(true)
+        if (active) setMapReady(true)
       })
       .catch((err: unknown) => {
-        if (active) setMapsError(err instanceof Error ? err.message : 'Unable to load Google Maps.')
+        if (active) setMapError(err instanceof Error ? err.message : 'Unable to load interactive map.')
       })
     return () => {
       active = false
     }
-  }, [apiKey])
+  }, [])
 
   useEffect(() => {
-    if (!mapsReady || !mapContainerRef.current || !window.google?.maps) return
-    const gmaps = window.google.maps
-    const center: LatLngLiteral =
-      latitude != null && longitude != null ? { lat: latitude, lng: longitude } : DEFAULT_CENTER
+    if (!mapReady || !mapContainerRef.current || !window.L) return
+    const L = window.L
+    const hasCoords = latitude != null && longitude != null
+    const center: [number, number] = hasCoords ? [latitude, longitude] : DEFAULT_CENTER
 
-    const map = new gmaps.Map(mapContainerRef.current, {
+    const map = L.map(mapContainerRef.current, {
       center,
-      zoom: latitude != null && longitude != null ? 16 : 12,
-      mapTypeControl: false,
-      streetViewControl: false,
-      fullscreenControl: false,
+      zoom: hasCoords ? 16 : 12,
     })
 
-    const marker = new gmaps.Marker({
-      position: center,
-      map,
-      draggable: true,
-      title: 'Drag to set restaurant location',
-    })
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+    }).addTo(map)
 
-    const geocoder = new gmaps.Geocoder()
+    const marker = L.marker(center, { draggable: true }).addTo(map)
 
-    const applyCoords = (lat: number, lng: number) => {
+    const applyCoords = async (lat: number, lng: number) => {
       const roundedLat = Number(lat.toFixed(6))
       const roundedLng = Number(lng.toFixed(6))
-      marker.setPosition({ lat: roundedLat, lng: roundedLng })
-      map.setCenter({ lat: roundedLat, lng: roundedLng })
-      geocoder.geocode({ location: { lat: roundedLat, lng: roundedLng } }, (results, status) => {
-        const formatted = status === 'OK' && results?.[0]?.formatted_address ? results[0].formatted_address : undefined
-        onChangeRef.current({
-          ...(formatted ? { address: formatted } : {}),
-          latitude: roundedLat,
-          longitude: roundedLng,
-        })
-      })
+      marker.setLatLng([roundedLat, roundedLng])
+      map.setView([roundedLat, roundedLng], 16)
+      onChangeRef.current({ latitude: roundedLat, longitude: roundedLng })
+      const formatted = await reverseGeocode(roundedLat, roundedLng)
+      if (formatted) {
+        onChangeRef.current({ address: formatted, latitude: roundedLat, longitude: roundedLng })
+      }
     }
 
-    map.addListener('click', (event) => {
-      if (!event.latLng) return
-      applyCoords(event.latLng.lat(), event.latLng.lng())
+    map.on('click', (event) => {
+      void applyCoords(event.latlng.lat, event.latlng.lng)
     })
 
-    marker.addListener('dragend', () => {
-      const pos = marker.getPosition()
-      if (!pos) return
-      applyCoords(pos.lat(), pos.lng())
+    marker.on('dragend', () => {
+      const pos = marker.getLatLng()
+      void applyCoords(pos.lat, pos.lng)
     })
-
-    if (searchInputRef.current && gmaps.places?.Autocomplete) {
-      const autocomplete = new gmaps.places.Autocomplete(searchInputRef.current, {
-        fields: ['formatted_address', 'geometry', 'name'],
-      })
-      autocomplete.addListener('place_changed', () => {
-        const place = autocomplete.getPlace()
-        const loc = place.geometry?.location
-        if (!loc) return
-        const lat = Number(loc.lat().toFixed(6))
-        const lng = Number(loc.lng().toFixed(6))
-        marker.setPosition({ lat, lng })
-        map.setCenter({ lat, lng })
-        map.setZoom(16)
-        onChangeRef.current({
-          address: place.formatted_address || place.name || undefined,
-          latitude: lat,
-          longitude: lng,
-        })
-      })
-    }
 
     mapRef.current = map
     markerRef.current = marker
-  }, [mapsReady])
+
+    return () => {
+      map.remove()
+      mapRef.current = null
+      markerRef.current = null
+    }
+  }, [mapReady])
 
   useEffect(() => {
     if (!mapRef.current || !markerRef.current || latitude == null || longitude == null) return
-    const pos = { lat: latitude, lng: longitude }
-    markerRef.current.setPosition(pos)
-    mapRef.current.setCenter(pos)
+    markerRef.current.setLatLng([latitude, longitude])
+    mapRef.current.setView([latitude, longitude], 16)
   }, [latitude, longitude])
+
+  const handleSearch = async () => {
+    const query = searchQuery.trim()
+    if (!query || searching) return
+    setSearching(true)
+    setMapError(null)
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(query)}`,
+        { headers: { Accept: 'application/json' } },
+      )
+      if (!response.ok) throw new Error('Address search failed. Please try again.')
+      const results = (await response.json()) as NominatimResult[]
+      setSearchResults(results)
+      if (results.length === 0) {
+        setMapError('No matching location found. Try a broader area or click the map directly.')
+      } else if (results.length === 1) {
+        selectSearchResult(results[0])
+      }
+    } catch (err: unknown) {
+      setMapError(err instanceof Error ? err.message : 'Unable to search address.')
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  const selectSearchResult = (item: NominatimResult) => {
+    const lat = Number(Number(item.lat).toFixed(6))
+    const lng = Number(Number(item.lon).toFixed(6))
+    setSearchResults([])
+    setMapError(null)
+    if (markerRef.current && mapRef.current) {
+      markerRef.current.setLatLng([lat, lng])
+      mapRef.current.setView([lat, lng], 16)
+    }
+    onChangeRef.current({
+      address: item.display_name,
+      latitude: lat,
+      longitude: lng,
+    })
+  }
+
+  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      void handleSearch()
+    }
+  }
 
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
-      setMapsError('Geolocation is not supported by this browser.')
+      setMapError('Geolocation is not supported by this browser.')
       return
     }
     setLocating(true)
-    setMapsError(null)
+    setMapError(null)
     navigator.geolocation.getCurrentPosition(
-      (position) => {
+      async (position) => {
         const lat = Number(position.coords.latitude.toFixed(6))
         const lng = Number(position.coords.longitude.toFixed(6))
-        if (mapRef.current && markerRef.current && window.google?.maps) {
-          markerRef.current.setPosition({ lat, lng })
-          mapRef.current.setCenter({ lat, lng })
-          mapRef.current.setZoom(16)
-          const geocoder = new window.google.maps.Geocoder()
-          geocoder.geocode({ location: { lat, lng } }, (results, status) => {
-            const formatted = status === 'OK' && results?.[0]?.formatted_address ? results[0].formatted_address : undefined
-            onChangeRef.current({
-              ...(formatted ? { address: formatted } : {}),
-              latitude: lat,
-              longitude: lng,
-            })
-            setLocating(false)
-          })
-        } else {
-          onChangeRef.current({ latitude: lat, longitude: lng })
-          setLocating(false)
+        if (mapRef.current && markerRef.current) {
+          markerRef.current.setLatLng([lat, lng])
+          mapRef.current.setView([lat, lng], 16)
         }
+        onChangeRef.current({ latitude: lat, longitude: lng })
+        const formatted = await reverseGeocode(lat, lng)
+        if (formatted) {
+          onChangeRef.current({ address: formatted, latitude: lat, longitude: lng })
+        }
+        setLocating(false)
       },
       (geoError) => {
-        setMapsError(geoError.message || 'Unable to access your current location.')
+        setMapError(geoError.message || 'Unable to access your current location.')
         setLocating(false)
       },
       { enableHighAccuracy: true, timeout: 10000 },
     )
   }
-
-  const embedQuery =
-    latitude != null && longitude != null
-      ? `${latitude},${longitude}`
-      : address.trim()
 
   return (
     <div className="gmap-picker">
@@ -260,68 +291,75 @@ export default function GoogleMapPicker({ address, latitude, longitude, onChange
         </div>
       </div>
 
-      {apiKey && !mapsError ? (
-        <>
-          <input
-            ref={searchInputRef}
-            type="text"
-            className="gmap-search-input"
-            placeholder="Search Google Maps for your restaurant address or landmark…"
-            defaultValue={address}
-          />
-          <div ref={mapContainerRef} className="gmap-canvas" aria-label="Google Maps location picker" />
-        </>
+      <div className="gmap-search-row">
+        <input
+          type="text"
+          className="gmap-search-input"
+          placeholder="Search street, area, or landmark (e.g. Acacia Avenue, Kampala)…"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onKeyDown={handleSearchKeyDown}
+        />
+        <button
+          type="button"
+          className="owner-secondary-button"
+          onClick={() => void handleSearch()}
+          disabled={searching || !searchQuery.trim()}
+        >
+          {searching ? 'Searching…' : 'Search'}
+        </button>
+      </div>
+
+      {searchResults.length > 1 && (
+        <ul className="gmap-search-results" role="listbox" aria-label="Matching locations">
+          {searchResults.map((item) => (
+            <li key={item.place_id}>
+              <button type="button" onClick={() => selectSearchResult(item)}>
+                {item.display_name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {mapError && <p className="gmap-note">{mapError}</p>}
+
+      {mapReady ? (
+        <div ref={mapContainerRef} className="gmap-canvas" aria-label="OpenStreetMap location picker" />
       ) : (
-        <div className="gmap-fallback">
-          {mapsError && <p className="gmap-note">{mapsError}</p>}
-          {!apiKey && (
-            <p className="gmap-note">
-              Add <code>VITE_GOOGLE_MAPS_API_KEY</code> to your environment variables to enable interactive Places search and pin dragging.
-            </p>
-          )}
-          <div className="gmap-coords-row">
-            <label>
-              Latitude
-              <input
-                type="number"
-                step="any"
-                placeholder="e.g. 0.347596"
-                value={latitude ?? ''}
-                onChange={(e) => {
-                  const val = e.target.value.trim()
-                  onChange({ latitude: val === '' ? null : Number(val), longitude })
-                }}
-              />
-            </label>
-            <label>
-              Longitude
-              <input
-                type="number"
-                step="any"
-                placeholder="e.g. 32.582520"
-                value={longitude ?? ''}
-                onChange={(e) => {
-                  const val = e.target.value.trim()
-                  onChange({ latitude, longitude: val === '' ? null : Number(val) })
-                }}
-              />
-            </label>
-          </div>
-          {embedQuery && (
-            <iframe
-              title="Restaurant location preview"
-              className="gmap-embed-frame"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              src={`https://maps.google.com/maps?q=${encodeURIComponent(embedQuery)}&z=15&output=embed`}
+        <div className="gmap-coords-row">
+          <label>
+            Latitude
+            <input
+              type="number"
+              step="any"
+              placeholder="e.g. 0.347596"
+              value={latitude ?? ''}
+              onChange={(e) => {
+                const val = e.target.value.trim()
+                onChange({ latitude: val === '' ? null : Number(val), longitude })
+              }}
             />
-          )}
+          </label>
+          <label>
+            Longitude
+            <input
+              type="number"
+              step="any"
+              placeholder="e.g. 32.582520"
+              value={longitude ?? ''}
+              onChange={(e) => {
+                const val = e.target.value.trim()
+                onChange({ latitude, longitude: val === '' ? null : Number(val) })
+              }}
+            />
+          </label>
         </div>
       )}
 
       {latitude != null && longitude != null && (
         <div className="gmap-coords-badge">
-          Pinned at <code>{latitude.toFixed(6)}, {longitude.toFixed(6)}</code>
+          <span>Pinned at <code>{latitude.toFixed(6)}, {longitude.toFixed(6)}</code></span>
           <a
             href={`https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`}
             target="_blank"
