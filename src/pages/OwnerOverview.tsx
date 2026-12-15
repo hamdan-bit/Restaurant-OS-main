@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useWorkspaceRead } from '../internal/hooks/useWorkspaceRead'
+import { ReadStatus } from '../internal/components/ReadStatus'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Button, Segment, Statistic } from 'semantic-ui-react'
 import AppShell from '../components/AppShell'
@@ -17,23 +19,14 @@ function formatStatus(status: string) {
 }
 
 export default function OwnerOverview() {
-  const [data, setData] = useState<OwnerDashboardData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let active = true
-    getOwnerDashboard()
-      .then((result) => active && setData(result))
-      .catch((reason: unknown) => active && setError(reason instanceof Error ? reason.message : 'Unable to load your restaurant overview.'))
-      .finally(() => active && setLoading(false))
-    return () => { active = false }
-  }, [])
+  const state = useWorkspaceRead(getOwnerDashboard)
+  const { data, loading } = state
 
   if (loading) return <AppShell><WorkspaceLoadingState message="Loading restaurant overview…" /></AppShell>
-  if (error || !data) return <AppShell><section className="owner-error"><h1>Overview unavailable</h1><p>{error ?? 'No restaurant workspace is available.'}</p></section></AppShell>
+  if (!data) return <AppShell><section className="owner-error"><h1>Overview unavailable</h1><ReadStatus state={state} /></section></AppShell>
 
   return <AppShell workspaceName={data.restaurant.name} workspaceLocation={data.restaurant.address ?? 'Restaurant workspace'}>
+    <ReadStatus state={state} />
     <OwnerOverviewContent data={data} />
   </AppShell>
 }
@@ -73,7 +66,7 @@ function OwnerOverviewContent({ data }: { data: OwnerDashboardData }) {
       <Metric label="Active tables" value={String(activeTables)} detail={`${activeSeats} active seats`} />
     </section>
     <section className="owner-columns">
-      <Segment className="owner-panel"><div className="owner-panel-heading"><div><span>LIVE OPERATIONS</span><h2>Order pipeline</h2></div><Link to="/owner/orders">Open orders →</Link></div><div className="owner-pipeline">{[['RECEIVED', 'New'], ['ACCEPTED', 'Accepted'], ['PREPARING', 'Preparing'], ['READY', 'Ready']].map(([status, label]) => <div key={status}><b>{todayOrders.filter((order) => order.status === status).length}</b><span>{label}</span></div>)}</div>{orders.length === 0 ? <EmptyState title="No orders yet" message="Orders will appear here when customers place them." action={{ label: 'View menu setup', to: '/owner/menu' }} /> : <div className="owner-order-list">{orders.slice(0, 4).map((order) => <Link to={`/owner/orders/${order.id}`} key={order.id}><span><strong>{order.order_reference}</strong><small>{order.order_type === 'DINE_IN' ? 'Dine-in' : 'Remote'} · {new Date(order.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></span><b>{money(order.total, restaurant.currency)}</b><em className={order.status.toLowerCase()}>{formatStatus(order.status)}</em></Link>)}</div>}</Segment>
+      <Segment className="owner-panel"><div className="owner-panel-heading"><div><span>ORDER ACTIVITY</span><h2>Order pipeline</h2></div><Link to="/owner/orders">Open orders →</Link></div><div className="owner-pipeline">{[['RECEIVED', 'New'], ['ACCEPTED', 'Accepted'], ['PREPARING', 'Preparing'], ['READY', 'Ready']].map(([status, label]) => <div key={status}><b>{todayOrders.filter((order) => order.status === status).length}</b><span>{label}</span></div>)}</div>{orders.length === 0 ? <EmptyState title="No orders yet" message="Orders will appear here when customers place them." action={{ label: 'View menu setup', to: '/owner/menu' }} /> : <div className="owner-order-list">{orders.slice(0, 4).map((order) => <Link to={`/owner/orders/${order.id}`} key={order.id}><span><strong>{order.order_reference}</strong><small>{order.order_type === 'DINE_IN' ? 'Dine-in' : 'Remote'} · {new Date(order.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></span><b>{money(order.total, restaurant.currency)}</b><em className={order.status.toLowerCase()}>{formatStatus(order.status)}</em></Link>)}</div>}</Segment>
       <Segment className="owner-panel"><div className="owner-panel-heading"><div><span>SETUP & CATALOGUE</span><h2>Restaurant readiness</h2></div><Link to="/owner/settings">Manage →</Link></div><div className="readiness-list"><Readiness label="Published menu items" value={menuItems.filter((item) => item.is_published).length > 0} detail={`${menuItems.filter((item) => item.is_published).length} published`} /><Readiness label="Available menu items" value={menuItems.some((item) => item.is_available)} detail={`${menuItems.filter((item) => item.is_available).length} available`} /><Readiness label="Tables and seats" value={activeTables > 0 && activeSeats > 0} detail={`${activeTables} tables · ${activeSeats} seats`} /><Readiness label="Subscription" value={Boolean(subscription)} detail={planName ?? 'Not configured'} /></div><Link className="owner-secondary" to="/owner/menu">Review setup checklist</Link></Segment>
     </section>
     <Segment className="owner-panel owner-performance"><div className="owner-panel-heading"><div><span>PERFORMANCE SNAPSHOT</span><h2>Service activity</h2></div><Link to="/owner/reports">View reports →</Link></div><div className="performance-grid"><div><strong>{completedOrders}</strong><span>Completed today</span></div><div><strong>{activeOrders.length}</strong><span>In service now</span></div>{popularItems.slice(0, 2).map((item) => <div key={item.name}><strong>{item.quantity}</strong><span>{item.name}</span></div>)}</div></Segment>

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FairPrice workspace theme preview</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import React from 'react'
+      import { createRoot } from 'react-dom/client'
+      import '/src/index.css'
+      import ThemePreview from '/src/internal/scenes/ThemePreview.tsx'
+      createRoot(document.getElementById('root')).render(React.createElement(ThemePreview))
+    </script>
+  </body>
+</html>

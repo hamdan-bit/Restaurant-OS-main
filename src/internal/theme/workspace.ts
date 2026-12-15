@@ -1,0 +1,59 @@
+import { createTheme, type PaletteMode } from '@mui/material/styles'
+import { workspaceColors } from '../data/palette'
+
+export function workspaceTheme(mode: PaletteMode, container: () => HTMLElement | null) {
+  const c = workspaceColors[mode]
+  const focus = { outline: '3px solid ' + c.accent, outlineOffset: 3 }
+  return createTheme({
+    spacing: 8,
+    shape: { borderRadius: 12 },
+    palette: {
+      mode,
+      background: { default: c.canvas, paper: c.paper },
+      primary: { main: c.accent, contrastText: mode === 'dark' ? '#201C19' : '#fff' },
+      text: { primary: c.ink, secondary: c.muted },
+      divider: c.border,
+      success: { main: c.success },
+      warning: { main: c.warning },
+      error: { main: c.error },
+      info: { main: c.info },
+    },
+    typography: {
+      fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
+      h1: {
+        fontFamily: 'var(--font-display)',
+        fontSize: 'clamp(28px,3vw,32px)',
+        fontWeight: 700,
+        lineHeight: 1.2,
+      },
+      h2: { fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 650, lineHeight: 1.3 },
+      body1: { fontSize: '1rem' },
+      body2: { fontSize: '0.875rem' },
+      button: { fontWeight: 650, textTransform: 'none' },
+    },
+    components: {
+      MuiModal: { defaultProps: { container } },
+      MuiPopover: { defaultProps: { container, transitionDuration: 140 } },
+      MuiDialog: { defaultProps: { transitionDuration: 200 } },
+      MuiPopper: { defaultProps: { container } },
+      MuiButtonBase: { styleOverrides: { root: { '&.Mui-focusVisible': focus } } },
+      MuiButton: {
+        defaultProps: { disableElevation: true },
+        styleOverrides: { root: { minHeight: 44, paddingInline: 18 } },
+      },
+      MuiCard: {
+        defaultProps: { variant: 'outlined' },
+        styleOverrides: { root: { borderRadius: 18, backgroundImage: 'none' } },
+      },
+      MuiOutlinedInput: {
+        styleOverrides: {
+          root: {
+            backgroundColor: c.paper,
+            '&.Mui-focused': focus,
+          },
+        },
+      },
+      MuiMenu: { defaultProps: { slotProps: { paper: { elevation: 0 } } } },
+    },
+  })
+}

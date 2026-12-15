@@ -1,0 +1,38 @@
+{
+  "owner": [
+    "/owner",
+    "/owner/orders",
+    "/owner/menu",
+    "/owner/tables",
+    "/owner/qr-codes",
+    "/owner/staff",
+    "/owner/payments",
+    "/owner/reports",
+    "/owner/billing",
+    "/owner/settings"
+  ],
+  "manager": [
+    "/manager",
+    "/manager/orders/incoming",
+    "/manager/orders/active",
+    "/manager/orders/history",
+    "/manager/kitchen",
+    "/manager/ready",
+    "/manager/tables",
+    "/manager/payments",
+    "/manager/customers",
+    "/manager/account"
+  ],
+  "platform": [
+    "/platform",
+    "/platform/registrations",
+    "/platform/tenants",
+    "/platform/plans",
+    "/platform/subscriptions",
+    "/platform/billing",
+    "/platform/users",
+    "/platform/support",
+    "/platform/health",
+    "/platform/audit"
+  ]
+}
