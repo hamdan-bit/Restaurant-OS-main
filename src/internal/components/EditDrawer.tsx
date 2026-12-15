@@ -58,8 +58,8 @@ export default function EditDrawer<T extends FormikValues>({
                 {children}
                 {status && <Alert severity="error">{status}</Alert>}
                 <ActionBar>
-                  <ActionButton type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? 'Saving…' : 'Save changes'}
+                  <ActionButton type="submit" loading={isSubmitting}>
+                    Save changes
                   </ActionButton>
                   <ActionButton variant="outlined" onClick={cancel} disabled={isSubmitting}>
                     Cancel

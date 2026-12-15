@@ -1,3 +1,5 @@
+import { useWorkspaceRead } from '../internal/hooks/useWorkspaceRead'
+import { ReadStatus, SaveNotice } from '../internal/components/ReadStatus'
 import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -168,49 +170,25 @@ function resolveView(pathname: string): PlatformView {
 }
 
 export default function PlatformConsole() {
-  const [data, setData] = useState<PlatformConsoleData | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  const refresh = useCallback(async () => {
-    setError(null)
-    setLoading(true)
-    try {
-      setData(await getPlatformConsole())
-    } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : 'Unable to load platform data.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    let active = true
-    void Promise.resolve()
-      .then(getPlatformConsole)
-      .then((result) => {
-        if (active) setData(result)
-      })
-      .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : 'Unable to load platform data.')
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-    return () => { active = false }
-  }, [])
+  const [notice, setNotice] = useState<string | null>(null)
+  const state = useWorkspaceRead(getPlatformConsole)
+  const { data, loading, refresh } = state
 
   if (loading && !data) {
     return <AppShell role="platform"><PlatformLoadingState /></AppShell>
   }
   if (!data) {
-    return <AppShell role="platform"><section className="platform-error"><h1>Platform console unavailable</h1><p>{error ?? 'Platform data could not be loaded.'}</p><button className="ui button primary" type="button" onClick={() => void refresh()}>Try again</button></section></AppShell>
+    return <AppShell role="platform"><section className="platform-error"><h1>Platform console unavailable</h1><ReadStatus state={state} /></section></AppShell>
   }
 
   return (
     <AppShell role="platform">
-      {error && <p className="platform-alert" role="alert">{error}</p>}
-      <ConsoleContent data={data} refresh={refresh} />
+      <ReadStatus state={state} />
+      <SaveNotice message={notice} clear={setNotice} />
+      <ConsoleContent data={data} refresh={() => {
+        setNotice('Platform changes saved.')
+        return refresh()
+      }} />
     </AppShell>
   )
 }
@@ -540,7 +518,7 @@ function Tenants({ data, refresh }: { data: PlatformConsoleData; refresh: () => 
             <p className="platform-eyebrow">TENANT ACCOUNT</p>
             <h2 id="tenant-detail-title">{selected.name}</h2>
             <StatusBadge status={selected.status} />
-            {modalError && <p className="platform-form-error" style={{ marginTop: 10 }}>{modalError}</p>}
+            {modalError && <p role="alert" className="platform-form-error" style={{ marginTop: 10 }}>{modalError}</p>}
             <dl>
               <div><dt>Public slug</dt><dd>{selected.public_slug}</dd></div>
               <div><dt>Phone</dt><dd>{selected.phone ?? 'Not provided'}</dd></div>
@@ -874,6 +852,7 @@ function Billing({ data, monthlyRevenue }: { data: PlatformConsoleData; monthlyR
 }
 
 function PlatformUsers() {
+  const [notice, setNotice] = useState<string | null>(null)
   const { user } = useAuth()
   const userId = user?.id
   const [users, setUsers] = useState<PlatformAdminDirectoryEntry[]>([])
@@ -919,6 +898,7 @@ function PlatformUsers() {
     try {
       const invited = await invitePlatformAdmin({ email, fullName, role })
       setUsers((current) => [invited, ...current])
+      setNotice('Administrator invitation created.')
       setInviteOpen(false)
       setFullName('')
       setEmail('')
@@ -937,7 +917,8 @@ function PlatformUsers() {
         description="Review platform administrators, support roles, and account activity."
         actions={canInvite && <button className="ui button primary" type="button" onClick={() => setInviteOpen(true)}>+ Invite admin</button>}
       />
-      {error && <p className="platform-alert" role="alert">{error}</p>}
+      <SaveNotice message={notice} clear={setNotice} />
+      {!inviteOpen && error && <p className="platform-alert" role="alert">{error}</p>}
       {loading ? <TableSkeleton /> : (
         <div className="platform-table-wrap">
           <table className="platform-table users-table">
@@ -972,6 +953,7 @@ function PlatformUsers() {
                 <option value="SUPPORT_STAFF">Support staff</option>
               </select>
             </label>
+            {error && <p className="platform-alert" role="alert">{error}</p>}
             <AsyncButton primary type="submit" loading={inviting}>Send invitation</AsyncButton>
           </form>
         </div>
@@ -1011,27 +993,22 @@ function SystemHealth({ data }: { data: PlatformConsoleData }) {
   const erroredPos = enabledPos.filter((conn) => conn.status === 'ERROR')
   const confirmedPayments = data.payments.filter((payment) => payment.status === 'CONFIRMED')
 
-  const posStatus = enabledPos.length === 0
-    ? { status: 'Standalone', healthy: true, detail: 'No tenants have enabled an external POS connector; running standalone.' }
-    : erroredPos.length > 0
-      ? { status: `${erroredPos.length} error(s)`, healthy: false, detail: `${connectedPos.length}/${enabledPos.length} enabled POS connectors healthy. Check tenant settings.` }
-      : { status: `${connectedPos.length}/${enabledPos.length} connected`, healthy: connectedPos.length > 0, detail: `${enabledPos.length} tenant POS connector(s) enabled.` }
-
   const services = [
-    { name: 'API Gateway', status: 'Operational', healthy: true, detail: 'Platform services are responding.' },
-    { name: 'Database', status: 'Operational', healthy: true, detail: `${data.restaurants.length} restaurant tenant(s) loaded from Postgres.` },
-    { name: 'POS Sync', ...posStatus },
-    { name: 'Payment Webhooks', status: data.payments.length ? 'Active' : 'Deployed', healthy: true, detail: `${confirmedPayments.length} confirmed of ${data.payments.length} recent payment(s).` },
+    { name: 'API Gateway', status: 'Not monitored', detail: 'No gateway health check is available.' },
+    { name: 'Database', status: 'Snapshot', detail: `${data.restaurants.length} restaurant records returned by the last read.` },
+    { name: 'POS Sync', status: erroredPos.length ? 'Reported errors' : 'Snapshot',
+      detail: enabledPos.length ? `${connectedPos.length} of ${enabledPos.length} enabled connectors reported connected. ${erroredPos.length} reported errors.` : 'No enabled connector records returned.' },
+    { name: 'Payment Webhooks', status: 'Not monitored', detail: data.payments.length ? `${confirmedPayments.length} of ${data.payments.length} recent payments confirmed. Webhook delivery is unknown.` : 'No payment records returned. Webhook delivery is unknown.' },
   ]
 
   return (
     <>
-      <PlatformHeader eyebrow="PLATFORM OPERATIONS" title="System health" description="Current service connectivity and recent platform activity." />
+      <PlatformHeader eyebrow="PLATFORM OPERATIONS" title="System health" description="Latest available records and monitoring coverage." />
       <section className="service-grid" aria-label="Service status">
         {services.map((service) => (
           <article className="service-card" key={service.name}>
-            <div className="service-card-heading"><h2>{service.name}</h2><span className={`service-dot${service.healthy ? ' is-healthy' : ''}`} aria-hidden="true" /></div>
-            <StatusBadge status={service.healthy ? 'OPERATIONAL' : 'PENDING'} label={service.status} />
+            <div className="service-card-heading"><h2>{service.name}</h2></div>
+            <StatusBadge status={service.status === 'Reported errors' ? 'FAILED' : 'UNKNOWN'} label={service.status} />
             <p>{service.detail}</p>
           </article>
         ))}
@@ -1212,7 +1189,7 @@ function AsyncButton({
 
 function PlatformLoadingState() {
   return (
-    <div className="platform-page platform-loading-state" aria-busy="true" aria-label="Loading Platform Admin">
+    <div className="platform-page platform-loading-state" role="status" aria-live="polite" aria-label="Loading Platform Admin">
       <span className="skeleton skeleton--eyebrow" />
       <span className="skeleton skeleton--title" />
       <section className="platform-metrics">

@@ -1,4 +1,7 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { usePendingRows } from '../internal/hooks/usePendingRows'
+import { useWorkspaceRead } from '../internal/hooks/useWorkspaceRead'
+import { ReadStatus, SaveNotice } from '../internal/components/ReadStatus'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   Button,
@@ -123,86 +126,68 @@ function formatLocation(
 
 export default function ManagerWorkspaceSection() {
   const { pathname } = useLocation()
-  const [data, setData] = useState<ManagerWorkspaceData | null>(null)
+  const state = useWorkspaceRead(getManagerWorkspace)
+  const { data, loading, refreshing, refresh, sync } = state
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [busyOrderId, setBusyOrderId] = useState<string | null>(null)
+  const ordersPending = usePendingRows()
   const [paymentModalOrder, setPaymentModalOrder] = useState<Order | null>(null)
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [show86Panel, setShow86Panel] = useState(false)
-  const [togglingItemId, setTogglingItemId] = useState<string | null>(null)
+  const stockPending = usePendingRows()
   const knownReceivedIdsRef = useRef<Set<string> | null>(null)
 
-  const loadWorkspace = useCallback(async (silent = false) => {
-    if (!silent) setRefreshing(true)
-    try {
-      const next = await getManagerWorkspace()
-      const currentReceived = next.orders.filter((o) => o.status === 'RECEIVED').map((o) => o.id)
-      if (knownReceivedIdsRef.current === null) {
-        knownReceivedIdsRef.current = new Set(currentReceived)
-      } else {
-        const hasNewOrder = currentReceived.some((id) => !knownReceivedIdsRef.current?.has(id))
-        knownReceivedIdsRef.current = new Set(currentReceived)
-        if (hasNewOrder && soundEnabled) {
-          playKitchenChime()
-        }
-      }
-      setData(next)
-      setError(null)
-    } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : 'Unable to load manager operations.')
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }, [soundEnabled])
+  useEffect(() => {
+    if (!data) return
+    const received = data.orders.filter((order) => order.status === 'RECEIVED').map((order) => order.id)
+    const previous = knownReceivedIdsRef.current
+    knownReceivedIdsRef.current = new Set(received)
+    if (previous && soundEnabled && received.some((id) => !previous.has(id))) playKitchenChime()
+  }, [data, soundEnabled])
 
   async function handleToggle86(itemId: string, nextAvailable: boolean) {
-    setTogglingItemId(itemId)
+    if (!stockPending.begin(itemId)) return
+    setNotice(null)
+    setError(null)
     try {
       await toggleMenuItemAvailability(itemId, nextAvailable)
-      setNotice(nextAvailable ? 'Item marked back in stock.' : 'Item 86’d (marked sold out).')
-      await loadWorkspace(true)
+      const name = data?.menuItems.find((item) => item.id === itemId)?.name ?? 'Item'
+      setNotice(nextAvailable ? name + ' is back in stock.' : name + ' marked sold out.')
+      await refresh()
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : 'Unable to update item availability.')
     } finally {
-      setTogglingItemId(null)
+      stockPending.finish(itemId)
     }
   }
-
-  useEffect(() => {
-    void loadWorkspace(true)
-  }, [loadWorkspace])
 
   const restaurantId = data?.restaurant.id
   useEffect(() => {
     if (!restaurantId) return
     return subscribeToRestaurantOperations(restaurantId, () => {
-      void loadWorkspace(true)
+      void sync()
     })
-  }, [restaurantId, loadWorkspace])
+  }, [restaurantId, sync])
 
   async function handleStatusChange(order: Order, nextStatus: OrderStatus) {
-    setBusyOrderId(order.id)
+    if (!ordersPending.begin(order.id)) return
     setError(null)
     setNotice(null)
     try {
       await updateOrderStatus(order.id, nextStatus)
       setNotice(`Order ${order.order_reference} updated to ${statusLabel(nextStatus)}.`)
-      await loadWorkspace(true)
+      await refresh()
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : 'Unable to update order status.')
     } finally {
-      setBusyOrderId(null)
+      ordersPending.finish(order.id)
     }
   }
 
   if (loading) {
     return (
       <AppShell role="manager">
-        <WorkspaceLoadingState message="Loading live manager operations…" />
+        <WorkspaceLoadingState message="Loading manager operations…" />
       </AppShell>
     )
   }
@@ -210,10 +195,8 @@ export default function ManagerWorkspaceSection() {
   if (!data) {
     return (
       <AppShell role="manager">
-        <EmptyState
-          title="Manager workspace unavailable"
-          message={error ?? 'No restaurant workspace is assigned to this account.'}
-        />
+        <h1>Manager workspace unavailable</h1>
+        <ReadStatus state={state} />
       </AppShell>
     )
   }
@@ -228,6 +211,7 @@ export default function ManagerWorkspaceSection() {
     >
       <div className="manager-section-page">
         <div className="manager-ops-toolbar" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' }}>
+          <div className="fp-read-slot"><ReadStatus state={state} compact /></div>
           <ActionButton
             variant="outlined"
             size="small"
@@ -248,15 +232,15 @@ export default function ManagerWorkspaceSection() {
             startIcon={<PackageOpen size={16} />}
             onClick={() => setShow86Panel((open) => !open)}
           >
-            {show86Panel ? 'Hide 86 / Stock' : `Live 86 / Stock (${data.menuItems.filter((m) => !m.is_available).length} out)`}
+            {show86Panel ? 'Hide 86 / Stock' : `86 / Stock (${data.menuItems.filter((m) => !m.is_available).length} out)`}
           </ActionButton>
         </div>
 
         {show86Panel && (
-          <Segment style={{ marginBottom: 16 }}>
+          <Segment className="fp-stock-panel" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <strong>Live "86" Menu Availability</strong>
-              <small style={{ color: '#586961' }}>Toggle sold-out items immediately on the public menu</small>
+              <strong>"86" Menu Availability</strong>
+              <small style={{ color: 'var(--text)' }}>Toggle sold-out items immediately on the public menu</small>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {data.menuItems.map((item) => (
@@ -265,7 +249,9 @@ export default function ManagerWorkspaceSection() {
                   size="tiny"
                   color={item.is_available ? undefined : 'red'}
                   basic={item.is_available}
-                  loading={togglingItemId === item.id}
+                  disabled={stockPending.ids.has(item.id)}
+                  aria-busy={stockPending.ids.has(item.id)}
+                  loading={stockPending.ids.has(item.id)}
                   onClick={() => void handleToggle86(item.id, !item.is_available)}
                 >
                   {item.is_available ? `${item.name} · In stock` : `${item.name} · 86'd (Sold out)`}
@@ -275,21 +261,21 @@ export default function ManagerWorkspaceSection() {
           </Segment>
         )}
 
-        {error && <Message negative onDismiss={() => setError(null)} content={error} />}
-        {notice && <Message positive onDismiss={() => setNotice(null)} content={notice} />}
+        {error && <Message role="alert" negative onDismiss={() => setError(null)} content={error} />}
+        <SaveNotice message={notice} clear={setNotice} />
 
         <ManagerSectionRouter
           route={route}
           data={data}
           refreshing={refreshing}
-          busyOrderId={busyOrderId}
-          onRefresh={() => void loadWorkspace(false)}
+          busyOrderIds={ordersPending.ids}
+          onRefresh={() => void refresh()}
           onStatusChange={handleStatusChange}
           onOpenPaymentModal={(order) => setPaymentModalOrder(order)}
           onPaymentRecorded={async (message) => {
             setNotice(message)
             setPaymentModalOrder(null)
-            await loadWorkspace(true)
+            await refresh()
           }}
         />
 
@@ -302,7 +288,7 @@ export default function ManagerWorkspaceSection() {
             onRecorded={async () => {
               setNotice(`Payment recorded for ${paymentModalOrder.order_reference}.`)
               setPaymentModalOrder(null)
-              await loadWorkspace(true)
+              await refresh()
             }}
           />
         )}
@@ -315,7 +301,7 @@ type SectionRouterProps = {
   route: string
   data: ManagerWorkspaceData
   refreshing: boolean
-  busyOrderId: string | null
+  busyOrderIds: ReadonlySet<string>
   onRefresh: () => void
   onStatusChange: (order: Order, nextStatus: OrderStatus) => Promise<void>
   onOpenPaymentModal: (order: Order) => void
@@ -326,7 +312,7 @@ function ManagerSectionRouter({
   route,
   data,
   refreshing,
-  busyOrderId,
+  busyOrderIds,
   onRefresh,
   onStatusChange,
   onOpenPaymentModal,
@@ -380,14 +366,14 @@ function ManagerSectionRouter({
                 items={itemsByOrderId.get(order.id) ?? []}
                 locationLabel={formatLocation(order, tableById, seatById)}
                 isPaid={confirmedPaidOrderIds.has(order.id)}
-                busy={busyOrderId === order.id}
+                busy={busyOrderIds.has(order.id)}
                 actions={
                   <>
                     <Button
                       size="small"
                       positive
-                      loading={busyOrderId === order.id}
-                      disabled={busyOrderId === order.id}
+                      loading={busyOrderIds.has(order.id)}
+                      disabled={busyOrderIds.has(order.id)}
                       onClick={() => void onStatusChange(order, 'ACCEPTED')}
                     >
                       Accept
@@ -396,7 +382,7 @@ function ManagerSectionRouter({
                       size="small"
                       basic
                       negative
-                      disabled={busyOrderId === order.id}
+                      disabled={busyOrderIds.has(order.id)}
                       onClick={() => void onStatusChange(order, 'REJECTED')}
                     >
                       Reject
@@ -420,7 +406,7 @@ function ManagerSectionRouter({
         tableById={tableById}
         seatById={seatById}
         confirmedPaidOrderIds={confirmedPaidOrderIds}
-        busyOrderId={busyOrderId}
+        busyOrderIds={busyOrderIds}
         refreshing={refreshing}
         onRefresh={onRefresh}
         onStatusChange={onStatusChange}
@@ -468,7 +454,7 @@ function ManagerSectionRouter({
         currency={restaurant.currency}
         locationLabel={formatLocation(order, tableById, seatById)}
         isPaid={confirmedPaidOrderIds.has(order.id)}
-        busy={busyOrderId === order.id}
+        busy={busyOrderIds.has(order.id)}
         refreshing={refreshing}
         onRefresh={onRefresh}
         onStatusChange={onStatusChange}
@@ -498,7 +484,7 @@ function ManagerSectionRouter({
             itemsByOrderId={itemsByOrderId}
             tableById={tableById}
             seatById={seatById}
-            busyOrderId={busyOrderId}
+            busyOrderIds={busyOrderIds}
             actionLabel="Start preparing"
             nextStatus="PREPARING"
             onStatusChange={onStatusChange}
@@ -511,7 +497,7 @@ function ManagerSectionRouter({
             itemsByOrderId={itemsByOrderId}
             tableById={tableById}
             seatById={seatById}
-            busyOrderId={busyOrderId}
+            busyOrderIds={busyOrderIds}
             actionLabel="Mark ready"
             nextStatus="READY"
             onStatusChange={onStatusChange}
@@ -524,7 +510,7 @@ function ManagerSectionRouter({
             itemsByOrderId={itemsByOrderId}
             tableById={tableById}
             seatById={seatById}
-            busyOrderId={busyOrderId}
+            busyOrderIds={busyOrderIds}
             actionLabel={(order) => (order.order_type === 'DINE_IN' ? 'Mark served' : 'Mark collected')}
             nextStatus={(order) => (order.order_type === 'DINE_IN' ? 'SERVED' : 'COLLECTED')}
             onStatusChange={onStatusChange}
@@ -562,14 +548,14 @@ function ManagerSectionRouter({
                   items={itemsByOrderId.get(order.id) ?? []}
                   locationLabel={formatLocation(order, tableById, seatById)}
                   isPaid={isPaid}
-                  busy={busyOrderId === order.id}
+                  busy={busyOrderIds.has(order.id)}
                   actions={
                     <>
                       <Button
                         size="small"
                         positive
-                        loading={busyOrderId === order.id}
-                        disabled={busyOrderId === order.id}
+                        loading={busyOrderIds.has(order.id)}
+                        disabled={busyOrderIds.has(order.id)}
                         onClick={() => void onStatusChange(order, completeStatus)}
                       >
                         {order.order_type === 'DINE_IN' ? 'Mark served' : 'Mark collected'}
@@ -757,11 +743,7 @@ function SectionFrame({
           <p>{description}</p>
         </div>
         <div className="manager-section-controls">
-          <span className="manager-live-pill">
-            <i />
-            Live updates
-          </span>
-          <Button size="small" basic loading={refreshing} onClick={onRefresh} icon="refresh" content="Refresh" />
+          <Button size="small" basic loading={refreshing} disabled={refreshing} aria-busy={refreshing} onClick={onRefresh} icon="refresh" content="Refresh" />
         </div>
       </section>
       {children}
@@ -838,7 +820,7 @@ function ActiveOrdersView({
   tableById,
   seatById,
   confirmedPaidOrderIds,
-  busyOrderId,
+  busyOrderIds,
   refreshing,
   onRefresh,
   onStatusChange,
@@ -850,7 +832,7 @@ function ActiveOrdersView({
   tableById: Map<string, string>
   seatById: Map<string, string>
   confirmedPaidOrderIds: Set<string>
-  busyOrderId: string | null
+  busyOrderIds: ReadonlySet<string>
   refreshing: boolean
   onRefresh: () => void
   onStatusChange: (order: Order, nextStatus: OrderStatus) => Promise<void>
@@ -901,15 +883,15 @@ function ActiveOrdersView({
                 items={itemsByOrderId.get(order.id) ?? []}
                 locationLabel={formatLocation(order, tableById, seatById)}
                 isPaid={isPaid}
-                busy={busyOrderId === order.id}
+                busy={busyOrderIds.has(order.id)}
                 actions={
                   <>
                     {order.status === 'ACCEPTED' && (
                       <Button
                         size="small"
                         primary
-                        loading={busyOrderId === order.id}
-                        disabled={busyOrderId === order.id}
+                        loading={busyOrderIds.has(order.id)}
+                        disabled={busyOrderIds.has(order.id)}
                         onClick={() => void onStatusChange(order, 'PREPARING')}
                       >
                         Start preparing
@@ -919,8 +901,8 @@ function ActiveOrdersView({
                       <Button
                         size="small"
                         positive
-                        loading={busyOrderId === order.id}
-                        disabled={busyOrderId === order.id}
+                        loading={busyOrderIds.has(order.id)}
+                        disabled={busyOrderIds.has(order.id)}
                         onClick={() => void onStatusChange(order, 'READY')}
                       >
                         Mark ready
@@ -930,8 +912,8 @@ function ActiveOrdersView({
                       <Button
                         size="small"
                         positive
-                        loading={busyOrderId === order.id}
-                        disabled={busyOrderId === order.id}
+                        loading={busyOrderIds.has(order.id)}
+                        disabled={busyOrderIds.has(order.id)}
                         onClick={() => void onStatusChange(order, completeStatus)}
                       >
                         {order.order_type === 'DINE_IN' ? 'Mark served' : 'Mark collected'}
@@ -947,7 +929,7 @@ function ActiveOrdersView({
                         size="small"
                         basic
                         negative
-                        disabled={busyOrderId === order.id}
+                        disabled={busyOrderIds.has(order.id)}
                         onClick={() => void onStatusChange(order, 'CANCELLED')}
                       >
                         Cancel
@@ -972,7 +954,7 @@ function KitchenColumn({
   itemsByOrderId,
   tableById,
   seatById,
-  busyOrderId,
+  busyOrderIds,
   actionLabel,
   nextStatus,
   onStatusChange,
@@ -984,7 +966,7 @@ function KitchenColumn({
   itemsByOrderId: Map<string, OrderItem[]>
   tableById: Map<string, string>
   seatById: Map<string, string>
-  busyOrderId: string | null
+  busyOrderIds: ReadonlySet<string>
   actionLabel: string | ((order: Order) => string)
   nextStatus: OrderStatus | ((order: Order) => OrderStatus)
   onStatusChange: (order: Order, nextStatus: OrderStatus) => Promise<void>
@@ -1035,8 +1017,8 @@ function KitchenColumn({
                 size="small"
                 primary={order.status === 'ACCEPTED'}
                 positive={order.status !== 'ACCEPTED'}
-                loading={busyOrderId === order.id}
-                disabled={busyOrderId === order.id}
+                loading={busyOrderIds.has(order.id)}
+                disabled={busyOrderIds.has(order.id)}
                 onClick={() => void onStatusChange(order, resolvedStatus)}
               >
                 {resolvedLabel}
@@ -1188,7 +1170,7 @@ function OrderDetailView({
                 <Table.Cell>
                   <div>{item.item_name}</div>
                   {Array.isArray(item.selected_modifiers) && item.selected_modifiers.length > 0 && (
-                    <small style={{ display: 'block', color: '#586961' }}>
+                    <small style={{ display: 'block', color: 'var(--text)' }}>
                       {(item.selected_modifiers as Array<{ groupName?: string; optionName?: string }>)
                         .map((m) => `${m.groupName}: ${m.optionName}`)
                         .join(' · ')}
@@ -1316,7 +1298,7 @@ function ManagerPaymentsView({
           <p style={{ margin: 0, color: '#6b7c74' }}>All active and completed orders have confirmed payments.</p>
         ) : (
           <Form onSubmit={() => void handleSubmit()} error={Boolean(formError)}>
-            {formError && <Message error content={formError} />}
+            {formError && <Message role="alert" error content={formError} />}
             <Form.Group widths="equal">
               <Form.Field required>
                 <label>Order</label>
@@ -1458,7 +1440,7 @@ function RecordPaymentModal({
       <Modal.Content>
         <p style={{ marginTop: 0, color: '#6b7c74' }}>Order total: {money(order.total, currency)}</p>
         <Form error={Boolean(error)}>
-          {error && <Message error content={error} />}
+          {error && <Message role="alert" error content={error} />}
           <Form.Field>
             <label>Payment method</label>
             <Select

@@ -181,8 +181,14 @@ export default function OrderHistory({
         title="Order history"
         subtitle="Closed orders among the latest 150 restaurant orders."
         actions={
-          <ActionButton disabled={refreshing} onClick={onRefresh} startIcon={<RefreshCw size={16} />}>
-            {refreshing ? 'Refreshing…' : 'Refresh'}
+          <ActionButton
+            loading={refreshing}
+            loadingPosition="start"
+            loadingIndicator={<RefreshCw aria-hidden size={16} className="fp-spinning" />}
+            onClick={onRefresh}
+            startIcon={<RefreshCw size={16} />}
+          >
+            Refresh
           </ActionButton>
         }
       />
@@ -210,7 +216,10 @@ export default function OrderHistory({
             label: 'Highest total',
             compare: (a, b) => (b.total ?? -Infinity) - (a.total ?? -Infinity),
           },
-          { label: 'Lowest total', compare: (a, b) => (a.total ?? Infinity) - (b.total ?? Infinity) },
+          {
+            label: 'Lowest total',
+            compare: (a, b) => (a.total ?? Infinity) - (b.total ?? Infinity),
+          },
         ]}
         rows={rows}
         columns={columns}

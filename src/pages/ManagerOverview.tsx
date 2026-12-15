@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useWorkspaceRead } from '../internal/hooks/useWorkspaceRead'
+import { ReadStatus } from '../internal/components/ReadStatus'
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Segment, Statistic } from 'semantic-ui-react'
 import AppShell from '../components/AppShell'
@@ -17,31 +19,21 @@ function label(status: string) {
 }
 
 export default function ManagerOverview() {
-  const [data, setData] = useState<OwnerDashboardData | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    let active = true
-    getManagerDashboard()
-      .then((result) => active && setData(result))
-      .catch((reason: unknown) => active && setError(reason instanceof Error ? reason.message : 'Unable to load the operations dashboard.'))
-      .finally(() => active && setLoading(false))
-    return () => { active = false }
-  }, [])
+  const state = useWorkspaceRead(getManagerDashboard)
+  const { data, loading, sync } = state
 
   const restaurantId = data?.restaurant.id
   useEffect(() => {
     if (!restaurantId) return
     return subscribeToRestaurantOperations(restaurantId, () => {
-      void getManagerDashboard().then((result) => setData(result)).catch(() => undefined)
+      void sync()
     })
-  }, [restaurantId])
+  }, [restaurantId, sync])
 
-  if (loading) return <AppShell role="manager"><WorkspaceLoadingState message="Loading live operations…" /></AppShell>
-  if (!data || error) return <AppShell role="manager"><section className="manager-error"><h1>Operations unavailable</h1><p>{error ?? 'No restaurant workspace is assigned to this account.'}</p></section></AppShell>
+  if (loading) return <AppShell role="manager"><WorkspaceLoadingState message="Loading operations…" /></AppShell>
+  if (!data) return <AppShell role="manager"><section className="manager-error"><h1>Operations unavailable</h1><ReadStatus state={state} /></section></AppShell>
 
-  return <AppShell role="manager" workspaceName={data.restaurant.name} workspaceLocation={data.restaurant.address ?? 'Restaurant workspace'}><ManagerContent data={data} /></AppShell>
+  return <AppShell role="manager" workspaceName={data.restaurant.name} workspaceLocation={data.restaurant.address ?? 'Restaurant workspace'}><ReadStatus state={state} /><ManagerContent data={data} /></AppShell>
 }
 
 function ManagerContent({ data }: { data: OwnerDashboardData }) {
@@ -59,7 +51,7 @@ function ManagerContent({ data }: { data: OwnerDashboardData }) {
   }))
 
   return <div className="manager-page">
-    <section className="manager-intro"><div><p className="manager-eyebrow">LIVE SHIFT · {restaurant.name.toUpperCase()}</p><h1>Operations overview</h1><p>Keep service moving with a live view of incoming and active orders.</p></div><div className="shift-live"><i />Shift live<span>{new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div></section>
+    <section className="manager-intro"><div><p className="manager-eyebrow">SHIFT · {restaurant.name.toUpperCase()}</p><h1>Operations overview</h1><p>Review incoming orders and active tickets.</p></div></section>
     {restaurant.status !== 'ACTIVE' && <div className="manager-alert"><strong>Restaurant is {label(restaurant.status).toLowerCase()}.</strong><span>Some operational actions may be unavailable until the workspace is live.</span><Link to="/not-live">View status</Link></div>}
     <section className="manager-metrics"><ManagerMetric label="Incoming orders" value={incoming.length} detail="Need attention now" tone="amber" /><ManagerMetric label="Active orders" value={active.length} detail={`${ready.length} ready to serve`} tone="green" /><ManagerMetric label="Completed today" value={completed.length} detail={money(shiftSales, restaurant.currency)} tone="blue" /><ManagerMetric label="Pending payments" value={pendingPayments} detail={`${activeTables} tables · ${activeSeats} seats`} tone="purple" /></section>
     <section className="manager-columns">

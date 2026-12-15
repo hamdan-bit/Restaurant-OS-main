@@ -101,7 +101,14 @@ export default function RecordGrid<T extends GridValidRowModel & { id: string }>
           </Stack>
         </Popover>
       </Stack>
-      {loading && <LinearProgress aria-label={'Loading ' + title} />}
+      <Box sx={{ position: 'relative' }}>
+        {loading && (
+          <LinearProgress
+            sx={{ position: 'absolute', inset: 'auto 0 4px' }}
+            aria-label={'Loading ' + title}
+          />
+        )}
+      </Box>
       {!rows.length ? (
         <Card sx={{ textAlign: 'center', py: 6, px: 2 }}>
           <Typography role="status" fontWeight={650}>

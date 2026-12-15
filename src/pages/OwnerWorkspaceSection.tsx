@@ -1,3 +1,5 @@
+import { useWorkspaceRead } from '../internal/hooks/useWorkspaceRead'
+import { ReadStatus, SaveNotice } from '../internal/components/ReadStatus'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Button, Header, Segment, Statistic, Table } from 'semantic-ui-react'
@@ -30,22 +32,26 @@ function titleFromPath(path: string) {
 
 export default function OwnerWorkspaceSection() {
   const location = useLocation()
-  const [data, setData] = useState<OwnerWorkspaceData | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [refreshKey, setRefreshKey] = useState(0)
-  useEffect(() => {
-    let active = true
-    setError(null)
-    getOwnerWorkspace().then((result) => active && setData(result)).catch((reason: unknown) => active && setError(reason instanceof Error ? reason.message : 'Unable to load this workspace section.'))
-    return () => { active = false }
-  }, [refreshKey])
-  if (!data && !error) return <AppShell><WorkspaceLoadingState message="Loading workspace section…" /></AppShell>
-  if (error || !data) return <AppShell><section className="owner-section-state"><h1>Section unavailable</h1><p>{error}</p></section></AppShell>
+  const [notice, setNotice] = useState<string | null>(null)
+  const state = useWorkspaceRead(getOwnerWorkspace)
+  const { data, loading, refresh } = state
+  if (loading) return <AppShell><WorkspaceLoadingState message="Loading workspace section…" /></AppShell>
+  if (!data) return <AppShell><section className="owner-section-state"><h1>Section unavailable</h1><ReadStatus state={state} /></section></AppShell>
   const section = location.pathname.split('/')[2] ?? ''
-  return <AppShell workspaceName={data.restaurant.name} workspaceLocation={data.restaurant.address ?? 'Restaurant workspace'}><OwnerSectionContent data={data} section={section} onSaved={() => setRefreshKey((key) => key + 1)} /></AppShell>
+  function saved(message?: string) {
+    setNotice(message ?? null)
+    void refresh()
+  }
+  return (
+    <AppShell workspaceName={data.restaurant.name} workspaceLocation={data.restaurant.address ?? 'Restaurant workspace'}>
+      <ReadStatus state={state} />
+      <SaveNotice message={notice} clear={setNotice} />
+      <OwnerSectionContent data={data} section={section} onSaved={saved} />
+    </AppShell>
+  )
 }
 
-function OwnerSectionContent({ data, section, onSaved }: { data: OwnerWorkspaceData; section: string; onSaved: () => void }) {
+function OwnerSectionContent({ data, section, onSaved }: { data: OwnerWorkspaceData; section: string; onSaved: (message?: string) => void }) {
   const { restaurant, orders } = data
   const currency = restaurant.currency
   const heading = titleFromPath(`/owner/${section}`)
@@ -61,7 +67,7 @@ function OwnerSectionContent({ data, section, onSaved }: { data: OwnerWorkspaceD
   return <Section title={heading} description="This owner workspace section is ready for its next workflow module." />
 }
 
-function PaymentManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; currency: string; onSaved: () => void }) {
+function PaymentManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; currency: string; onSaved: (message?: string) => void }) {
   const [orderId, setOrderId] = useState('')
   const [method, setMethod] = useState<'CASH' | 'MOBILE_MONEY' | 'CARD' | 'OTHER'>('CASH')
   const [amount, setAmount] = useState('')
@@ -78,13 +84,13 @@ function PaymentManager({ data, currency, onSaved }: { data: OwnerWorkspaceData;
       const order = data.orders.find((item) => item.id === orderId)
       if (!order) throw new Error('Select an order to record payment for.')
       await recordPhysicalPayment(data.restaurant.id, orderId, Number(amount), method, reference)
-      setOrderId(''); setAmount(''); setReference(''); onSaved()
+      setOrderId(''); setAmount(''); setReference(''); onSaved('Payment recorded.')
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to record payment.') } finally { setSaving(false) }
   }
   return <div className="owner-manager">
-    {error && <div className="owner-form-error">{error}</div>}
+    {error && <div role="alert" className="owner-form-error">{error}</div>}
     <div className="owner-stat-grid"><Stat label="Confirmed payments" value={confirmed.length} /><Stat label="Collected revenue" value={money(confirmed.reduce((sum, payment) => sum + payment.amount, 0), currency)} /><Stat label="Orders awaiting payment" value={pendingOrders.length} /></div>
-    <form className="owner-form-card" onSubmit={submit}><h2>Record customer payment</h2><div className="owner-form-grid"><label>Order<select required value={orderId} onChange={(event) => { setOrderId(event.target.value); const order = data.orders.find((item) => item.id === event.target.value); if (order) setAmount(String(order.total)) }}><option value="">Select unpaid order</option>{pendingOrders.map((order) => <option key={order.id} value={order.id}>{order.order_reference} · {money(order.total, currency)}</option>)}</select></label><label>Method<select value={method} onChange={(event) => setMethod(event.target.value as typeof method)}><option value="CASH">Cash</option><option value="MOBILE_MONEY">Mobile money</option><option value="CARD">Card</option><option value="OTHER">Other</option></select></label><label>Amount ({currency})<input required min="0.01" step="0.01" type="number" value={amount} onChange={(event) => setAmount(event.target.value)} /></label><label>Reference (optional)<input value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Receipt or provider reference" /></label></div><div className="owner-form-actions"><button type="submit" disabled={saving || !orderId}>{saving ? 'Recording…' : 'Record payment'}</button></div></form>
+    <form className="owner-form-card" onSubmit={submit}><h2>Record customer payment</h2><div className="owner-form-grid"><label>Order<select required value={orderId} onChange={(event) => { setOrderId(event.target.value); const order = data.orders.find((item) => item.id === event.target.value); if (order) setAmount(String(order.total)) }}><option value="">Select unpaid order</option>{pendingOrders.map((order) => <option key={order.id} value={order.id}>{order.order_reference} · {money(order.total, currency)}</option>)}</select></label><label>Method<select value={method} onChange={(event) => setMethod(event.target.value as typeof method)}><option value="CASH">Cash</option><option value="MOBILE_MONEY">Mobile money</option><option value="CARD">Card</option><option value="OTHER">Other</option></select></label><label>Amount ({currency})<input required min="0.01" step="0.01" type="number" value={amount} onChange={(event) => setAmount(event.target.value)} /></label><label>Reference (optional)<input value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Receipt or provider reference" /></label></div><div className="owner-form-actions"><button type="submit" aria-busy={saving} disabled={saving || !orderId}>{saving ? 'Recording…' : 'Record payment'}</button></div></form>
     <div className="owner-manager-list"><div className="owner-section-heading"><div><h2>Payment ledger</h2><span>Customer payments only; subscription billing is shown separately.</span></div><select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="ALL">All statuses</option><option value="CONFIRMED">Confirmed</option><option value="PENDING">Pending</option><option value="FAILED">Failed</option><option value="REFUNDED">Refunded</option></select></div><DataTable headers={['Order', 'Method', 'Amount', 'Status', 'Recorded']} rows={visible.map((payment) => [data.orders.find((order) => order.id === payment.order_id)?.order_reference ?? 'Unknown order', payment.method, money(payment.amount, currency), payment.status, new Date(payment.created_at).toLocaleDateString()])} empty="No restaurant payments recorded yet." /></div>
   </div>
 }
@@ -123,7 +129,7 @@ function ReportManager({ orders, currency, restaurantName }: { orders: OwnerWork
   </div>
 }
 
-function QrManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: () => void }) {
+function QrManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: (message?: string) => void }) {
   const [tableId, setTableId] = useState(data.tables[0]?.id ?? '')
   const [seatId, setSeatId] = useState('')
   const [saving, setSaving] = useState(false)
@@ -133,7 +139,7 @@ function QrManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: () =>
     event.preventDefault(); setSaving(true); setError(null)
     try {
       const result = await createQrCode(data.restaurant.id, tableId, seatId || null)
-      setTokens((current) => ({ ...current, [result.qrCode.id]: result.token })); onSaved()
+      setTokens((current) => ({ ...current, [result.qrCode.id]: result.token })); onSaved('QR code created.')
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to create QR code.') } finally { setSaving(false) }
   }
   const urlFor = (qr: OwnerWorkspaceData['qrCodes'][number]) => {
@@ -148,14 +154,14 @@ function QrManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: () =>
   }
   const revoke = async (id: string) => {
     setSaving(true); setError(null)
-    try { await revokeQrCode(id); onSaved() } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to revoke QR code.') } finally { setSaving(false) }
+    try { await revokeQrCode(id); onSaved('QR code revoked.') } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to revoke QR code.') } finally { setSaving(false) }
   }
   const table = (id: string | null) => data.tables.find((item) => item.id === id)?.name ?? 'Unknown table'
   const seat = (id: string | null) => data.seats.find((item) => item.id === id)?.name ?? 'All seats'
-  return <div className="owner-manager">{error && <div className="owner-form-error">{error}</div>}<form className="owner-form-card" onSubmit={create}><h2>Generate dine-in QR code</h2><div className="owner-form-grid"><label>Table<select required value={tableId} onChange={(event) => setTableId(event.target.value)}><option value="">Select table</option>{data.tables.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label>Seat (optional)<select value={seatId} onChange={(event) => setSeatId(event.target.value)}><option value="">All seats at this table</option>{data.seats.filter((item) => item.table_id === tableId).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div><div className="owner-form-actions"><button type="submit" disabled={saving || !tableId}>{saving ? 'Generating…' : 'Generate QR code'}</button></div><small>Generate one table QR or a seat-specific QR. Keep QR tokens private because they authorize dine-in ordering context.</small></form><div className="owner-manager-list"><h2>QR inventory</h2>{data.qrCodes.length ? data.qrCodes.map((qr) => <div className="owner-list-row" key={qr.id}><span><strong>{table(qr.table_id)} · {seat(qr.seat_id)}</strong><small>{qr.is_active ? 'Active' : 'Revoked'} · created {new Date(qr.created_at).toLocaleDateString()}</small></span><div className="owner-row-actions">{qr.is_active && tokens[qr.id] && <button type="button" className="owner-secondary-button" onClick={() => download(qr)}>Download PNG</button>}{qr.is_active && <button type="button" className="owner-secondary-button" disabled={saving} onClick={() => revoke(qr.id)}>Revoke</button>}</div></div>) : <EmptyState title="No QR codes yet" message="Generate a QR code after creating tables and seats." />}</div></div>
+  return <div className="owner-manager">{error && <div role="alert" className="owner-form-error">{error}</div>}<form className="owner-form-card" onSubmit={create}><h2>Generate dine-in QR code</h2><div className="owner-form-grid"><label>Table<select required value={tableId} onChange={(event) => setTableId(event.target.value)}><option value="">Select table</option>{data.tables.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label>Seat (optional)<select value={seatId} onChange={(event) => setSeatId(event.target.value)}><option value="">All seats at this table</option>{data.seats.filter((item) => item.table_id === tableId).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div><div className="owner-form-actions"><button type="submit" aria-busy={saving} disabled={saving || !tableId}>{saving ? 'Generating…' : 'Generate QR code'}</button></div><small>Generate one table QR or a seat-specific QR. Keep QR tokens private because they authorize dine-in ordering context.</small></form><div className="owner-manager-list"><h2>QR inventory</h2>{data.qrCodes.length ? data.qrCodes.map((qr) => <div className="owner-list-row" key={qr.id}><span><strong>{table(qr.table_id)} · {seat(qr.seat_id)}</strong><small>{qr.is_active ? 'Active' : 'Revoked'} · created {new Date(qr.created_at).toLocaleDateString()}</small></span><div className="owner-row-actions">{qr.is_active && tokens[qr.id] && <button type="button" className="owner-secondary-button" onClick={() => download(qr)}>Download PNG</button>}{qr.is_active && <button type="button" className="owner-secondary-button" disabled={saving} onClick={() => revoke(qr.id)}>Revoke</button>}</div></div>) : <EmptyState title="No QR codes yet" message="Generate a QR code after creating tables and seats." />}</div></div>
 }
 
-function SettingsManager({ restaurant, onSaved }: { restaurant: OwnerWorkspaceData['restaurant']; onSaved: () => void }) {
+function SettingsManager({ restaurant, onSaved }: { restaurant: OwnerWorkspaceData['restaurant']; onSaved: (message?: string) => void }) {
   const [name, setName] = useState(restaurant.name)
   const [slug, setSlug] = useState(restaurant.public_slug)
   const [phone, setPhone] = useState(restaurant.phone ?? '')
@@ -210,8 +216,8 @@ function SettingsManager({ restaurant, onSaved }: { restaurant: OwnerWorkspaceDa
   }
   return (
     <form className="owner-form-card owner-settings-form" onSubmit={submit}>
-      {error && <div className="owner-form-error">{error}</div>}
-      {message && <div className="owner-form-success">{message}</div>}
+      {error && <div role="alert" className="owner-form-error">{error}</div>}
+      {message && <div role="status" className="owner-form-success">{message}</div>}
       <div className="owner-logo-field">
         <div className="owner-logo-preview">
           {displayedLogo
@@ -267,7 +273,7 @@ function SettingsManager({ restaurant, onSaved }: { restaurant: OwnerWorkspaceDa
           setLongitude(next.longitude)
         }}
       />
-      <div className="owner-form-actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div>
+      <div className="owner-form-actions"><button type="submit" aria-busy={saving} disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div>
       <small>Restaurant status: {restaurant.status}. Status and approval are controlled by the platform.</small>
     </form>
   )
@@ -368,8 +374,8 @@ function PosConnectionManager({ restaurantId }: { restaurantId: string }) {
       <p style={{ marginBottom: '1rem', opacity: 0.8 }}>
         Restaurant OS runs standalone by default. Enable a POS connector to forward confirmed orders to an external POS system.
       </p>
-      {error && <div className="owner-form-error">{error}</div>}
-      {message && <div className="owner-form-success">{message}</div>}
+      {error && <div role="alert" className="owner-form-error">{error}</div>}
+      {message && <div role="status" className="owner-form-success">{message}</div>}
       {loading ? (
         <p>Loading POS settings…</p>
       ) : (
@@ -440,7 +446,7 @@ function PosConnectionManager({ restaurantId }: { restaurantId: string }) {
             </label>
           </div>
           <div className="owner-form-actions">
-            <button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save POS settings'}</button>
+            <button type="submit" aria-busy={saving} disabled={saving}>{saving ? 'Saving…' : 'Save POS settings'}</button>
             {connection && (
               <button type="button" className="owner-secondary-button" disabled={testing || saving} onClick={runTest}>
                 {testing ? 'Testing…' : 'Test connection'}
@@ -459,7 +465,7 @@ function PosConnectionManager({ restaurantId }: { restaurantId: string }) {
 
 type ManagerPreset = 'FLOOR_MANAGER' | 'SHIFT_LEAD' | 'SENIOR_MANAGER'
 
-function StaffManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: () => void }) {
+function StaffManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: (message?: string) => void }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [preset, setPreset] = useState<ManagerPreset>('FLOOR_MANAGER')
@@ -495,22 +501,22 @@ function StaffManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: ()
   }
   const revoke = async (id: string) => {
     setSaving(true); setError(null)
-    try { await revokeManagerInvitation(id); onSaved() } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to revoke invitation.') } finally { setSaving(false) }
+    try { await revokeManagerInvitation(id); onSaved('Invitation revoked.') } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to revoke invitation.') } finally { setSaving(false) }
   }
   const remove = async (userId: string) => {
     if (!window.confirm('Remove this staff member from the restaurant?')) return
     setSaving(true); setError(null)
-    try { await removeManagerAccess(userId); onSaved() } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to remove staff access.') } finally { setSaving(false) }
+    try { await removeManagerAccess(userId); onSaved('Manager access removed.') } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to remove staff access.') } finally { setSaving(false) }
   }
   return <div className="owner-manager">
-    {error && <div className="owner-form-error">{error}</div>}
-    {message && <div className="owner-form-success">{message}</div>}
-    <form className="owner-form-card" onSubmit={submit}><h2>{editingId ? 'Edit pending invitation' : 'Invite staff member'}</h2><div className="owner-form-grid"><label>Full name<input required value={name} onChange={(event) => setName(event.target.value)} /></label><label>Email<input required disabled={Boolean(editingId)} type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label></div><label>Permission preset<select value={preset} onChange={(event) => setPreset(event.target.value as ManagerPreset)}><option value="FLOOR_MANAGER">Floor manager</option><option value="SHIFT_LEAD">Shift lead</option><option value="SENIOR_MANAGER">Senior manager</option></select></label><div className="owner-form-actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : editingId ? 'Save invitation' : 'Send email invitation'}</button>{editingId && <button type="button" className="owner-secondary-button" onClick={() => { setEditingId(''); setName(''); setEmail(''); setPreset('FLOOR_MANAGER') }}>Cancel</button>}</div>{!editingId && <small>The staff member receives a secure sign-in invitation by email and completes account setup through Supabase Auth.</small>}</form>
+    {error && <div role="alert" className="owner-form-error">{error}</div>}
+    {message && <div role="status" className="owner-form-success">{message}</div>}
+    <form className="owner-form-card" onSubmit={submit}><h2>{editingId ? 'Edit pending invitation' : 'Invite staff member'}</h2><div className="owner-form-grid"><label>Full name<input required value={name} onChange={(event) => setName(event.target.value)} /></label><label>Email<input required disabled={Boolean(editingId)} type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label></div><label>Permission preset<select value={preset} onChange={(event) => setPreset(event.target.value as ManagerPreset)}><option value="FLOOR_MANAGER">Floor manager</option><option value="SHIFT_LEAD">Shift lead</option><option value="SENIOR_MANAGER">Senior manager</option></select></label><div className="owner-form-actions"><button type="submit" aria-busy={saving} disabled={saving}>{saving ? 'Saving…' : editingId ? 'Save invitation' : 'Send email invitation'}</button>{editingId && <button type="button" className="owner-secondary-button" onClick={() => { setEditingId(''); setName(''); setEmail(''); setPreset('FLOOR_MANAGER') }}>Cancel</button>}</div>{!editingId && <small>The staff member receives a secure sign-in invitation by email and completes account setup through Supabase Auth.</small>}</form>
     <div className="owner-manager-list"><h2>Staff and invitations</h2>{data.invitations.length ? data.invitations.map((invitation) => <div className="owner-list-row" key={invitation.id}><span><strong>{invitation.full_name}</strong><small>{invitation.email} · {invitation.preset} · {invitation.status}{invitation.invited_user_id ? ` · User ${invitation.invited_user_id.slice(0, 8)}` : ''}</small></span><div className="owner-row-actions">{invitation.status === 'PENDING' && <><button type="button" className="owner-secondary-button" onClick={() => edit(invitation)}>Edit</button><button type="button" className="owner-secondary-button" disabled={saving} onClick={() => revoke(invitation.id)}>Revoke</button></>}{invitation.status === 'ACCEPTED' && invitation.invited_user_id && <button type="button" className="owner-secondary-button" disabled={saving} onClick={() => remove(invitation.invited_user_id as string)}>Remove access</button>}</div></div>) : <EmptyState title="No staff yet" message="Invite a manager to start building your restaurant team." />}</div>
   </div>
 }
 
-function MenuManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; currency: string; onSaved: () => void }) {
+function MenuManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; currency: string; onSaved: (message?: string) => void }) {
   const [categoryId, setCategoryId] = useState('')
   const [categoryName, setCategoryName] = useState('')
   const [categoryDescription, setCategoryDescription] = useState('')
@@ -593,7 +599,7 @@ function MenuManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; cu
     setSaving(true); setError(null)
     try {
       await saveMenuCategory(data.restaurant.id, { name: categoryName.trim(), description: categoryDescription.trim() || null, sort_order: data.categories.length, is_published: true }, categoryId || undefined)
-      setCategoryId(''); setCategoryName(''); setCategoryDescription(''); onSaved()
+      setCategoryId(''); setCategoryName(''); setCategoryDescription(''); onSaved('Category saved.')
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save category.') } finally { setSaving(false) }
   }
   const submitItem = async (event: FormEvent) => {
@@ -628,7 +634,7 @@ function MenuManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; cu
         itemId || undefined,
         itemImageFile,
       )
-      setItemId(''); setItemName(''); setItemDescription(''); setItemPrice(''); setItemImage(''); setItemImageFile(undefined); setItemPublished(false); setItemAvailable(true); setItemDietaryTags([]); setItemModifierGroups([]); setItemHappyHourPrice(''); setItemHappyHourStart(''); setItemHappyHourEnd(''); onSaved()
+      setItemId(''); setItemName(''); setItemDescription(''); setItemPrice(''); setItemImage(''); setItemImageFile(undefined); setItemPublished(false); setItemAvailable(true); setItemDietaryTags([]); setItemModifierGroups([]); setItemHappyHourPrice(''); setItemHappyHourStart(''); setItemHappyHourEnd(''); onSaved('Menu item saved.')
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save menu item.') } finally { setSaving(false) }
   }
   const editCategory = (category: OwnerWorkspaceData['categories'][number]) => { setCategoryId(category.id); setCategoryName(category.name); setCategoryDescription(category.description ?? '') }
@@ -649,9 +655,9 @@ function MenuManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; cu
     setItemHappyHourEnd(item.happy_hour_end ? item.happy_hour_end.slice(0, 5) : '')
   }
   return <div className="owner-manager">
-    {error && <div className="owner-form-error">{error}</div>}
+    {error && <div role="alert" className="owner-form-error">{error}</div>}
     <div className="owner-form-grid">
-      <form className="owner-form-card" onSubmit={submitCategory}><h2>{categoryId ? 'Edit category' : 'Add category'}</h2><label>Name<input required value={categoryName} onChange={(event) => setCategoryName(event.target.value)} /></label><label>Description<textarea value={categoryDescription} onChange={(event) => setCategoryDescription(event.target.value)} /></label><div className="owner-form-actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : categoryId ? 'Save category' : 'Add category'}</button>{categoryId && <button type="button" className="owner-secondary-button" onClick={() => { setCategoryId(''); setCategoryName(''); setCategoryDescription('') }}>Cancel</button>}</div></form>
+      <form className="owner-form-card" onSubmit={submitCategory}><h2>{categoryId ? 'Edit category' : 'Add category'}</h2><label>Name<input required value={categoryName} onChange={(event) => setCategoryName(event.target.value)} /></label><label>Description<textarea value={categoryDescription} onChange={(event) => setCategoryDescription(event.target.value)} /></label><div className="owner-form-actions"><button type="submit" aria-busy={saving} disabled={saving}>{saving ? 'Saving…' : categoryId ? 'Save category' : 'Add category'}</button>{categoryId && <button type="button" className="owner-secondary-button" onClick={() => { setCategoryId(''); setCategoryName(''); setCategoryDescription('') }}>Cancel</button>}</div></form>
       <form className="owner-form-card" onSubmit={submitItem}><h2>{itemId ? 'Edit menu item' : 'Add menu item'}</h2><label>Name<input required value={itemName} onChange={(event) => setItemName(event.target.value)} /></label><label>Category<select required value={itemCategory} onChange={(event) => setItemCategory(event.target.value)}><option value="">Select category</option>{data.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label>Price ({currency})<input required min="0" step="0.01" type="number" value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} /></label><label>Description<textarea value={itemDescription} onChange={(event) => setItemDescription(event.target.value)} /></label><label>Menu image<input accept="image/*" type="file" onChange={(event) => { const file = event.target.files?.[0]; setItemImageFile(file); if (file) setItemImage(file.name) }} /><small>{itemImage ? `Selected: ${itemImage}` : 'Upload JPG, PNG, WebP, or another image file.'}</small></label><div className="owner-happy-hour-grid">
         <label>Happy-hour price ({currency})<input min="0" step="0.01" type="number" placeholder="Optional" value={itemHappyHourPrice} onChange={(event) => setItemHappyHourPrice(event.target.value)} /></label>
         <label>Start time<input type="time" value={itemHappyHourStart} onChange={(event) => setItemHappyHourStart(event.target.value)} /></label>
@@ -729,14 +735,14 @@ function MenuManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; cu
           </div>
         ))}
       </div>
-      <div className="owner-checkboxes"><label><input type="checkbox" checked={itemPublished} onChange={(event) => setItemPublished(event.target.checked)} /> Published</label><label><input type="checkbox" checked={itemAvailable} onChange={(event) => setItemAvailable(event.target.checked)} /> Available</label></div><div className="owner-form-actions"><button type="submit" disabled={saving || !itemCategory}>{saving ? 'Saving…' : itemId ? 'Save item' : 'Add item'}</button>{itemId && <button type="button" className="owner-secondary-button" onClick={() => { setItemId(''); setItemImageFile(undefined); setItemDietaryTags([]); setItemModifierGroups([]) }}>Cancel</button>}</div></form>
+      <div className="owner-checkboxes"><label><input type="checkbox" checked={itemPublished} onChange={(event) => setItemPublished(event.target.checked)} /> Published</label><label><input type="checkbox" checked={itemAvailable} onChange={(event) => setItemAvailable(event.target.checked)} /> Available</label></div><div className="owner-form-actions"><button type="submit" aria-busy={saving} disabled={saving || !itemCategory}>{saving ? 'Saving…' : itemId ? 'Save item' : 'Add item'}</button>{itemId && <button type="button" className="owner-secondary-button" onClick={() => { setItemId(''); setItemImageFile(undefined); setItemDietaryTags([]); setItemModifierGroups([]) }}>Cancel</button>}</div></form>
     </div>
     <div className="owner-manager-list"><h2>Categories</h2>{data.categories.length ? data.categories.map((category) => <div className="owner-list-row" key={category.id}><span><strong>{category.name}</strong><small>{category.description || 'No description'}</small></span><button type="button" className="owner-secondary-button" onClick={() => editCategory(category)}>Edit</button></div>) : <EmptyState title="No categories yet" message="Add a category before adding menu items." />}</div>
     <div className="owner-manager-list"><h2>Menu items</h2>{data.menuItems.length ? data.menuItems.map((item) => <div className="owner-list-row" key={item.id}><span><strong>{item.name} · {money(item.price, currency)}</strong><small>{data.categories.find((category) => category.id === item.category_id)?.name ?? 'Uncategorised'} · {item.is_available ? 'Available' : 'Unavailable'} · {item.is_published ? 'Published' : 'Draft'}{(item.dietary_tags?.length ?? 0) > 0 ? ` · ${item.dietary_tags.length} dietary` : ''}{Array.isArray(item.modifier_groups) && item.modifier_groups.length > 0 ? ` · ${item.modifier_groups.length} modifier group(s)` : ''}{item.happy_hour_price != null ? ` · Happy Hour ${money(item.happy_hour_price, currency)}` : ''}</small></span><button type="button" className="owner-secondary-button" onClick={() => editItem(item)}>Edit</button></div>) : <EmptyState title="No menu items yet" message="Add your first menu item above." />}</div>
   </div>
 }
 
-function TableManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: () => void }) {
+function TableManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: (message?: string) => void }) {
   const [tableId, setTableId] = useState('')
   const [tableName, setTableName] = useState('')
   const [capacity, setCapacity] = useState('4')
@@ -745,13 +751,13 @@ function TableManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: ()
   const [seatTable, setSeatTable] = useState(data.tables[0]?.id ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const submitTable = async (event: FormEvent) => { event.preventDefault(); setSaving(true); setError(null); try { await saveRestaurantTable(data.restaurant.id, { name: tableName.trim(), capacity: Number(capacity), is_active: true }, tableId || undefined); setTableId(''); setTableName(''); setCapacity('4'); onSaved() } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save table.') } finally { setSaving(false) } }
-  const submitSeat = async (event: FormEvent) => { event.preventDefault(); setSaving(true); setError(null); try { await saveSeat(data.restaurant.id, { table_id: seatTable, name: seatName.trim(), is_active: true }, seatId || undefined); setSeatId(''); setSeatName(''); onSaved() } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save seat.') } finally { setSaving(false) } }
-  return <div className="owner-manager">{error && <div className="owner-form-error">{error}</div>}<div className="owner-form-grid"><form className="owner-form-card" onSubmit={submitTable}><h2>{tableId ? 'Edit table' : 'Add table'}</h2><label>Name<input required value={tableName} onChange={(event) => setTableName(event.target.value)} placeholder="Table 1" /></label><label>Capacity<input required min="1" type="number" value={capacity} onChange={(event) => setCapacity(event.target.value)} /></label><div className="owner-form-actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : tableId ? 'Save table' : 'Add table'}</button>{tableId && <button type="button" className="owner-secondary-button" onClick={() => setTableId('')}>Cancel</button>}</div></form><form className="owner-form-card" onSubmit={submitSeat}><h2>{seatId ? 'Edit seat' : 'Add seat'}</h2><label>Table<select required value={seatTable} onChange={(event) => setSeatTable(event.target.value)}><option value="">Select table</option>{data.tables.map((table) => <option key={table.id} value={table.id}>{table.name}</option>)}</select></label><label>Seat name<input required value={seatName} onChange={(event) => setSeatName(event.target.value)} placeholder="Seat 1" /></label><div className="owner-form-actions"><button type="submit" disabled={saving || !seatTable}>{saving ? 'Saving…' : seatId ? 'Save seat' : 'Add seat'}</button>{seatId && <button type="button" className="owner-secondary-button" onClick={() => setSeatId('')}>Cancel</button>}</div></form></div><div className="owner-manager-list"><h2>Tables and seats</h2>{data.tables.length ? data.tables.map((table) => <div className="owner-list-row owner-table-row" key={table.id}><span><strong>{table.name} · capacity {table.capacity}</strong><small>{table.is_active ? 'Active' : 'Inactive'} · {data.seats.filter((seat) => seat.table_id === table.id).length} seat(s)</small></span><div className="owner-row-actions"><button type="button" className="owner-secondary-button" onClick={() => { setTableId(table.id); setTableName(table.name); setCapacity(String(table.capacity)) }}>Edit</button>{data.seats.filter((seat) => seat.table_id === table.id).map((seat) => <button type="button" className="owner-tag-button" key={seat.id} onClick={() => { setSeatId(seat.id); setSeatName(seat.name); setSeatTable(seat.table_id) }}>{seat.name} · Edit</button>)}</div></div>) : <EmptyState title="No tables yet" message="Add a table before adding seats." />}</div></div>
+  const submitTable = async (event: FormEvent) => { event.preventDefault(); setSaving(true); setError(null); try { await saveRestaurantTable(data.restaurant.id, { name: tableName.trim(), capacity: Number(capacity), is_active: true }, tableId || undefined); setTableId(''); setTableName(''); setCapacity('4'); onSaved('Table saved.') } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save table.') } finally { setSaving(false) } }
+  const submitSeat = async (event: FormEvent) => { event.preventDefault(); setSaving(true); setError(null); try { await saveSeat(data.restaurant.id, { table_id: seatTable, name: seatName.trim(), is_active: true }, seatId || undefined); setSeatId(''); setSeatName(''); onSaved('Seat saved.') } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save seat.') } finally { setSaving(false) } }
+  return <div className="owner-manager">{error && <div role="alert" className="owner-form-error">{error}</div>}<div className="owner-form-grid"><form className="owner-form-card" onSubmit={submitTable}><h2>{tableId ? 'Edit table' : 'Add table'}</h2><label>Name<input required value={tableName} onChange={(event) => setTableName(event.target.value)} placeholder="Table 1" /></label><label>Capacity<input required min="1" type="number" value={capacity} onChange={(event) => setCapacity(event.target.value)} /></label><div className="owner-form-actions"><button type="submit" aria-busy={saving} disabled={saving}>{saving ? 'Saving…' : tableId ? 'Save table' : 'Add table'}</button>{tableId && <button type="button" className="owner-secondary-button" onClick={() => setTableId('')}>Cancel</button>}</div></form><form className="owner-form-card" onSubmit={submitSeat}><h2>{seatId ? 'Edit seat' : 'Add seat'}</h2><label>Table<select required value={seatTable} onChange={(event) => setSeatTable(event.target.value)}><option value="">Select table</option>{data.tables.map((table) => <option key={table.id} value={table.id}>{table.name}</option>)}</select></label><label>Seat name<input required value={seatName} onChange={(event) => setSeatName(event.target.value)} placeholder="Seat 1" /></label><div className="owner-form-actions"><button type="submit" aria-busy={saving} disabled={saving || !seatTable}>{saving ? 'Saving…' : seatId ? 'Save seat' : 'Add seat'}</button>{seatId && <button type="button" className="owner-secondary-button" onClick={() => setSeatId('')}>Cancel</button>}</div></form></div><div className="owner-manager-list"><h2>Tables and seats</h2>{data.tables.length ? data.tables.map((table) => <div className="owner-list-row owner-table-row" key={table.id}><span><strong>{table.name} · capacity {table.capacity}</strong><small>{table.is_active ? 'Active' : 'Inactive'} · {data.seats.filter((seat) => seat.table_id === table.id).length} seat(s)</small></span><div className="owner-row-actions"><button type="button" className="owner-secondary-button" onClick={() => { setTableId(table.id); setTableName(table.name); setCapacity(String(table.capacity)) }}>Edit</button>{data.seats.filter((seat) => seat.table_id === table.id).map((seat) => <button type="button" className="owner-tag-button" key={seat.id} onClick={() => { setSeatId(seat.id); setSeatName(seat.name); setSeatTable(seat.table_id) }}>{seat.name} · Edit</button>)}</div></div>) : <EmptyState title="No tables yet" message="Add a table before adding seats." />}</div></div>
 }
 
 
-function OrdersManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; currency: string; onSaved: () => void }) {
+function OrdersManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; currency: string; onSaved: (message?: string) => void }) {
   const [syncingId, setSyncingId] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -779,8 +785,8 @@ function OrdersManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; 
 
   return (
     <div className="owner-manager">
-      {error && <div className="owner-form-error">{error}</div>}
-      {message && <div className="owner-form-success">{message}</div>}
+      {error && <div role="alert" className="owner-form-error">{error}</div>}
+      {message && <div role="status" className="owner-form-success">{message}</div>}
       <DataTable
         headers={['Reference', 'Type', 'Customer', 'Status', 'Total', 'POS Sync']}
         rows={data.orders.map((order) => [
@@ -808,7 +814,7 @@ function OrdersManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; 
   )
 }
 
-function BillingManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; currency: string; onSaved: () => void }) {
+function BillingManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; currency: string; onSaved: (message?: string) => void }) {
   const { restaurant, subscription } = data
   const [billingData, setBillingData] = useState<OwnerBillingData | null>(null)
   const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'ANNUAL'>('MONTHLY')
@@ -853,8 +859,8 @@ function BillingManager({ data, currency, onSaved }: { data: OwnerWorkspaceData;
 
   return (
     <div className="owner-manager">
-      {error && <div className="owner-form-error">{error}</div>}
-      {message && <div className="owner-form-success">{message}</div>}
+      {error && <div role="alert" className="owner-form-error">{error}</div>}
+      {message && <div role="status" className="owner-form-success">{message}</div>}
 
       <Segment className="owner-detail-card">
         <div className="owner-billing-summary">

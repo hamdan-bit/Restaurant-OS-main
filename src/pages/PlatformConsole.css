@@ -1168,10 +1168,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .platform-page {
-    animation: platform-page-enter 220ms ease-out both;
-  }
-
   .platform-row,
   .platform-page .ui.button,
   .platform-button,
