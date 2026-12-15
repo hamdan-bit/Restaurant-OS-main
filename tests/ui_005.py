@@ -31,6 +31,7 @@ def handler(route):
         name=u.path.split('/')[-1]; query=parse_qs(u.query)
         if route.request.method=='OPTIONS': return route.fulfill(headers=headers,body='')
         if u.path.startswith('/rest/v1/') and '/rpc/' not in u.path:
+            if route.request.method=='HEAD': return route.fulfill(headers=dict(headers, **{'Content-Range':'*/0'}),body='')
             if route.request.method!='GET': writes.append(route.request.method); return route.abort()
             if name=='restaurants': return respond(route,[dict(data['restaurant'], owner_user_id=user['id'], timezone='Africa/Kampala')])
             if name=='orders': return respond(route,rows)
