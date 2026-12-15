@@ -77,3 +77,54 @@
     gap: 8px;
   }
 }
+
+/* UI-005: internal owner analytics only. Charts and data surfaces stay opaque. */
+.fp-workspace .ui005-owner { display: grid; gap: 20px; min-width: 0; padding-bottom: 28px; color: var(--text-h); }
+.ui005-owner > * { min-width: 0; }
+.ui005-owner .owner-ui005-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+.ui005-owner .owner-ui005-heading h1 { margin: 0; }
+.ui005-owner .owner-scope { display: grid; gap: 3px; padding: 13px 16px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 9px; background: var(--surface-soft); color: var(--text-h); font-size: 13px; }
+.ui005-owner .owner-scope span { color: var(--text); line-height: 1.5; }
+.ui005-owner .owner-period { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.ui005-owner .owner-period-title { display: flex; align-items: center; gap: 10px; color: var(--text-h); }
+.ui005-owner .owner-period-title svg { color: var(--accent); flex-shrink: 0; }
+.ui005-owner .owner-period-title strong, .ui005-owner .owner-period-title small { display: block; }
+.ui005-owner .owner-period-title small { margin-top: 3px; color: var(--text); }
+.ui005-owner .owner-period-presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.ui005-owner .owner-period-inputs { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-left: auto; min-width: 0; }
+.ui005-owner .owner-period-inputs label { display: grid; gap: 4px; font-size: 12px; font-weight: 650; color: var(--text-h); }
+.ui005-owner .owner-period-inputs input { color: var(--text-h); color-scheme: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; min-height: 44px; width: 150px; max-width: 100%; padding: 8px; font: inherit; font-size: 14px; }
+.ui005-owner .owner-period-inputs input:focus-visible, .ui005-owner .owner-chart-table summary:focus-visible, .ui005-owner .owner-chart-table-scroll:focus-visible, .ui005-owner .owner-recent-orders a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.ui005-owner .owner-analytics-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.ui005-owner .owner-ui005-metric { min-width: 0; min-height: 142px; background: var(--surface); }
+.ui005-owner .owner-analytics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.ui005-owner .owner-analytics-wide { grid-column: 1 / -1; }
+.ui005-owner .owner-analytics-panel { min-width: 0; background: var(--surface); }
+.ui005-owner .owner-chart { width: 100%; min-width: 0; min-height: 210px; position: relative; }
+.ui005-owner .owner-line-chart { height: clamp(230px, 32vw, 335px); }
+.ui005-owner .owner-donut-chart { height: 210px; }
+.ui005-owner .owner-chart-table { border-top: 1px solid var(--border); margin-top: 12px; }
+.ui005-owner .owner-chart-table summary { padding: 12px 2px; min-height: 44px; cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 700; }
+.ui005-owner .owner-chart-table-scroll { max-width: 100%; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+.ui005-owner .owner-chart-table table { border-collapse: collapse; width: 100%; text-align: left; font-size: 13px; }
+.ui005-owner .owner-chart-table :is(th, td) { padding: 10px; border-bottom: 1px solid var(--border); white-space: normal; overflow-wrap: anywhere; color: var(--text-h); }
+.ui005-owner .owner-chart-table thead { background: var(--surface-soft); }
+.ui005-owner .owner-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.ui005-owner .owner-chart-legend, .ui005-owner .owner-recent-orders, .ui005-owner .owner-best-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.ui005-owner .owner-chart-legend li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13px; }
+.ui005-owner .owner-legend-swatch { width: 12px; height: 12px; border-radius: 3px; }
+.ui005-owner .owner-best-list li, .ui005-owner .owner-readiness > div { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 12px; background: var(--surface-soft); border-radius: 8px; font-size: 13px; }
+.ui005-owner .owner-best-list li strong { white-space: nowrap; }
+.ui005-owner .owner-readiness { display: grid; gap: 8px; }
+.ui005-owner .owner-table-stats, .ui005-owner .owner-service-pipeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ui005-owner .owner-table-stats > div, .ui005-owner .owner-service-pipeline > div { padding: 12px; background: var(--surface-soft); border-radius: 8px; display: grid; gap: 5px; }
+.ui005-owner .owner-table-stats strong, .ui005-owner .owner-service-pipeline strong { font-size: 22px; color: var(--text-h); font-variant-numeric: tabular-nums; }
+.ui005-owner .owner-table-stats span, .ui005-owner .owner-service-pipeline span { font-size: 12px; color: var(--text); }
+.ui005-owner .owner-service-pipeline { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ui005-owner .owner-recent-orders a { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 48px; text-decoration: none; color: var(--text-h); padding: 10px 4px; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.ui005-owner .owner-recent-orders a > span:first-child { display: grid; gap: 3px; min-width: 0; }
+.ui005-owner .owner-recent-orders small { color: var(--text); }
+@media (max-width: 1150px) { .ui005-owner .owner-analytics-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .ui005-owner .owner-period-inputs { margin-left: 0; } }
+@media (max-width: 780px) { .ui005-owner .owner-analytics-grid { grid-template-columns: minmax(0, 1fr); } .ui005-owner .owner-analytics-wide { grid-column: auto; } }
+@media (max-width: 480px) { .fp-workspace .ui005-owner { gap: 14px; } .ui005-owner .owner-analytics-metrics { gap: 8px; } .ui005-owner .owner-ui005-metric { min-height: 135px; } .ui005-owner .owner-period-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; } .ui005-owner .owner-period-inputs input { width: 100%; min-width: 0; } .ui005-owner .owner-period-inputs button { grid-column: 1 / -1; } .ui005-owner .owner-service-pipeline { grid-template-columns: repeat(2, minmax(0,1fr)); } .ui005-owner .owner-recent-orders a { grid-template-columns: minmax(0,1fr) auto; } .ui005-owner .owner-recent-orders a > .MuiChip-root { grid-column: 1 / -1; justify-self: start; } }
