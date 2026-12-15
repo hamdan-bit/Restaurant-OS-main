@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Box, Card, Typography, useTheme } from '@mui/material'
+import type { Theme } from '@mui/material/styles'
 import { ResponsiveLine } from '@nivo/line'
 import { ResponsiveBar } from '@nivo/bar'
 import { ResponsivePie } from '@nivo/pie'
@@ -10,9 +11,9 @@ export function formatMoney(value: number, currency: string) {
   catch { return `${currency} ${new Intl.NumberFormat('en-UG', { maximumFractionDigits: 2 }).format(value)}` }
 }
 
-function chartTheme(theme: ReturnType<typeof useTheme>) {
+function chartTheme(theme: Theme) {
   return {
-    fontFamily: theme.typography.fontFamily, fontSize: 11, textColor: theme.palette.text.primary,
+    text: { fontFamily: theme.typography.fontFamily, fontSize: 11, fill: theme.palette.text.primary },
     axis: { ticks: { text: { fill: theme.palette.text.secondary, fontSize: 11 }, line: { stroke: theme.palette.divider } }, legend: { text: { fill: theme.palette.text.secondary, fontSize: 11 } } },
     grid: { line: { stroke: theme.palette.divider, strokeDasharray: '3 4' } },
     tooltip: { container: { color: theme.palette.text.primary, background: theme.palette.background.paper, border: `1px solid ${theme.palette.divider}`, borderRadius: 8, fontSize: 12 } },

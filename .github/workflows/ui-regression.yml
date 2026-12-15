@@ -20,10 +20,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - name: Generate the review-only Nivo lockfile
-        run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          node --input-type=module -e 'import fs from "node:fs"; import { gzipSync } from "node:zlib"; import {createHash} from "node:crypto"; const file=fs.readFileSync("package-lock.json"); const b=gzipSync(file).toString("base64"); console.log("UI005_LOCK_SHA256 "+createHash("sha256").update(file).digest("hex")); for(let i=0;i<b.length;i+=2000) console.log("UI005_LOCK_PART "+(i/2000)+" "+b.slice(i,i+2000)); console.log("UI005_LOCK_END "+Math.ceil(b.length/2000));'
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Audit dependency inventory
