@@ -8,18 +8,6 @@
   display: flex;
   align-items: center;
 }
-.fp-workspace .topbar-context span {
-  color: var(--text);
-  font-size: 11px;
-}
-.fp-workspace .topbar-context strong {
-  color: var(--text-h);
-}
-.fp-workspace .shell-topbar .menu-toggle.ui.button {
-  background: var(--surface);
-  color: var(--text-h);
-  border-color: var(--border);
-}
 .fp-workspace .shell-content :is(.owner-metric, .manager-metric, .platform-metric) {
   container-type: inline-size;
 }
@@ -155,15 +143,6 @@
   outline-offset: 3px;
 }
 @media (max-width: 680px) {
-  .fp-workspace .shell-topbar {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  .fp-workspace .topbar-context span {
-    font-size: 10px;
-  }
-  .fp-workspace .topbar-context strong {
-    font-size: 13px;
-  }
   .fp-workspace .owner-status-row {
     flex-wrap: wrap;
   }

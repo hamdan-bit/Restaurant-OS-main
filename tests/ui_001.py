@@ -1,57 +1,13 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-from urllib.parse import urlparse
-import json, os, sys, datetime
+from workspace_mock import mock, user
+import os, sys
 
 assert len(sys.argv) == 2 and sys.argv[1] in ("base", "after")
 base = sys.argv[1] == "base"
 url = "http://127.0.0.1:" + ("5174" if base else "5175")
 dest = Path(os.getenv("TMPDIR", "/tmp")) / sys.argv[1]
 dest.mkdir(exist_ok=True)
-data = json.load(open("tests/fixtures/internal/workspace.json"))
-user = data["user"]
-
-
-def mock(r):
-    u = urlparse(r.request.url)
-    if u.netloc == url.split("//")[1]:
-        return r.continue_()
-    if u.netloc != "127.0.0.1:54321":
-        return r.abort()
-    k = u.path.split("/")[-1]
-    result = {
-        "token": dict(
-            user=user,
-            token_type="bearer",
-            expires_in=3600,
-            access_token="local-only",
-            refresh_token="fixture",
-        ),
-        "user": user,
-        "is_platform_user": bool(
-            r.request.post_data and "required_role" in r.request.post_data
-        ),
-        "has_tenant_permission": True,
-        "restaurants": [dict(data["restaurant"], owner_user_id=user["id"])],
-        "orders": [
-            dict(
-                data["order"],
-                id=str(i),
-                order_reference="FP-102" + str(i),
-                status=s,
-                created_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
-            )
-            for i, s in enumerate(["RECEIVED", "PREPARING", "READY", "SERVED"])
-        ],
-    }.get(k, [])
-    r.fulfill(
-        json=result,
-        headers={
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Headers": "*",
-            "Access-Control-Allow-Methods": "GET,POST,OPTIONS,HEAD",
-        },
-    )
 
 
 def snap(name):
@@ -82,7 +38,7 @@ with sync_playwright() as pw:
         )
         p.set_default_timeout(15000)
         p.on("pageerror", lambda e: print("ERROR", e.stack, flush=True))
-        p.route("**/*", mock)
+        p.route("**/*", lambda route: mock(route, url))
         p.route_web_socket("**/*", lambda ws: None)
         p.set_default_timeout(15000)
         for path in ["", "signup", "forgot-password", "r/lakeside"]:
@@ -117,7 +73,7 @@ with sync_playwright() as pw:
                     assert picker.input_value() == "dark"
                     p.locator(".menu-toggle").click()
                     p.keyboard.press("Escape")
-                    p.wait_for_selector(".app-sidebar.is-open", state="hidden")
+                    p.wait_for_selector(".MuiDrawer-root", state="hidden")
                     p.locator(".shell-user").click()
                     snap("profile-dark")
                     p.keyboard.press("Escape")
