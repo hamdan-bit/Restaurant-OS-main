@@ -302,16 +302,6 @@ function MenuPage() {
       .catch(() => undefined)
     return () => { active = false }
   }, [restaurantLat, restaurantLng])
-  if (loading) return (
-    <main className="public-main" role="status" aria-live="polite">
-      <div className="public-loading-message"><FoodLoader /><p>Loading menu…</p></div>
-      <div className="menu-grid menu-grid-skeleton" aria-hidden="true">
-        {Array.from({ length: 6 }, (_, index) => <div className="menu-card-skeleton" key={index}><span /><div><i /><i /><i /></div></div>)}
-      </div>
-    </main>
-  )
-  if (error || !restaurant) return <PublicUnavailable />
-
   const availableDietaryTags = useMemo(() => {
     const present = new Set<string>()
     for (const item of menu) {
@@ -326,27 +316,6 @@ function MenuPage() {
     if (activeDietary === 'ALL') return menu
     return menu.filter((item) => (item.dietary_tags ?? []).includes(activeDietary))
   }, [menu, activeDietary])
-
-  const handleOneTapReorder = async (recent: RecentOrderRecord) => {
-    setReorderingId(recent.orderId)
-    try {
-      const status = await getPublicOrderStatus(recent.orderId, recent.orderReference)
-      clear()
-      for (const line of status.items) {
-        const match =
-          (line.menuItemId ? menu.find((m) => m.id === line.menuItemId) : undefined) ??
-          menu.find((m) => m.name.toLowerCase() === line.itemName.toLowerCase())
-        if (match) {
-          add(match, line.quantity, line.notes ?? undefined, line.selectedModifiers ?? [])
-        }
-      }
-      navigate(`/r/${restaurantSlug}/cart${search}`)
-    } catch {
-      navigate(`/r/${restaurantSlug}/order/${recent.orderId}/tracking?ref=${encodeURIComponent(recent.orderReference)}`)
-    } finally {
-      setReorderingId(null)
-    }
-  }
 
   const groupedSections = useMemo(() => {
     const sections: Array<{ id: string; title: string; items: MenuItem[] }> = []
@@ -371,6 +340,37 @@ function MenuPage() {
 
     return sections
   }, [categories, filteredMenu])
+
+  const handleOneTapReorder = async (recent: RecentOrderRecord) => {
+    setReorderingId(recent.orderId)
+    try {
+      const status = await getPublicOrderStatus(recent.orderId, recent.orderReference)
+      clear()
+      for (const line of status.items) {
+        const match =
+          (line.menuItemId ? menu.find((m) => m.id === line.menuItemId) : undefined) ??
+          menu.find((m) => m.name.toLowerCase() === line.itemName.toLowerCase())
+        if (match) {
+          add(match, line.quantity, line.notes ?? undefined, line.selectedModifiers ?? [])
+        }
+      }
+      navigate(`/r/${restaurantSlug}/cart${search}`)
+    } catch {
+      navigate(`/r/${restaurantSlug}/order/${recent.orderId}/tracking?ref=${encodeURIComponent(recent.orderReference)}`)
+    } finally {
+      setReorderingId(null)
+    }
+  }
+
+  if (loading) return (
+    <main className="public-main" role="status" aria-live="polite">
+      <div className="public-loading-message"><FoodLoader /><p>Loading menu…</p></div>
+      <div className="menu-grid menu-grid-skeleton" aria-hidden="true">
+        {Array.from({ length: 6 }, (_, index) => <div className="menu-card-skeleton" key={index}><span /><div><i /><i /><i /></div></div>)}
+      </div>
+    </main>
+  )
+  if (error || !restaurant) return <PublicUnavailable />
 
   return (
     <main className="public-main">
