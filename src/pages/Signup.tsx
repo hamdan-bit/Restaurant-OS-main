@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEventHandler, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import AuthVideoBackdrop from '../components/AuthVideoBackdrop'
+import GoogleMapPicker from '../components/GoogleMapPicker'
 import PasswordVisibilityToggle from '../components/PasswordVisibilityToggle'
 import { useAuth } from '../contexts/AuthContext'
 import './Signup.css'
@@ -12,6 +13,8 @@ interface SignupFormData {
   restaurantName: string
   businessType: string
   city: string
+  latitude: number | null
+  longitude: number | null
   fullName: string
   phone: string
   email: string
@@ -40,6 +43,8 @@ const initialFormData: SignupFormData = {
   restaurantName: '',
   businessType: '',
   city: '',
+  latitude: null,
+  longitude: null,
   fullName: '',
   phone: '',
   email: '',
@@ -268,6 +273,9 @@ export default function Signup() {
         business_name: formData.restaurantName.trim(),
         business_type: formData.businessType.trim(),
         city: formData.city.trim(),
+        address: formData.city.trim(),
+        ...(formData.latitude != null ? { latitude: String(formData.latitude) } : {}),
+        ...(formData.longitude != null ? { longitude: String(formData.longitude) } : {}),
         full_name: formData.fullName.trim(),
         owner_name: formData.fullName.trim(),
         contact_phone: formData.phone.trim(),
@@ -286,6 +294,9 @@ export default function Signup() {
           business_name: formData.restaurantName.trim(),
           business_type: formData.businessType.trim(),
           city: formData.city.trim(),
+          address: formData.city.trim(),
+          latitude: formData.latitude,
+          longitude: formData.longitude,
           public_slug: publicSlug,
           owner_name: formData.fullName.trim(),
           contact_email: formData.email.trim(),
@@ -415,6 +426,27 @@ export default function Signup() {
                         required
                         error={fieldErrors.city}
                         onChange={(event) => updateField('city', event.currentTarget.value)}
+                      />
+                      <GoogleMapPicker
+                        address={formData.city}
+                        latitude={formData.latitude}
+                        longitude={formData.longitude}
+                        onChange={(next) => {
+                          setFormData((current) => ({
+                            ...current,
+                            ...(next.address !== undefined ? { city: next.address } : {}),
+                            latitude: next.latitude,
+                            longitude: next.longitude,
+                          }))
+                          if (next.address !== undefined) {
+                            setFieldErrors((current) => {
+                              if (!current.city) return current
+                              const updated = { ...current }
+                              delete updated.city
+                              return updated
+                            })
+                          }
+                        }}
                       />
                     </div>
                   )}

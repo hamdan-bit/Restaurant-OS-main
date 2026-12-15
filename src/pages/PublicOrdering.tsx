@@ -101,7 +101,6 @@ function PublicLayout({ children }: { children: ReactNode }) {
   const { restaurant, cart } = usePublicOrder()
   const { restaurantSlug } = useParams()
   const { search } = useLocation()
-  const [showMap, setShowMap] = useState(false)
   return (
     <div className="public-ordering">
       <header className="public-header">
@@ -135,6 +134,7 @@ function MenuPage() {
   const { categories, menu, loading, error, restaurant, currency, add, cart } = usePublicOrder()
   const { restaurantSlug } = useParams()
   const { search } = useLocation()
+  const [showMap, setShowMap] = useState(false)
   if (loading) return (
     <main className="public-main" role="status" aria-live="polite">
       <div className="public-loading-message"><FoodLoader /><p>Loading menu…</p></div>

@@ -155,8 +155,21 @@ export default function Login() {
             owner_name: string
             contact_email: string
             contact_phone: string | null
+            city?: string | null
+            address?: string | null
+            latitude?: number | null
+            longitude?: number | null
           }
-          await createAndSubmitRegistrationApplication(parsed)
+          await createAndSubmitRegistrationApplication({
+            business_name: parsed.business_name,
+            public_slug: parsed.public_slug,
+            owner_name: parsed.owner_name,
+            contact_email: parsed.contact_email,
+            contact_phone: parsed.contact_phone,
+            address: parsed.address ?? parsed.city ?? null,
+            latitude: parsed.latitude ?? null,
+            longitude: parsed.longitude ?? null,
+          })
           localStorage.removeItem('fairprice-registration-draft')
         } catch (registrationError: unknown) {
           setError(registrationError instanceof Error ? registrationError.message : 'Account created, but registration could not be submitted.')

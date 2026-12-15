@@ -51,7 +51,7 @@
   position: relative;
   z-index: 1;
   display: grid;
-  width: min(460px, 100%);
+  width: min(500px, 100%);
   gap: 16px;
   padding: 32px;
   border: 1px solid rgba(255, 255, 255, 0.32);
@@ -900,4 +900,54 @@
   .signup-oauth-button {
     min-height: 44px;
   }
+}
+
+.signup-page .gmap-picker {
+  --border: var(--border-control);
+  --surface: var(--surface-input);
+  --surface-soft: rgba(28, 25, 23, 0.03);
+  --text-h: var(--text-primary);
+  --text: var(--text-muted);
+  --accent-strong: var(--accent-primary);
+  border-radius: 12px;
+}
+
+.signup-page .gmap-picker .owner-secondary-button {
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-control);
+  border-radius: 8px;
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font: 600 12px/1.2 var(--sans);
+  cursor: pointer;
+}
+
+.signup-page .gmap-picker .owner-secondary-button:hover:not(:disabled) {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.signup-page .gmap-picker .owner-secondary-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.signup-page .gmap-coords-row label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.signup-page .gmap-coords-row input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--border-control);
+  border-radius: 8px;
+  background: var(--surface-input);
+  color: var(--text-primary);
+  font-size: 13px;
 }

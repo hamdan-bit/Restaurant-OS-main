@@ -738,6 +738,7 @@ export type Database = {
       }
       registration_applications: {
         Row: {
+          address: string | null
           applicant_user_id: string
           business_name: string
           contact_email: string
@@ -745,6 +746,8 @@ export type Database = {
           created_at: string
           decision_reason: string | null
           id: string
+          latitude: number | null
+          longitude: number | null
           owner_name: string
           public_slug: string
           reviewed_at: string | null
@@ -753,6 +756,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          address?: string | null
           applicant_user_id: string
           business_name: string
           contact_email: string
@@ -760,6 +764,8 @@ export type Database = {
           created_at?: string
           decision_reason?: string | null
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           owner_name: string
           public_slug: string
           reviewed_at?: string | null
@@ -768,6 +774,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          address?: string | null
           applicant_user_id?: string
           business_name?: string
           contact_email?: string
@@ -775,6 +782,8 @@ export type Database = {
           created_at?: string
           decision_reason?: string | null
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           owner_name?: string
           public_slug?: string
           reviewed_at?: string | null
@@ -1241,9 +1250,12 @@ export type Database = {
       }
       create_registration_application: {
         Args: {
+          address?: string
           business_name: string
           contact_email: string
           contact_phone?: string
+          latitude?: number
+          longitude?: number
           owner_name: string
           public_slug: string
         }

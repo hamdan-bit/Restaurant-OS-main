@@ -76,7 +76,7 @@ type ManagerInviteResponse = {
 
 type RegistrationApplicationInput = Pick<
   TablesInsert<'registration_applications'>,
-  'business_name' | 'public_slug' | 'owner_name' | 'contact_email' | 'contact_phone'
+  'business_name' | 'public_slug' | 'owner_name' | 'contact_email' | 'contact_phone' | 'address' | 'latitude' | 'longitude'
 >
 
 type RegistrationApplication = Tables<'registration_applications'>
@@ -90,7 +90,7 @@ export type PublishedMenuData = {
 }
 export type PublicRestaurant = Pick<
   Restaurant,
-  'id' | 'name' | 'public_slug' | 'logo_url' | 'address' | 'phone' | 'currency' | 'status'
+  'id' | 'name' | 'public_slug' | 'logo_url' | 'address' | 'phone' | 'currency' | 'status' | 'latitude' | 'longitude'
 >
 
 export type OwnerDashboardData = {
@@ -248,6 +248,9 @@ export async function createRegistrationApplication(
       owner_name: input.owner_name,
       contact_email: input.contact_email,
       contact_phone: input.contact_phone ?? undefined,
+      address: input.address ?? undefined,
+      latitude: input.latitude ?? undefined,
+      longitude: input.longitude ?? undefined,
     },
   )
   return requireData(data, error)
