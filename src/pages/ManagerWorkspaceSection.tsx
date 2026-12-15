@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   Button,
@@ -11,6 +11,8 @@ import {
   Select,
   Table,
 } from 'semantic-ui-react'
+import { ActionButton } from '../internal/components/ActionButton'
+import { Volume2, VolumeX, PackageOpen } from 'lucide-react'
 import AppShell from '../components/AppShell'
 import ProfileAvatarManager from '../components/ProfileAvatarManager'
 import { useAuth } from '../contexts/AuthContext'
@@ -30,7 +32,7 @@ import { EmptyState, WorkspaceLoadingState } from './StatePage'
 import './ManagerWorkspaceSection.css'
 
 const activeStatuses = new Set<OrderStatus>(['ACCEPTED', 'PREPARING', 'READY'])
-const historyStatuses = new Set<OrderStatus>(['SERVED', 'COLLECTED', 'REJECTED', 'CANCELLED'])
+const OrderHistory = lazy(() => import('../internal/scenes/OrderHistory'))
 
 function playKitchenChime() {
   try {
@@ -225,27 +227,29 @@ export default function ManagerWorkspaceSection() {
       workspaceLocation={data.restaurant.address ?? 'Restaurant workspace'}
     >
       <div className="manager-section-page">
-        <div className="manager-ops-toolbar" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end', marginBottom: 12 }}>
-          <Button
-            size="tiny"
-            basic
-            type="button"
+        <div className="manager-ops-toolbar" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' }}>
+          <ActionButton
+            variant="outlined"
+            size="small"
+            aria-pressed={soundEnabled}
+            startIcon={soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
             onClick={() => {
               const next = !soundEnabled
               setSoundEnabled(next)
               if (next) playKitchenChime()
             }}
           >
-            {soundEnabled ? '🔊 Kitchen chime on' : '🔇 Kitchen chime muted'}
-          </Button>
-          <Button
-            size="tiny"
-            basic
-            type="button"
+            {soundEnabled ? 'Kitchen chime on' : 'Kitchen chime muted'}
+          </ActionButton>
+          <ActionButton
+            variant="outlined"
+            size="small"
+            aria-expanded={show86Panel}
+            startIcon={<PackageOpen size={16} />}
             onClick={() => setShow86Panel((open) => !open)}
           >
             {show86Panel ? 'Hide 86 / Stock' : `Live 86 / Stock (${data.menuItems.filter((m) => !m.is_available).length} out)`}
-          </Button>
+          </ActionButton>
         </div>
 
         {show86Panel && (
@@ -427,15 +431,16 @@ function ManagerSectionRouter({
 
   if (route === 'orders/history') {
     return (
-      <OrderHistoryView
-        orders={orders}
-        currency={restaurant.currency}
-        tableById={tableById}
-        seatById={seatById}
-        confirmedPaidOrderIds={confirmedPaidOrderIds}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-      />
+      <Suspense fallback={<WorkspaceLoadingState message="Loading order history…" />}>
+        <OrderHistory
+          orders={orders}
+          currency={restaurant.currency}
+          locationFor={(order) => formatLocation(order, tableById, seatById)}
+          paid={confirmedPaidOrderIds}
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+        />
+      </Suspense>
     )
   }
 
@@ -1041,109 +1046,6 @@ function KitchenColumn({
         })
       )}
     </Segment>
-  )
-}
-
-function OrderHistoryView({
-  orders,
-  currency,
-  tableById,
-  seatById,
-  confirmedPaidOrderIds,
-  refreshing,
-  onRefresh,
-}: {
-  orders: Order[]
-  currency: string
-  tableById: Map<string, string>
-  seatById: Map<string, string>
-  confirmedPaidOrderIds: Set<string>
-  refreshing: boolean
-  onRefresh: () => void
-}) {
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'SERVED' | 'COLLECTED' | 'REJECTED' | 'CANCELLED'>('ALL')
-  const historyOrders = orders.filter((order) => historyStatuses.has(order.status))
-  const filtered = historyOrders.filter((order) => {
-    if (statusFilter !== 'ALL' && order.status !== statusFilter) return false
-    const query = search.trim().toLowerCase()
-    if (!query) return true
-    return (
-      order.order_reference.toLowerCase().includes(query) ||
-      (order.customer_name ?? '').toLowerCase().includes(query) ||
-      (order.customer_phone ?? '').toLowerCase().includes(query)
-    )
-  })
-
-  return (
-    <SectionFrame
-      eyebrow="COMPLETED & CLOSED"
-      title="Order history"
-      description="Search completed, rejected, and cancelled orders from recent shifts."
-      refreshing={refreshing}
-      onRefresh={onRefresh}
-    >
-      <div className="manager-filter-bar">
-        <div className="manager-pills">
-          {(['ALL', 'SERVED', 'COLLECTED', 'REJECTED', 'CANCELLED'] as const).map((status) => (
-            <button
-              key={status}
-              type="button"
-              className={`manager-pill ${statusFilter === status ? 'active' : ''}`}
-              onClick={() => setStatusFilter(status)}
-            >
-              {status === 'ALL' ? `All (${historyOrders.length})` : statusLabel(status)}
-            </button>
-          ))}
-        </div>
-        <Input
-          size="small"
-          icon="search"
-          placeholder="Search ref, customer, phone…"
-          value={search}
-          onChange={(_e, { value }) => setSearch(value)}
-        />
-      </div>
-
-      {filtered.length === 0 ? (
-        <EmptyState title="No matching historical orders" message="Try clearing the search or status filter." />
-      ) : (
-        <Segment className="manager-detail-card manager-table-wrap">
-          <Table basic="very" celled>
-            <Table.Header>
-              <Table.Row>
-                <Table.HeaderCell>Reference</Table.HeaderCell>
-                <Table.HeaderCell>Context</Table.HeaderCell>
-                <Table.HeaderCell>Status</Table.HeaderCell>
-                <Table.HeaderCell>Payment</Table.HeaderCell>
-                <Table.HeaderCell>Total</Table.HeaderCell>
-                <Table.HeaderCell>Date</Table.HeaderCell>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {filtered.map((order) => (
-                <Table.Row key={order.id}>
-                  <Table.Cell>
-                    <Link to={`/manager/orders/${order.id}`}>
-                      <strong>{order.order_reference}</strong>
-                    </Link>
-                  </Table.Cell>
-                  <Table.Cell>{formatLocation(order, tableById, seatById)}</Table.Cell>
-                  <Table.Cell>
-                    <Label size="tiny" color={statusColor(order.status)}>
-                      {statusLabel(order.status)}
-                    </Label>
-                  </Table.Cell>
-                  <Table.Cell>{confirmedPaidOrderIds.has(order.id) ? 'Paid' : 'Unpaid'}</Table.Cell>
-                  <Table.Cell>{money(order.total, currency)}</Table.Cell>
-                  <Table.Cell>{new Date(order.created_at).toLocaleString()}</Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table>
-        </Segment>
-      )}
-    </SectionFrame>
   )
 }
 

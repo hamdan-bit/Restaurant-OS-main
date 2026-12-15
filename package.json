@@ -14,7 +14,9 @@
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",
     "@mui/material": "7.3.4",
+    "@mui/x-data-grid": "8.17.0",
     "@supabase/supabase-js": "^2.119.0",
+    "formik": "2.4.6",
     "lucide-react": "0.468.0",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
@@ -23,7 +25,8 @@
     "react-pro-sidebar": "1.1.0",
     "react-router-dom": "^7.18.5",
     "semantic-ui-css": "^2.5.0",
-    "semantic-ui-react": "^2.1.5"
+    "semantic-ui-react": "^2.1.5",
+    "yup": "1.7.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

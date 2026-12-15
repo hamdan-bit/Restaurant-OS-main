@@ -182,3 +182,18 @@
 .fp-workspace .profile-menu .profile-menu-identity > div span {
   color: var(--text);
 }
+
+.fp-workspace .fp-detail-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+@media (max-width: 600px) {
+  .fp-workspace .manager-ops-toolbar .MuiButton-root {
+    flex: 1;
+    padding-inline: 6px;
+    line-height: 1.25;
+  }
+}
