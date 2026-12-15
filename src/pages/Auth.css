@@ -1245,27 +1245,113 @@ a.login-submit {
   text-decoration: none;
 }
 
-/* Video backdrop + warm menu-paper card */
+/* Video backdrop + warm architectural frosted glass card */
 .login-page {
   position: relative;
+  --login-muted: #44403C;
+  --login-placeholder-aa: #57534E;
+  --login-focus: rgba(163, 59, 36, 0.22);
   background: #261B16;
 }
 
 .login-surface {
   position: relative;
   z-index: 1;
-  border: 1px solid rgba(255, 255, 255, 0.46);
-  background: linear-gradient(
-    145deg,
-    rgba(250, 247, 242, 0.80) 0%,
-    rgba(244, 239, 230, 0.70) 100%
-  );
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(250, 247, 242, 0.90);
   box-shadow:
-    0 28px 64px rgba(14, 10, 8, 0.45),
-    0 2px 10px rgba(28, 25, 23, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    0 20px 60px rgba(0, 0, 0, 0.22),
+    0 8px 24px rgba(0, 0, 0, 0.12),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.65),
+    inset 1px 0 1px rgba(255, 255, 255, 0.25),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.08);
+  transition: border-color 250ms ease-out, box-shadow 250ms ease-out;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .login-surface {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 250, 243, 0.62),
+      rgba(255, 248, 238, 0.45)
+    );
+    backdrop-filter: blur(28px) saturate(150%);
+    -webkit-backdrop-filter: blur(28px) saturate(150%);
+  }
+}
+
+.login-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.06) 38%,
+    transparent 65%
+  );
+  pointer-events: none;
+}
+
+.login-surface > * {
+  position: relative;
+  z-index: 1;
+}
+
+.login-surface:hover {
+  border-color: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.26),
+    0 10px 28px rgba(0, 0, 0, 0.14),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.78),
+    inset 1px 0 1px rgba(255, 255, 255, 0.34),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.08);
+}
+
+.login-page .login-field > input,
+.login-page .login-password-wrap {
+  border-color: rgba(28, 25, 23, 0.16);
+  background: rgba(255, 250, 243, 0.72);
+  box-shadow: inset 0 1px 2px rgba(28, 25, 23, 0.06);
+  transition: border-color 250ms ease-out, box-shadow 250ms ease-out, background-color 250ms ease-out;
+}
+
+.login-page .login-field > input:focus,
+.login-page .login-password-wrap:focus-within {
+  border-color: var(--login-accent);
+  background: rgba(255, 252, 247, 0.92);
+  box-shadow:
+    0 0 0 3px var(--login-focus),
+    inset 0 1px 2px rgba(28, 25, 23, 0.04);
+}
+
+.login-page .login-checkbox-visual {
+  border-color: rgba(28, 25, 23, 0.20);
+  background: rgba(255, 250, 243, 0.78);
+  transition: border-color 250ms ease-out, background-color 250ms ease-out, box-shadow 250ms ease-out;
+}
+
+.login-page .login-submit {
+  transition: transform 250ms ease-out, opacity 250ms ease-out, background-color 250ms ease-out, border-color 250ms ease-out, box-shadow 250ms ease-out;
+}
+
+.login-page .login-oauth-divider::before,
+.login-page .login-oauth-divider::after {
+  background: rgba(28, 25, 23, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-surface,
+  .login-page .login-field > input,
+  .login-page .login-password-wrap,
+  .login-page .login-checkbox-visual,
+  .login-page .login-submit,
+  .login-page .login-oauth-button {
+    transition: none !important;
+  }
 }
 
 .login-success {
