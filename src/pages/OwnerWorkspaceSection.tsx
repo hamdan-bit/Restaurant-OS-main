@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { Button, Header, Segment, Statistic, Table } from 'semantic-ui-react'
 import AppShell from '../components/AppShell'
 import ProfileAvatarManager from '../components/ProfileAvatarManager'
+import GoogleMapPicker from '../components/GoogleMapPicker'
 import { changeOwnerSubscriptionPlan, createQrCode, getOwnerBillingData, getOwnerWorkspace, getPosConnection, inviteManager, recordPhysicalPayment, removeManagerAccess, revokeManagerInvitation, revokeQrCode, saveMenuCategory, saveMenuItem, savePosConnection, saveRestaurantSettings, saveRestaurantTable, saveSeat, syncOrderToPos, testPosConnection, updateManagerInvitation, type OwnerBillingData, type OwnerWorkspaceData, type PosConnection, type PosProvider } from '../lib/data-services'
 import QRCode from 'qrcode'
 import { EmptyState, WorkspaceLoadingState } from './StatePage'
@@ -159,6 +160,8 @@ function SettingsManager({ restaurant, onSaved }: { restaurant: OwnerWorkspaceDa
   const [slug, setSlug] = useState(restaurant.public_slug)
   const [phone, setPhone] = useState(restaurant.phone ?? '')
   const [address, setAddress] = useState(restaurant.address ?? '')
+  const [latitude, setLatitude] = useState<number | null>(restaurant.latitude ?? null)
+  const [longitude, setLongitude] = useState<number | null>(restaurant.longitude ?? null)
   const [timezone, setTimezone] = useState(restaurant.timezone)
   const [currency, setCurrency] = useState(restaurant.currency)
   const [logoFile, setLogoFile] = useState<File | undefined>(undefined)
@@ -191,6 +194,8 @@ function SettingsManager({ restaurant, onSaved }: { restaurant: OwnerWorkspaceDa
           public_slug: slug.trim().toLowerCase(),
           phone: phone.trim() || null,
           address: address.trim() || null,
+          latitude,
+          longitude,
           timezone: timezone.trim(),
           currency: currency.trim().toUpperCase(),
           ...(removeLogo ? { logo_url: null } : {}),
@@ -252,6 +257,16 @@ function SettingsManager({ restaurant, onSaved }: { restaurant: OwnerWorkspaceDa
         <label>Timezone<input required value={timezone} onChange={(event) => setTimezone(event.target.value)} /></label>
         <label>Currency<input required maxLength={3} value={currency} onChange={(event) => setCurrency(event.target.value)} /></label>
       </div>
+      <GoogleMapPicker
+        address={address}
+        latitude={latitude}
+        longitude={longitude}
+        onChange={(next) => {
+          if (next.address !== undefined) setAddress(next.address)
+          setLatitude(next.latitude)
+          setLongitude(next.longitude)
+        }}
+      />
       <div className="owner-form-actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div>
       <small>Restaurant status: {restaurant.status}. Status and approval are controlled by the platform.</small>
     </form>

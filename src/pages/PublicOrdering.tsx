@@ -101,6 +101,7 @@ function PublicLayout({ children }: { children: ReactNode }) {
   const { restaurant, cart } = usePublicOrder()
   const { restaurantSlug } = useParams()
   const { search } = useLocation()
+  const [showMap, setShowMap] = useState(false)
   return (
     <div className="public-ordering">
       <header className="public-header">
@@ -174,6 +175,44 @@ function MenuPage() {
         <p className="public-eyebrow">WELCOME TO {restaurant.name.toUpperCase()}</p>
         <h1>Choose something delicious</h1>
         <p>{restaurant.address ?? 'Freshly prepared, made for your table.'}</p>
+        {(restaurant.latitude != null && restaurant.longitude != null) || restaurant.address ? (
+          <div className="public-location-actions">
+            <button
+              type="button"
+              className="public-map-toggle"
+              onClick={() => setShowMap((open) => !open)}
+            >
+              {showMap ? 'Hide map' : 'View on map'}
+            </button>
+            <a
+              className="public-directions-link"
+              href={
+                restaurant.latitude != null && restaurant.longitude != null
+                  ? `https://www.google.com/maps/dir/?api=1&destination=${restaurant.latitude},${restaurant.longitude}`
+                  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(restaurant.address ?? restaurant.name)}`
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              Get directions ↗
+            </a>
+          </div>
+        ) : null}
+        {showMap && (
+          <div className="public-map-wrap">
+            <iframe
+              title={`${restaurant.name} location`}
+              className="public-map-iframe"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              src={`https://maps.google.com/maps?q=${encodeURIComponent(
+                restaurant.latitude != null && restaurant.longitude != null
+                  ? `${restaurant.latitude},${restaurant.longitude}`
+                  : (restaurant.address ?? restaurant.name),
+              )}&z=15&output=embed`}
+            />
+          </div>
+        )}
       </section>
       {menu.length === 0 ? <div className="empty-menu"><h2>Menu coming soon</h2><p>There are no published items available yet.</p></div> : groupedSections.map((section) => (
         <section className="menu-section" key={section.id}>

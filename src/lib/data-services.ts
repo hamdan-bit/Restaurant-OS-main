@@ -492,7 +492,7 @@ const MAX_LOGO_BYTES = 5 * 1024 * 1024
 
 export async function saveRestaurantSettings(
   restaurantId: string,
-  values: Pick<TablesInsert<'restaurants'>, 'name' | 'public_slug' | 'phone' | 'address' | 'timezone' | 'currency'> & { logo_url?: string | null },
+  values: Pick<TablesInsert<'restaurants'>, 'name' | 'public_slug' | 'phone' | 'address' | 'timezone' | 'currency' | 'latitude' | 'longitude'> & { logo_url?: string | null },
   logoFile?: File,
 ) {
   let nextValues = { ...values }

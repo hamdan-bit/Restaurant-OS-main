@@ -825,7 +825,9 @@ export type Database = {
           created_at: string
           currency: string
           id: string
+          latitude: number | null
           logo_url: string | null
+          longitude: number | null
           name: string
           owner_user_id: string | null
           phone: string | null
@@ -840,7 +842,9 @@ export type Database = {
           created_at?: string
           currency?: string
           id?: string
+          latitude?: number | null
           logo_url?: string | null
+          longitude?: number | null
           name: string
           owner_user_id?: string | null
           phone?: string | null
@@ -855,7 +859,9 @@ export type Database = {
           created_at?: string
           currency?: string
           id?: string
+          latitude?: number | null
           logo_url?: string | null
+          longitude?: number | null
           name?: string
           owner_user_id?: string | null
           phone?: string | null
@@ -1184,7 +1190,9 @@ export type Database = {
           address: string | null
           currency: string
           id: string
+          latitude: number | null
           logo_url: string | null
+          longitude: number | null
           name: string
           phone: string | null
           public_slug: string
