@@ -6,6 +6,7 @@ import GoogleMapPicker from '../components/GoogleMapPicker'
 import {
   DIETARY_TAG_OPTIONS,
   createPublicOrder,
+  getPublicLoyaltyBalance,
   getPublicOrderStatus,
   getPublicRestaurant,
   getPublishedMenu,
@@ -14,6 +15,7 @@ import {
   type MenuCategory,
   type MenuItem,
   type MenuModifierGroup,
+  type PublicLoyaltyBalance,
   type PublicOrderResponse,
   type PublicOrderStatus,
   type PublicRestaurant,
@@ -58,9 +60,31 @@ function buildCartLineKey(itemId: string, modifiers: SelectedModifier[], notes?:
   return `${itemId}::${modKey}::${(notes ?? '').trim()}`
 }
 
+function isHappyHourActive(item: MenuItem): boolean {
+  if (item.happy_hour_price == null || !item.happy_hour_start || !item.happy_hour_end) return false
+  const now = new Date()
+  const hh = String(now.getHours()).padStart(2, '0')
+  const mm = String(now.getMinutes()).padStart(2, '0')
+  const cur = `${hh}:${mm}`
+  const start = item.happy_hour_start.slice(0, 5)
+  const end = item.happy_hour_end.slice(0, 5)
+  if (start <= end) return cur >= start && cur <= end
+  return cur >= start || cur <= end
+}
+
+function effectiveItemPrice(item: MenuItem): number {
+  return isHappyHourActive(item) && item.happy_hour_price != null ? item.happy_hour_price : item.price
+}
+
 function lineUnitPrice(line: CartLine) {
   const modTotal = line.modifiers.reduce((sum, m) => sum + (Number(m.priceDelta) || 0), 0)
-  return line.item.price + modTotal
+  return effectiveItemPrice(line.item) + modTotal
+}
+
+function buildPublicWhatsAppUrl(phone: string, text: string): string {
+  const digits = phone.replace(/[^0-9]/g, '')
+  const normalized = digits.startsWith('0') && digits.length === 10 ? `256${digits.slice(1)}` : digits
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`
 }
 
 function parseModifierGroups(item: MenuItem): MenuModifierGroup[] {
@@ -472,7 +496,15 @@ function MenuPage() {
                       </div>
                     )}
                     <Card.Description>{item.description ?? 'Prepared fresh to order.'}</Card.Description>
-                    <strong>{formatMoney(item.price, currency)}</strong>
+                    {isHappyHourActive(item) && item.happy_hour_price != null ? (
+                      <div className="happy-hour-price-row">
+                        <span className="happy-hour-badge">⚡ Happy Hour</span>
+                        <strong>{formatMoney(item.happy_hour_price, currency)}</strong>
+                        <s>{formatMoney(item.price, currency)}</s>
+                      </div>
+                    ) : (
+                      <strong>{formatMoney(item.price, currency)}</strong>
+                    )}
                     <div className="menu-card-actions">
                       <Link to={`/r/${restaurantSlug}/item/${item.id}${search}`}>
                         {groups.length > 0 ? 'Customize' : 'Details'}
@@ -542,7 +574,7 @@ function ItemPage() {
       }
     }
   }
-  const unitPrice = item.price + chosenModifiers.reduce((sum, m) => sum + m.priceDelta, 0)
+  const unitPrice = effectiveItemPrice(item) + chosenModifiers.reduce((sum, m) => sum + m.priceDelta, 0)
 
   const handleAddToOrder = () => {
     const missing = modifierGroups.find((g) => g.required && (selectedByGroup[g.name]?.length ?? 0) === 0)
@@ -618,8 +650,37 @@ function CheckoutPage() {
   const [deliveryAddress, setDeliveryAddress] = useState('')
   const [deliveryLat, setDeliveryLat] = useState<number | null>(null)
   const [deliveryLng, setDeliveryLng] = useState<number | null>(null)
+  const [loyalty, setLoyalty] = useState<PublicLoyaltyBalance | null>(null)
+  const [redeemPoints, setRedeemPoints] = useState(false)
   const [error, setError] = useState<string | null>(null); const [submitting, setSubmitting] = useState(false)
   const navigate = useNavigate()
+
+  useEffect(() => {
+    const cleanPhone = phone.replace(/\s+/g, '')
+    if (!restaurantSlug || cleanPhone.length < 7) {
+      setLoyalty(null)
+      setRedeemPoints(false)
+      return
+    }
+    let active = true
+    const timer = window.setTimeout(() => {
+      void getPublicLoyaltyBalance(restaurantSlug, cleanPhone).then((bal) => {
+        if (active) setLoyalty(bal)
+      })
+    }, 350)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [restaurantSlug, phone])
+
+  const maxRedeemablePoints = loyalty
+    ? Math.min(loyalty.pointsBalance, Math.floor((total * 0.5) / (loyalty.pointValue || 50)))
+    : 0
+  const loyaltyDiscount = redeemPoints && maxRedeemablePoints > 0
+    ? maxRedeemablePoints * (loyalty?.pointValue || 50)
+    : 0
+  const finalTotal = Math.max(0, total - loyaltyDiscount)
   const qrToken = searchParams.get('qrToken') ?? undefined; const tableId = searchParams.get('tableId') ?? undefined; const seatId = searchParams.get('seatId') ?? undefined
   const deliveryDistanceKm =
     restaurant?.latitude != null &&
@@ -650,6 +711,7 @@ function CheckoutPage() {
         deliveryAddress: isDelivery ? deliveryAddress.trim() || undefined : undefined,
         deliveryLatitude: isDelivery ? deliveryLat : null,
         deliveryLongitude: isDelivery ? deliveryLng : null,
+        redeemLoyaltyPoints: redeemPoints ? maxRedeemablePoints : 0,
       })
       clear()
       sessionStorage.setItem(`fairprice-order-${response.orderId}`, JSON.stringify(response))
@@ -708,9 +770,31 @@ function CheckoutPage() {
           )}
         </>
       )}
+      {loyalty && loyalty.pointsBalance > 0 && (
+        <div className="loyalty-redeem-box">
+          <div>
+            <strong>Loyalty Rewards · {loyalty.pointsBalance} pts</strong>
+            <small>
+              {maxRedeemablePoints > 0
+                ? `Redeem ${maxRedeemablePoints} pts for ${formatMoney(maxRedeemablePoints * loyalty.pointValue, currency)} off`
+                : 'Earn points on this order'}
+            </small>
+          </div>
+          {maxRedeemablePoints > 0 && (
+            <label className="loyalty-toggle">
+              <input
+                type="checkbox"
+                checked={redeemPoints}
+                onChange={(event) => setRedeemPoints(event.target.checked)}
+              />
+              Apply discount
+            </label>
+          )}
+        </div>
+      )}
       <label className="field-label" htmlFor="order-notes">Order notes</label><textarea id="order-notes" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Anything we should know?" />
       {orderType === 'DINE_IN' && !qrToken && <p className="checkout-warning">Scan a valid table QR code before placing a dine-in order.</p>}
-      {error && <Message negative className="form-error" role="alert">{error}</Message>}<div className="checkout-summary"><span>Total to pay</span><strong>{formatMoney(total, currency)}</strong></div><Button primary type="submit" className="primary-button checkout-button" disabled={submitting || (orderType === 'DINE_IN' && !qrToken)} loading={submitting} aria-busy={submitting}>{submitting ? 'Placing order…' : orderType === 'REMOTE' ? `Continue to payment · ${formatMoney(total, currency)}` : `Place dine-in order · ${formatMoney(total, currency)}`}</Button>
+      {error && <Message negative className="form-error" role="alert">{error}</Message>}<div className="checkout-summary"><span>Total to pay{loyaltyDiscount > 0 ? ` (saved ${formatMoney(loyaltyDiscount, currency)})` : ''}</span><strong>{formatMoney(finalTotal, currency)}</strong></div><Button primary type="submit" className="primary-button checkout-button" disabled={submitting || (orderType === 'DINE_IN' && !qrToken)} loading={submitting} aria-busy={submitting}>{submitting ? 'Placing order…' : orderType === 'REMOTE' ? `Continue to payment · ${formatMoney(finalTotal, currency)}` : `Place dine-in order · ${formatMoney(finalTotal, currency)}`}</Button>
     </form>
   </main>
 }
@@ -1254,6 +1338,26 @@ function TrackingPage() {
           <strong>{formatMoney(liveOrder.total, liveOrder.currency)}</strong>
         </div>
       </div>
+
+      {(liveOrder.loyaltyPointsEarned ?? 0) > 0 && (
+        <p style={{ marginTop: 10, fontSize: 13, color: 'var(--accent-strong)', fontWeight: 600 }}>
+          🎁 You earned {liveOrder.loyaltyPointsEarned} loyalty point(s) on this order!
+        </p>
+      )}
+
+      {liveOrder.restaurantPhone && (
+        <a
+          className="whatsapp-order-link"
+          href={buildPublicWhatsAppUrl(
+            liveOrder.restaurantPhone,
+            `Hi ${liveOrder.restaurantName ?? ''}, checking on my order ${liveOrder.orderReference} (${formatMoney(liveOrder.total, liveOrder.currency)}).`,
+          )}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Message restaurant on WhatsApp ↗
+        </a>
+      )}
 
       {menu.length > 0 && (
         <Button

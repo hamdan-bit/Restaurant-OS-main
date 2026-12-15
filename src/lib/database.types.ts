@@ -180,6 +180,9 @@ export type Database = {
           created_at: string
           description: string | null
           dietary_tags: string[]
+          happy_hour_end: string | null
+          happy_hour_price: number | null
+          happy_hour_start: string | null
           id: string
           image_url: string | null
           is_available: boolean
@@ -195,6 +198,9 @@ export type Database = {
           created_at?: string
           description?: string | null
           dietary_tags?: string[]
+          happy_hour_end?: string | null
+          happy_hour_price?: number | null
+          happy_hour_start?: string | null
           id?: string
           image_url?: string | null
           is_available?: boolean
@@ -210,6 +216,9 @@ export type Database = {
           created_at?: string
           description?: string | null
           dietary_tags?: string[]
+          happy_hour_end?: string | null
+          happy_hour_price?: number | null
+          happy_hour_start?: string | null
           id?: string
           image_url?: string | null
           is_available?: boolean
@@ -354,6 +363,9 @@ export type Database = {
           delivery_longitude: number | null
           external_pos_order_id: string | null
           id: string
+          loyalty_discount: number
+          loyalty_points_earned: number
+          loyalty_points_redeemed: number
           notes: string | null
           order_reference: string
           order_type: Database["public"]["Enums"]["order_type"]
@@ -377,6 +389,9 @@ export type Database = {
           delivery_longitude?: number | null
           external_pos_order_id?: string | null
           id?: string
+          loyalty_discount?: number
+          loyalty_points_earned?: number
+          loyalty_points_redeemed?: number
           notes?: string | null
           order_reference: string
           order_type: Database["public"]["Enums"]["order_type"]
@@ -400,6 +415,9 @@ export type Database = {
           delivery_longitude?: number | null
           external_pos_order_id?: string | null
           id?: string
+          loyalty_discount?: number
+          loyalty_points_earned?: number
+          loyalty_points_redeemed?: number
           notes?: string | null
           order_reference?: string
           order_type?: Database["public"]["Enums"]["order_type"]
@@ -1261,6 +1279,7 @@ export type Database = {
           requested_notes?: string
           requested_order_type: Database["public"]["Enums"]["order_type"]
           requested_qr_token?: string
+          requested_redeem_points?: number
           requested_seat_id?: string
           requested_table_id?: string
           restaurant_slug: string

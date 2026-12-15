@@ -50,6 +50,13 @@ export type PublicOrderRequest = {
   deliveryAddress?: string
   deliveryLatitude?: number | null
   deliveryLongitude?: number | null
+  redeemLoyaltyPoints?: number
+}
+
+export type PublicLoyaltyBalance = {
+  pointsBalance: number
+  lifetimePoints: number
+  pointValue: number
 }
 
 export type PublicOrderResponse = {
@@ -64,10 +71,16 @@ export type PublicOrderStatus = {
   orderReference: string
   orderType: 'DINE_IN' | 'REMOTE'
   status: Enums<'order_status'>
+  subtotal?: number
   total: number
   currency: string
+  restaurantName?: string
+  restaurantPhone?: string | null
   customerName: string | null
   notes: string | null
+  loyaltyDiscount?: number
+  loyaltyPointsRedeemed?: number
+  loyaltyPointsEarned?: number
   createdAt: string
   acceptedAt: string | null
   completedAt: string | null
@@ -235,6 +248,7 @@ export type ManagerWorkspaceData = {
   payments: Tables<'payments'>[]
   tables: Tables<'restaurant_tables'>[]
   seats: Tables<'seats'>[]
+  menuItems: MenuItem[]
 }
 
 export type WorkspaceRole = 'owner' | 'manager' | 'platform'
@@ -485,7 +499,7 @@ export async function saveMenuCategory(
 
 export async function saveMenuItem(
   restaurantId: string,
-  values: Pick<TablesInsert<'menu_items'>, 'category_id' | 'name' | 'description' | 'image_url' | 'price' | 'is_available' | 'is_published' | 'dietary_tags' | 'modifier_groups'>,
+  values: Pick<TablesInsert<'menu_items'>, 'category_id' | 'name' | 'description' | 'image_url' | 'price' | 'is_available' | 'is_published' | 'dietary_tags' | 'modifier_groups' | 'happy_hour_price' | 'happy_hour_start' | 'happy_hour_end'>,
   id?: string,
   imageFile?: File,
 ) {
@@ -582,7 +596,7 @@ export async function getManagerWorkspace(): Promise<ManagerWorkspaceData> {
   const restaurant = restaurants[0]
   if (!restaurant) throw new Error('No restaurant workspace is assigned to this account')
 
-  const [ordersResult, paymentsResult, tablesResult, seatsResult] = await Promise.all([
+  const [ordersResult, paymentsResult, tablesResult, seatsResult, menuItemsResult] = await Promise.all([
     supabase
       .from('orders')
       .select('*')
@@ -602,6 +616,11 @@ export async function getManagerWorkspace(): Promise<ManagerWorkspaceData> {
       .order('name'),
     supabase
       .from('seats')
+      .select('*')
+      .eq('restaurant_id', restaurant.id)
+      .order('name'),
+    supabase
+      .from('menu_items')
       .select('*')
       .eq('restaurant_id', restaurant.id)
       .order('name'),
@@ -626,6 +645,7 @@ export async function getManagerWorkspace(): Promise<ManagerWorkspaceData> {
     payments: requireData(paymentsResult.data, paymentsResult.error),
     tables: requireData(tablesResult.data, tablesResult.error),
     seats: requireData(seatsResult.data, seatsResult.error),
+    menuItems: requireData(menuItemsResult.data, menuItemsResult.error),
   }
 }
 
@@ -974,6 +994,28 @@ export async function createPublicOrder(
     { body: input },
   )
   return requireData(data, error)
+}
+
+export async function toggleMenuItemAvailability(itemId: string, isAvailable: boolean) {
+  const { error } = await supabase
+    .from('menu_items')
+    .update({ is_available: isAvailable })
+    .eq('id', itemId)
+  if (error) throw new Error(error.message)
+}
+
+export async function getPublicLoyaltyBalance(
+  restaurantSlug: string,
+  customerPhone: string,
+): Promise<PublicLoyaltyBalance> {
+  const { data, error } = await supabase.rpc('get_public_loyalty_balance' as never, {
+    restaurant_slug: restaurantSlug,
+    customer_phone_input: customerPhone,
+  } as never)
+  if (error || !data) {
+    return { pointsBalance: 0, lifetimePoints: 0, pointValue: 50 }
+  }
+  return data as PublicLoyaltyBalance
 }
 
 export async function getPublicOrderStatus(

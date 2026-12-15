@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   Button,
@@ -18,6 +18,7 @@ import {
   getManagerWorkspace,
   recordPhysicalPayment,
   subscribeToRestaurantOperations,
+  toggleMenuItemAvailability,
   updateOrderStatus,
   type ManagerWorkspaceData,
   type Order,
@@ -30,6 +31,37 @@ import './ManagerWorkspaceSection.css'
 
 const activeStatuses = new Set<OrderStatus>(['ACCEPTED', 'PREPARING', 'READY'])
 const historyStatuses = new Set<OrderStatus>(['SERVED', 'COLLECTED', 'REJECTED', 'CANCELLED'])
+
+function playKitchenChime() {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AudioCtx) return
+    const ctx = new AudioCtx()
+    const notes = [587.33, 880] // D5 -> A5 pleasant kitchen bell
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'sine'
+      osc.frequency.value = freq
+      const start = ctx.currentTime + idx * 0.14
+      gain.gain.setValueAtTime(0.001, start)
+      gain.gain.exponentialRampToValueAtTime(0.22, start + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.38)
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(start)
+      osc.stop(start + 0.4)
+    })
+  } catch {
+    // ignore audio context restrictions
+  }
+}
+
+function buildWhatsAppUrl(phone: string, text: string): string {
+  const digits = phone.replace(/[^0-9]/g, '')
+  const normalized = digits.startsWith('0') && digits.length === 10 ? `256${digits.slice(1)}` : digits
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`
+}
 
 function money(value: number, currency: string) {
   return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value)
@@ -96,11 +128,25 @@ export default function ManagerWorkspaceSection() {
   const [refreshing, setRefreshing] = useState(false)
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null)
   const [paymentModalOrder, setPaymentModalOrder] = useState<Order | null>(null)
+  const [soundEnabled, setSoundEnabled] = useState(true)
+  const [show86Panel, setShow86Panel] = useState(false)
+  const [togglingItemId, setTogglingItemId] = useState<string | null>(null)
+  const knownReceivedIdsRef = useRef<Set<string> | null>(null)
 
   const loadWorkspace = useCallback(async (silent = false) => {
     if (!silent) setRefreshing(true)
     try {
       const next = await getManagerWorkspace()
+      const currentReceived = next.orders.filter((o) => o.status === 'RECEIVED').map((o) => o.id)
+      if (knownReceivedIdsRef.current === null) {
+        knownReceivedIdsRef.current = new Set(currentReceived)
+      } else {
+        const hasNewOrder = currentReceived.some((id) => !knownReceivedIdsRef.current?.has(id))
+        knownReceivedIdsRef.current = new Set(currentReceived)
+        if (hasNewOrder && soundEnabled) {
+          playKitchenChime()
+        }
+      }
       setData(next)
       setError(null)
     } catch (reason: unknown) {
@@ -109,7 +155,20 @@ export default function ManagerWorkspaceSection() {
       setLoading(false)
       setRefreshing(false)
     }
-  }, [])
+  }, [soundEnabled])
+
+  async function handleToggle86(itemId: string, nextAvailable: boolean) {
+    setTogglingItemId(itemId)
+    try {
+      await toggleMenuItemAvailability(itemId, nextAvailable)
+      setNotice(nextAvailable ? 'Item marked back in stock.' : 'Item 86’d (marked sold out).')
+      await loadWorkspace(true)
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : 'Unable to update item availability.')
+    } finally {
+      setTogglingItemId(null)
+    }
+  }
 
   useEffect(() => {
     void loadWorkspace(true)
@@ -166,6 +225,52 @@ export default function ManagerWorkspaceSection() {
       workspaceLocation={data.restaurant.address ?? 'Restaurant workspace'}
     >
       <div className="manager-section-page">
+        <div className="manager-ops-toolbar" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end', marginBottom: 12 }}>
+          <Button
+            size="tiny"
+            basic
+            type="button"
+            onClick={() => {
+              const next = !soundEnabled
+              setSoundEnabled(next)
+              if (next) playKitchenChime()
+            }}
+          >
+            {soundEnabled ? '🔊 Kitchen chime on' : '🔇 Kitchen chime muted'}
+          </Button>
+          <Button
+            size="tiny"
+            basic
+            type="button"
+            onClick={() => setShow86Panel((open) => !open)}
+          >
+            {show86Panel ? 'Hide 86 / Stock' : `Live 86 / Stock (${data.menuItems.filter((m) => !m.is_available).length} out)`}
+          </Button>
+        </div>
+
+        {show86Panel && (
+          <Segment style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <strong>Live "86" Menu Availability</strong>
+              <small style={{ color: '#586961' }}>Toggle sold-out items immediately on the public menu</small>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {data.menuItems.map((item) => (
+                <Button
+                  key={item.id}
+                  size="tiny"
+                  color={item.is_available ? undefined : 'red'}
+                  basic={item.is_available}
+                  loading={togglingItemId === item.id}
+                  onClick={() => void handleToggle86(item.id, !item.is_available)}
+                >
+                  {item.is_available ? `${item.name} · In stock` : `${item.name} · 86'd (Sold out)`}
+                </Button>
+              ))}
+            </div>
+          </Segment>
+        )}
+
         {error && <Message negative onDismiss={() => setError(null)} content={error} />}
         {notice && <Message positive onDismiss={() => setNotice(null)} content={notice} />}
 
@@ -1116,7 +1221,23 @@ function OrderDetailView({
             <strong>Customer & Context</strong>
             <div className="manager-order-meta">
               <span>{order.customer_name ?? 'Walk-in / Table guest'}</span>
-              {order.customer_phone && <span>· {order.customer_phone}</span>}
+              {order.customer_phone && (
+                <>
+                  <span>· {order.customer_phone}</span>
+                  {' · '}
+                  <a
+                    href={buildWhatsAppUrl(
+                      order.customer_phone,
+                      `Hi ${order.customer_name ?? 'there'}, your order ${order.order_reference} is currently ${statusLabel(order.status)}.`,
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ fontWeight: 700, color: '#1b6e4b' }}
+                  >
+                    WhatsApp update ↗
+                  </a>
+                </>
+              )}
               <span>· {order.order_type === 'DINE_IN' ? 'Dine-in' : 'Remote'}</span>
             </div>
           </div>

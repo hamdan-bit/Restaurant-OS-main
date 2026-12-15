@@ -18,6 +18,7 @@ type PublicOrderRequest = {
   deliveryAddress?: string
   deliveryLatitude?: number | null
   deliveryLongitude?: number | null
+  redeemLoyaltyPoints?: number
 }
 
 const corsHeaders = {
@@ -77,6 +78,7 @@ Deno.serve(async (request) => {
     requested_delivery_address: payload.deliveryAddress ?? null,
     requested_delivery_latitude: payload.deliveryLatitude ?? null,
     requested_delivery_longitude: payload.deliveryLongitude ?? null,
+    requested_redeem_points: payload.redeemLoyaltyPoints ?? 0,
   })
 
   if (error) {

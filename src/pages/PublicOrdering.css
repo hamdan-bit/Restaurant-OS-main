@@ -913,3 +913,73 @@
   max-width: 460px;
   width: 100%;
 }
+
+.happy-hour-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.happy-hour-price-row s {
+  color: var(--text);
+  font-size: 12px;
+}
+
+.happy-hour-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.loyalty-redeem-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent-bg);
+}
+
+.loyalty-redeem-box > div {
+  display: grid;
+  gap: 2px;
+}
+
+.loyalty-redeem-box small {
+  font-size: 12px;
+  color: var(--text-h);
+}
+
+.loyalty-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.loyalty-toggle input {
+  width: auto;
+}
+
+.whatsapp-order-link {
+  display: inline-block;
+  margin-top: 10px;
+  color: #15803d;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.whatsapp-order-link:hover {
+  text-decoration: underline;
+}
