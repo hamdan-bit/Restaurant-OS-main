@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   ui-regression:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       VITE_SUPABASE_URL: http://127.0.0.1:54321
@@ -16,11 +16,17 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
       - name: Install locked dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund
+      - name: Audit dependency inventory
+        run: |
+          npm audit --json > "$RUNNER_TEMP/ui-audit-all.json" || true
+          npm audit --omit=dev --json > "$RUNNER_TEMP/ui-audit-runtime.json" || true
+          node --input-type=module -e 'import fs from "node:fs"; for (const scope of ["all", "runtime"]) { const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/ui-audit-"+scope+".json")); if(!a.metadata || !a.vulnerabilities) throw new Error("Audit unavailable: "+scope); console.log(scope, JSON.stringify(a.metadata.vulnerabilities)); for(const [name,v] of Object.entries(a.vulnerabilities)) console.log(JSON.stringify({name,severity:v.severity,direct:v.isDirect,range:v.range,via:v.via,fixAvailable:v.fixAvailable})); }'
       - name: Static routes and permission guards
         run: node --test --test-name-pattern='frontend route surface|protected workspaces' tests/acceptance.test.mjs
       - name: Build fixture-only application
@@ -57,3 +63,6 @@ jobs:
           curl -fsS http://127.0.0.1:5175/ >/dev/null
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_003.py form
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_001.py after
+      - name: Block critical runtime advisories
+        if: always()
+        run: npm audit --omit=dev --audit-level=critical
