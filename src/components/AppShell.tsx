@@ -6,6 +6,9 @@ import { listMyRestaurants, type Restaurant } from '../lib/data-services'
 import { supabase } from '../lib/supabase'
 import ProfileAvatarManager from './ProfileAvatarManager'
 import './AppShell.css'
+import WorkspaceTheme from '../internal/theme/WorkspaceTheme'
+import GlassSurface from '../internal/components/GlassSurface'
+import AppearancePicker from '../internal/components/AppearancePicker'
 
 export type AppRole = 'owner' | 'manager' | 'platform'
 
@@ -166,10 +169,6 @@ export default function AppShell({
   const profileButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    document.documentElement.removeAttribute('data-theme')
-  }, [])
-
-  useEffect(() => {
     if (!navigationOpen) return
     const menuToggle = menuToggleRef.current
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -276,6 +275,7 @@ export default function AppShell({
     .find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))?.label ?? roleLabels[role]
 
   return (
+    <WorkspaceTheme>{appearance => (
     <div className="app-shell">
       <aside
         ref={sidebarRef}
@@ -335,7 +335,7 @@ export default function AppShell({
       </aside>
       {navigationOpen && <button className="shell-scrim" type="button" aria-label="Close navigation" onClick={() => setNavigationOpen(false)} />}
       <div className="shell-main">
-        <header className="shell-topbar">
+        <GlassSurface variant="header" className="shell-topbar">
           <div className="shell-topbar-leading">
             <button
               className="ui button menu-toggle"
@@ -359,6 +359,7 @@ export default function AppShell({
             </div>
           </div>
           <div className="topbar-actions">
+            <AppearancePicker {...appearance} />
             <div className="shell-user-menu" ref={profileMenuRef}>
               <button
                 ref={profileButtonRef}
@@ -380,7 +381,7 @@ export default function AppShell({
                 </span>
               </button>
               {profileOpen && (
-                <section className="profile-menu" aria-label="Profile details">
+                <GlassSurface variant="floating" className="profile-menu" aria-label="Profile details">
                   <small>Profile</small>
                   <div className="profile-menu-identity">
                     <span className="user-avatar user-avatar-lg">
@@ -407,11 +408,11 @@ export default function AppShell({
                     {signingOut && <span className="shell-inline-spinner" aria-hidden="true" />}
                     {signingOut ? 'Signing out…' : 'Sign out'}
                   </button>
-                </section>
+                </GlassSurface>
               )}
             </div>
           </div>
-        </header>
+        </GlassSurface>
         <main className="shell-content">{children}</main>
       </div>
       {profileModalOpen && (
@@ -441,5 +442,6 @@ export default function AppShell({
         </div>
       )}
     </div>
+    )}</WorkspaceTheme>
   )
 }

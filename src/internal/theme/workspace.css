@@ -1,0 +1,205 @@
+/* Bridge the existing Semantic UI screens to local theme tokens. */
+.fp-workspace .shell-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.fp-workspace .topbar-actions {
+  display: flex;
+  align-items: center;
+}
+.fp-workspace .topbar-context span {
+  color: var(--text);
+  font-size: 11px;
+}
+.fp-workspace .topbar-context strong {
+  color: var(--text-h);
+}
+.fp-workspace .shell-topbar .menu-toggle.ui.button {
+  background: var(--surface);
+  color: var(--text-h);
+  border-color: var(--border);
+}
+.fp-workspace .shell-content :is(.owner-metric, .manager-metric, .platform-metric) {
+  container-type: inline-size;
+}
+.fp-workspace
+  .shell-content
+  :is(.owner-metric, .manager-metric, .platform-metric)
+  :is(.ui.statistic > .value, .metric-value) {
+  font: 700 clamp(18px, 12cqi, 34px) / 1.25 var(--sans);
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-h);
+}
+.fp-workspace
+  .shell-content
+  :is(.owner-metric, .manager-metric, .platform-metric)
+  :is(.label, .metric-label, small),
+.fp-workspace .shell-content :is(.manager-order, .owner-order-list, .readiness-item) small {
+  font-size: 12px;
+  color: var(--text);
+}
+.fp-workspace .shell-content :is(.manager-order, .owner-order-list a) :is(b, strong) {
+  font-size: 14px;
+}
+.fp-workspace .shell-content :is(.manager-order, .owner-order-list a) em {
+  font-size: 12px;
+}
+.fp-workspace
+  .shell-content
+  :is(.owner-pipeline, .manager-pipeline, .manager-summary, .performance-grid)
+  span {
+  color: var(--text);
+  font-size: 12px;
+}
+.fp-workspace
+  .shell-content
+  :is(.owner-pipeline, .manager-pipeline, .manager-summary, .performance-grid)
+  :is(b, strong) {
+  color: var(--text-h);
+}
+.fp-workspace .shell-content :is(.manager-heading, .owner-panel-heading, .platform-heading) a {
+  color: var(--accent);
+  font-size: 13px;
+}
+.fp-workspace .shell-content :is(.owner-intro, .manager-intro, .platform-intro) p,
+.fp-workspace .shell-content :is(.owner-status-row, .owner-status-plan) {
+  color: var(--text);
+  font-size: 13px;
+}
+.fp-workspace[data-theme='dark']
+  :is(
+    .ui.segment,
+    .ui.table,
+    .ui.card,
+    .ui.message,
+    .owner-form-card,
+    .owner-manager-list,
+    .owner-report-card,
+    .owner-section-stat,
+    .owner-detail-card,
+    .platform-table,
+    .platform-table th,
+    .platform-table td,
+    .decision-panel,
+    .profile-modal-card,
+    .shared-state,
+    .shift-live,
+    .manager-pill:not(.active),
+    .manager-seat-chip:not(.busy),
+    .manager-kds-column.ui.segment
+  ) {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text-h);
+}
+.fp-workspace[data-theme='dark']
+  :is(.shell-content, .profile-menu, .profile-modal-card)
+  :is(
+    h1,
+    h2,
+    h3,
+    h4,
+    strong,
+    .platform-row,
+    .owner-list-row,
+    .manager-order,
+    .owner-order-list a,
+    .ui.table th,
+    .ui.table td,
+    .profile-menu-identity strong
+  ) {
+  color: var(--text-h);
+  border-color: var(--border);
+}
+.fp-workspace[data-theme='dark']
+  .shell-content
+  :is(
+    .owner-order-list,
+    .manager-order-list,
+    .platform-list,
+    .manager-shortcuts a,
+    .manager-secondary,
+    .owner-secondary,
+    .readiness-item,
+    .manager-kds-col-head,
+    .platform-row
+  ) {
+  border-color: var(--border);
+  color: var(--text);
+}
+.fp-workspace[data-theme='dark']
+  .shell-content
+  :is(
+    .readiness-item > div,
+    .manager-detail-card,
+    .platform-panel,
+    .owner-form-card,
+    .manager-section-header,
+    .owner-section-heading,
+    .platform-table,
+    .manager-summary,
+    .owner-manager-list
+  )
+  :is(p, small, label) {
+  color: var(--text);
+}
+.fp-workspace[data-theme='dark'] .shell-content :is(input, select, textarea):not(.MuiInputBase-input) {
+  color: var(--text-h);
+  background: var(--surface-soft);
+  border-color: var(--border);
+}
+.fp-workspace :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 680px) {
+  .fp-workspace .shell-topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .fp-workspace .topbar-context span {
+    font-size: 10px;
+  }
+  .fp-workspace .topbar-context strong {
+    font-size: 13px;
+  }
+  .fp-workspace .owner-status-row {
+    flex-wrap: wrap;
+  }
+  .fp-workspace .owner-metrics .owner-metric {
+    padding: 14px 10px;
+  }
+  .fp-workspace .owner-metrics .owner-metric .ui.statistic > .label {
+    letter-spacing: 0;
+  }
+}
+.fp-workspace .shell-content .readiness-item b {
+  color: var(--text-h);
+  font-size: 14px;
+}
+.fp-workspace .shell-content .readiness-item small {
+  color: var(--text);
+}
+.fp-workspace .shell-content .manager-metric.ui.segment {
+  border-top-color: var(--border);
+}
+.fp-workspace .shell-content .platform-metric.is-primary {
+  border-top-color: var(--accent);
+}
+.fp-workspace .shell-content .shift-live span {
+  color: var(--text);
+}
+.fp-workspace .shell-content .manager-shortcuts b {
+  color: var(--accent);
+}
+/* Semantic UI forces 3rem on .small.statistic values, even in narrow cards. */
+.fp-workspace .shell-content :is(.owner-metric, .manager-metric) .ui.small.statistic > .value {
+  font-size: clamp(16px, 12cqi, 34px) !important;
+}
+.fp-workspace .profile-menu .profile-menu-identity .user-avatar {
+  color: #8c301b;
+}
+.fp-workspace .profile-menu .profile-menu-identity > div span {
+  color: var(--text);
+}

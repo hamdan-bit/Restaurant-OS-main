@@ -1,0 +1,24 @@
+{
+  "user": {
+    "id": "fixture-user",
+    "email": "alex@example.invalid",
+    "user_metadata": { "full_name": "Alex Kim" },
+    "aud": "authenticated",
+    "role": "authenticated"
+  },
+  "restaurant": {
+    "id": "fixture-cafe",
+    "name": "Lakeside Café",
+    "address": "Kabale",
+    "status": "ACTIVE",
+    "currency": "UGX",
+    "public_slug": "lakeside"
+  },
+  "order": {
+    "restaurant_id": "fixture-cafe",
+    "total": 42500,
+    "order_type": "DINE_IN",
+    "status": "RECEIVED",
+    "items": []
+  }
+}
