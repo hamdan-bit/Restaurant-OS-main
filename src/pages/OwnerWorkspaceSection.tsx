@@ -4,7 +4,7 @@ import { Button, Header, Segment, Statistic, Table } from 'semantic-ui-react'
 import AppShell from '../components/AppShell'
 import ProfileAvatarManager from '../components/ProfileAvatarManager'
 import GoogleMapPicker from '../components/GoogleMapPicker'
-import { changeOwnerSubscriptionPlan, createQrCode, getOwnerBillingData, getOwnerWorkspace, getPosConnection, inviteManager, recordPhysicalPayment, removeManagerAccess, revokeManagerInvitation, revokeQrCode, saveMenuCategory, saveMenuItem, savePosConnection, saveRestaurantSettings, saveRestaurantTable, saveSeat, syncOrderToPos, testPosConnection, updateManagerInvitation, type OwnerBillingData, type OwnerWorkspaceData, type PosConnection, type PosProvider } from '../lib/data-services'
+import { DIETARY_TAG_OPTIONS, changeOwnerSubscriptionPlan, createQrCode, getOwnerBillingData, getOwnerWorkspace, getPosConnection, inviteManager, recordPhysicalPayment, removeManagerAccess, revokeManagerInvitation, revokeQrCode, saveMenuCategory, saveMenuItem, savePosConnection, saveRestaurantSettings, saveRestaurantTable, saveSeat, syncOrderToPos, testPosConnection, updateManagerInvitation, type MenuModifierGroup, type OwnerBillingData, type OwnerWorkspaceData, type PosConnection, type PosProvider } from '../lib/data-services'
 import QRCode from 'qrcode'
 import { EmptyState, WorkspaceLoadingState } from './StatePage'
 import './OwnerWorkspaceSection.css'
@@ -523,8 +523,67 @@ function MenuManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; cu
   const [itemImageFile, setItemImageFile] = useState<File | undefined>()
   const [itemPublished, setItemPublished] = useState(false)
   const [itemAvailable, setItemAvailable] = useState(true)
+  const [itemDietaryTags, setItemDietaryTags] = useState<string[]>([])
+  const [itemModifierGroups, setItemModifierGroups] = useState<MenuModifierGroup[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const toggleDietaryTag = (tag: string) => {
+    setItemDietaryTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]))
+  }
+
+  const addModifierGroup = () => {
+    setItemModifierGroups((prev) => [
+      ...prev,
+      {
+        id: `grp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: '',
+        required: false,
+        maxSelect: 1,
+        options: [{ id: `opt-${Date.now()}`, name: '', priceDelta: 0 }],
+      },
+    ])
+  }
+
+  const updateModifierGroup = (groupId: string, patch: Partial<MenuModifierGroup>) => {
+    setItemModifierGroups((prev) => prev.map((g) => (g.id === groupId ? { ...g, ...patch } : g)))
+  }
+
+  const removeModifierGroup = (groupId: string) => {
+    setItemModifierGroups((prev) => prev.filter((g) => g.id !== groupId))
+  }
+
+  const addModifierOption = (groupId: string) => {
+    setItemModifierGroups((prev) =>
+      prev.map((g) =>
+        g.id === groupId
+          ? {
+              ...g,
+              options: [
+                ...g.options,
+                { id: `opt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name: '', priceDelta: 0 },
+              ],
+            }
+          : g,
+      ),
+    )
+  }
+
+  const updateModifierOption = (groupId: string, optionId: string, patch: { name?: string; priceDelta?: number }) => {
+    setItemModifierGroups((prev) =>
+      prev.map((g) =>
+        g.id === groupId
+          ? { ...g, options: g.options.map((o) => (o.id === optionId ? { ...o, ...patch } : o)) }
+          : g,
+      ),
+    )
+  }
+
+  const removeModifierOption = (groupId: string, optionId: string) => {
+    setItemModifierGroups((prev) =>
+      prev.map((g) => (g.id === groupId ? { ...g, options: g.options.filter((o) => o.id !== optionId) } : g)),
+    )
+  }
 
   const submitCategory = async (event: FormEvent) => {
     event.preventDefault()
@@ -538,20 +597,128 @@ function MenuManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; cu
     event.preventDefault()
     setSaving(true); setError(null)
     try {
-      await saveMenuItem(data.restaurant.id, { category_id: itemCategory, name: itemName.trim(), description: itemDescription.trim() || null, image_url: itemImage.trim() || null, price: Number(itemPrice), is_available: itemAvailable, is_published: itemPublished }, itemId || undefined, itemImageFile)
-      setItemId(''); setItemName(''); setItemDescription(''); setItemPrice(''); setItemImage(''); setItemImageFile(undefined); setItemPublished(false); setItemAvailable(true); onSaved()
+      const cleanModifierGroups = itemModifierGroups
+        .map((g) => ({
+          ...g,
+          name: g.name.trim(),
+          options: g.options
+            .map((o) => ({ ...o, name: o.name.trim(), priceDelta: Number(o.priceDelta) || 0 }))
+            .filter((o) => o.name.length > 0),
+        }))
+        .filter((g) => g.name.length > 0 && g.options.length > 0)
+      await saveMenuItem(
+        data.restaurant.id,
+        {
+          category_id: itemCategory,
+          name: itemName.trim(),
+          description: itemDescription.trim() || null,
+          image_url: itemImage.trim() || null,
+          price: Number(itemPrice),
+          is_available: itemAvailable,
+          is_published: itemPublished,
+          dietary_tags: itemDietaryTags,
+          modifier_groups: cleanModifierGroups,
+        },
+        itemId || undefined,
+        itemImageFile,
+      )
+      setItemId(''); setItemName(''); setItemDescription(''); setItemPrice(''); setItemImage(''); setItemImageFile(undefined); setItemPublished(false); setItemAvailable(true); setItemDietaryTags([]); setItemModifierGroups([]); onSaved()
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save menu item.') } finally { setSaving(false) }
   }
   const editCategory = (category: OwnerWorkspaceData['categories'][number]) => { setCategoryId(category.id); setCategoryName(category.name); setCategoryDescription(category.description ?? '') }
-  const editItem = (item: OwnerWorkspaceData['menuItems'][number]) => { setItemId(item.id); setItemName(item.name); setItemDescription(item.description ?? ''); setItemPrice(String(item.price)); setItemCategory(item.category_id); setItemImage(item.image_url ?? ''); setItemImageFile(undefined); setItemPublished(item.is_published); setItemAvailable(item.is_available) }
+  const editItem = (item: OwnerWorkspaceData['menuItems'][number]) => {
+    setItemId(item.id)
+    setItemName(item.name)
+    setItemDescription(item.description ?? '')
+    setItemPrice(String(item.price))
+    setItemCategory(item.category_id)
+    setItemImage(item.image_url ?? '')
+    setItemImageFile(undefined)
+    setItemPublished(item.is_published)
+    setItemAvailable(item.is_available)
+    setItemDietaryTags(Array.isArray(item.dietary_tags) ? item.dietary_tags : [])
+    setItemModifierGroups(Array.isArray(item.modifier_groups) ? (item.modifier_groups as unknown as MenuModifierGroup[]) : [])
+  }
   return <div className="owner-manager">
     {error && <div className="owner-form-error">{error}</div>}
     <div className="owner-form-grid">
       <form className="owner-form-card" onSubmit={submitCategory}><h2>{categoryId ? 'Edit category' : 'Add category'}</h2><label>Name<input required value={categoryName} onChange={(event) => setCategoryName(event.target.value)} /></label><label>Description<textarea value={categoryDescription} onChange={(event) => setCategoryDescription(event.target.value)} /></label><div className="owner-form-actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : categoryId ? 'Save category' : 'Add category'}</button>{categoryId && <button type="button" className="owner-secondary-button" onClick={() => { setCategoryId(''); setCategoryName(''); setCategoryDescription('') }}>Cancel</button>}</div></form>
-      <form className="owner-form-card" onSubmit={submitItem}><h2>{itemId ? 'Edit menu item' : 'Add menu item'}</h2><label>Name<input required value={itemName} onChange={(event) => setItemName(event.target.value)} /></label><label>Category<select required value={itemCategory} onChange={(event) => setItemCategory(event.target.value)}><option value="">Select category</option>{data.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label>Price ({currency})<input required min="0" step="0.01" type="number" value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} /></label><label>Description<textarea value={itemDescription} onChange={(event) => setItemDescription(event.target.value)} /></label><label>Menu image<input accept="image/*" type="file" onChange={(event) => { const file = event.target.files?.[0]; setItemImageFile(file); if (file) setItemImage(file.name) }} /><small>{itemImage ? `Selected: ${itemImage}` : 'Upload JPG, PNG, WebP, or another image file.'}</small></label><div className="owner-checkboxes"><label><input type="checkbox" checked={itemPublished} onChange={(event) => setItemPublished(event.target.checked)} /> Published</label><label><input type="checkbox" checked={itemAvailable} onChange={(event) => setItemAvailable(event.target.checked)} /> Available</label></div><div className="owner-form-actions"><button type="submit" disabled={saving || !itemCategory}>{saving ? 'Saving…' : itemId ? 'Save item' : 'Add item'}</button>{itemId && <button type="button" className="owner-secondary-button" onClick={() => { setItemId(''); setItemImageFile(undefined) }}>Cancel</button>}</div></form>
+      <form className="owner-form-card" onSubmit={submitItem}><h2>{itemId ? 'Edit menu item' : 'Add menu item'}</h2><label>Name<input required value={itemName} onChange={(event) => setItemName(event.target.value)} /></label><label>Category<select required value={itemCategory} onChange={(event) => setItemCategory(event.target.value)}><option value="">Select category</option>{data.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label>Price ({currency})<input required min="0" step="0.01" type="number" value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} /></label><label>Description<textarea value={itemDescription} onChange={(event) => setItemDescription(event.target.value)} /></label><label>Menu image<input accept="image/*" type="file" onChange={(event) => { const file = event.target.files?.[0]; setItemImageFile(file); if (file) setItemImage(file.name) }} /><small>{itemImage ? `Selected: ${itemImage}` : 'Upload JPG, PNG, WebP, or another image file.'}</small></label><div className="owner-dietary-section">
+        <span className="owner-field-title">Dietary badges</span>
+        <div className="owner-dietary-chips">
+          {DIETARY_TAG_OPTIONS.map((tag) => {
+            const active = itemDietaryTags.includes(tag.id)
+            return (
+              <button
+                key={tag.id}
+                type="button"
+                className={`owner-dietary-chip${active ? ' is-selected' : ''}`}
+                onClick={() => toggleDietaryTag(tag.id)}
+              >
+                {tag.label}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      <div className="owner-modifier-section">
+        <div className="owner-modifier-head">
+          <span className="owner-field-title">Modifiers &amp; add-ons</span>
+          <button type="button" className="owner-tag-button" onClick={addModifierGroup}>+ Add group</button>
+        </div>
+        {itemModifierGroups.map((group) => (
+          <div className="owner-modifier-group" key={group.id}>
+            <div className="owner-modifier-group-row">
+              <input
+                placeholder="Group name (e.g. Size, Spice Level)"
+                value={group.name}
+                onChange={(event) => updateModifierGroup(group.id, { name: event.target.value })}
+              />
+              <select
+                value={group.maxSelect === 1 ? '1' : 'multi'}
+                onChange={(event) => updateModifierGroup(group.id, { maxSelect: event.target.value === '1' ? 1 : 5 })}
+              >
+                <option value="1">Single choice</option>
+                <option value="multi">Multi-select</option>
+              </select>
+              <label className="owner-inline-check">
+                <input
+                  type="checkbox"
+                  checked={group.required}
+                  onChange={(event) => updateModifierGroup(group.id, { required: event.target.checked })}
+                />
+                Required
+              </label>
+              <button type="button" className="owner-tag-button" onClick={() => removeModifierGroup(group.id)}>Remove</button>
+            </div>
+            <div className="owner-modifier-options">
+              {group.options.map((opt) => (
+                <div className="owner-modifier-option-row" key={opt.id}>
+                  <input
+                    placeholder="Option (e.g. Large, Extra Cheese)"
+                    value={opt.name}
+                    onChange={(event) => updateModifierOption(group.id, opt.id, { name: event.target.value })}
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder={`+${currency}`}
+                    value={opt.priceDelta}
+                    onChange={(event) => updateModifierOption(group.id, opt.id, { priceDelta: Number(event.target.value) })}
+                  />
+                  <button type="button" className="owner-tag-button" onClick={() => removeModifierOption(group.id, opt.id)}>×</button>
+                </div>
+              ))}
+              <button type="button" className="owner-secondary-button" onClick={() => addModifierOption(group.id)}>+ Add option</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="owner-checkboxes"><label><input type="checkbox" checked={itemPublished} onChange={(event) => setItemPublished(event.target.checked)} /> Published</label><label><input type="checkbox" checked={itemAvailable} onChange={(event) => setItemAvailable(event.target.checked)} /> Available</label></div><div className="owner-form-actions"><button type="submit" disabled={saving || !itemCategory}>{saving ? 'Saving…' : itemId ? 'Save item' : 'Add item'}</button>{itemId && <button type="button" className="owner-secondary-button" onClick={() => { setItemId(''); setItemImageFile(undefined); setItemDietaryTags([]); setItemModifierGroups([]) }}>Cancel</button>}</div></form>
     </div>
     <div className="owner-manager-list"><h2>Categories</h2>{data.categories.length ? data.categories.map((category) => <div className="owner-list-row" key={category.id}><span><strong>{category.name}</strong><small>{category.description || 'No description'}</small></span><button type="button" className="owner-secondary-button" onClick={() => editCategory(category)}>Edit</button></div>) : <EmptyState title="No categories yet" message="Add a category before adding menu items." />}</div>
-    <div className="owner-manager-list"><h2>Menu items</h2>{data.menuItems.length ? data.menuItems.map((item) => <div className="owner-list-row" key={item.id}><span><strong>{item.name} · {money(item.price, currency)}</strong><small>{data.categories.find((category) => category.id === item.category_id)?.name ?? 'Uncategorised'} · {item.is_available ? 'Available' : 'Unavailable'} · {item.is_published ? 'Published' : 'Draft'}</small></span><button type="button" className="owner-secondary-button" onClick={() => editItem(item)}>Edit</button></div>) : <EmptyState title="No menu items yet" message="Add your first menu item above." />}</div>
+    <div className="owner-manager-list"><h2>Menu items</h2>{data.menuItems.length ? data.menuItems.map((item) => <div className="owner-list-row" key={item.id}><span><strong>{item.name} · {money(item.price, currency)}</strong><small>{data.categories.find((category) => category.id === item.category_id)?.name ?? 'Uncategorised'} · {item.is_available ? 'Available' : 'Unavailable'} · {item.is_published ? 'Published' : 'Draft'}{(item.dietary_tags?.length ?? 0) > 0 ? ` · ${item.dietary_tags.length} dietary` : ''}{Array.isArray(item.modifier_groups) && item.modifier_groups.length > 0 ? ` · ${item.modifier_groups.length} modifier group(s)` : ''}</small></span><button type="button" className="owner-secondary-button" onClick={() => editItem(item)}>Edit</button></div>) : <EmptyState title="No menu items yet" message="Add your first menu item above." />}</div>
   </div>
 }
 

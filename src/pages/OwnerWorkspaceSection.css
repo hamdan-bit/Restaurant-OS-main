@@ -344,3 +344,86 @@
   background: rgba(46, 125, 97, 0.14);
   color: var(--accent);
 }
+
+.owner-dietary-section,
+.owner-modifier-section {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.owner-field-title {
+  color: #60756b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.owner-dietary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.owner-dietary-chip {
+  padding: 5px 10px;
+  border: 1px solid #cbdcd1;
+  border-radius: 999px;
+  background: #f7faf7;
+  color: #467061;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.owner-dietary-chip.is-selected {
+  background: #2e7d61;
+  border-color: #2e7d61;
+  color: #fff;
+}
+
+.owner-modifier-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.owner-modifier-group {
+  border: 1px solid #d5e0d8;
+  border-radius: 8px;
+  padding: 10px;
+  background: #fbfdfb;
+  display: grid;
+  gap: 8px;
+}
+
+.owner-modifier-group-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.owner-inline-check {
+  display: flex !important;
+  align-items: center;
+  gap: 5px;
+  margin: 0 !important;
+  white-space: nowrap;
+}
+
+.owner-inline-check input {
+  width: auto !important;
+}
+
+.owner-modifier-options {
+  display: grid;
+  gap: 6px;
+  padding-left: 8px;
+}
+
+.owner-modifier-option-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.8fr) auto;
+  gap: 6px;
+  align-items: center;
+}

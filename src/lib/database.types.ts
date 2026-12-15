@@ -179,10 +179,12 @@ export type Database = {
           category_id: string
           created_at: string
           description: string | null
+          dietary_tags: string[]
           id: string
           image_url: string | null
           is_available: boolean
           is_published: boolean
+          modifier_groups: Json
           name: string
           price: number
           restaurant_id: string
@@ -192,10 +194,12 @@ export type Database = {
           category_id: string
           created_at?: string
           description?: string | null
+          dietary_tags?: string[]
           id?: string
           image_url?: string | null
           is_available?: boolean
           is_published?: boolean
+          modifier_groups?: Json
           name: string
           price: number
           restaurant_id: string
@@ -205,10 +209,12 @@ export type Database = {
           category_id?: string
           created_at?: string
           description?: string | null
+          dietary_tags?: string[]
           id?: string
           image_url?: string | null
           is_available?: boolean
           is_published?: boolean
+          modifier_groups?: Json
           name?: string
           price?: number
           restaurant_id?: string
@@ -279,9 +285,11 @@ export type Database = {
           item_name: string
           line_total: number
           menu_item_id: string
+          notes: string | null
           order_id: string
           quantity: number
           restaurant_id: string
+          selected_modifiers: Json
           unit_price: number
         }
         Insert: {
@@ -290,9 +298,11 @@ export type Database = {
           item_name: string
           line_total: number
           menu_item_id: string
+          notes?: string | null
           order_id: string
           quantity: number
           restaurant_id: string
+          selected_modifiers?: Json
           unit_price: number
         }
         Update: {
@@ -301,9 +311,11 @@ export type Database = {
           item_name?: string
           line_total?: number
           menu_item_id?: string
+          notes?: string | null
           order_id?: string
           quantity?: number
           restaurant_id?: string
+          selected_modifiers?: Json
           unit_price?: number
         }
         Relationships: [

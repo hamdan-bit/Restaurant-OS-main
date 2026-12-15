@@ -1,9 +1,40 @@
 import type { Enums, Tables, TablesInsert } from './database.types'
 import { supabase } from './supabase'
 
+export type MenuModifierOption = {
+  id: string
+  name: string
+  priceDelta: number
+}
+
+export type MenuModifierGroup = {
+  id: string
+  name: string
+  required: boolean
+  maxSelect: number
+  options: MenuModifierOption[]
+}
+
+export type SelectedModifier = {
+  groupName: string
+  optionName: string
+  priceDelta: number
+}
+
+export const DIETARY_TAG_OPTIONS = [
+  { id: 'VEGAN', label: 'Vegan' },
+  { id: 'VEGETARIAN', label: 'Vegetarian' },
+  { id: 'HALAL', label: 'Halal' },
+  { id: 'GLUTEN_FREE', label: 'Gluten-Free' },
+  { id: 'SPICY', label: 'Spicy' },
+  { id: 'NUT_FREE', label: 'Nut-Free' },
+] as const
+
 export type PublicOrderItem = {
   menuItemId: string
   quantity: number
+  modifiers?: SelectedModifier[]
+  notes?: string
 }
 
 export type PublicOrderRequest = {
@@ -41,23 +72,30 @@ export type PublicOrderStatus = {
   acceptedAt: string | null
   completedAt: string | null
   updatedAt: string
-  paymentStatus: Enums<'payment_status'> | null
+  paymentStatus: Enums<'payment_status'> | 'PARTIAL' | null
   paymentMethod: Enums<'payment_method'> | null
+  paidAmount?: number
+  remainingAmount?: number
   items: Array<{
+    menuItemId?: string
     itemName: string
     quantity: number
     unitPrice: number
     lineTotal: number
+    selectedModifiers?: SelectedModifier[]
+    notes?: string | null
   }>
 }
 
 export type PublicPaymentCheckoutResponse = {
   paymentId: string
   orderId: string
-  paymentStatus: Enums<'payment_status'>
+  paymentStatus: Enums<'payment_status'> | 'PARTIAL'
   orderStatus: Enums<'order_status'>
   alreadyProcessed?: boolean
   providerReference?: string
+  paidAmount?: number
+  remainingAmount?: number
 }
 
 type ManagerInviteRequest = {
@@ -447,7 +485,7 @@ export async function saveMenuCategory(
 
 export async function saveMenuItem(
   restaurantId: string,
-  values: Pick<TablesInsert<'menu_items'>, 'category_id' | 'name' | 'description' | 'image_url' | 'price' | 'is_available' | 'is_published'>,
+  values: Pick<TablesInsert<'menu_items'>, 'category_id' | 'name' | 'description' | 'image_url' | 'price' | 'is_available' | 'is_published' | 'dietary_tags' | 'modifier_groups'>,
   id?: string,
   imageFile?: File,
 ) {
@@ -955,6 +993,7 @@ export async function submitPublicPaymentCheckout(input: {
   method: 'MOBILE_MONEY' | 'CARD'
   phone?: string
   outcome?: 'succeeded' | 'failed'
+  splitAmount?: number
 }): Promise<PublicPaymentCheckoutResponse> {
   const { data, error } = await supabase.functions.invoke<PublicPaymentCheckoutResponse>(
     'public-payment-checkout',

@@ -6,6 +6,7 @@ type CheckoutRequest = {
   method: 'MOBILE_MONEY' | 'CARD'
   phone?: string
   outcome?: 'succeeded' | 'failed'
+  splitAmount?: number
 }
 
 const corsHeaders = {
@@ -125,18 +126,108 @@ Deno.serve(async (request) => {
 
   const { data: payments } = await adminClient
     .from('payments')
-    .select('id, status')
+    .select('id, amount, status')
     .eq('order_id', order.id)
     .order('created_at', { ascending: false })
 
-  const confirmedPayment = payments?.find((p) => p.status === 'CONFIRMED')
-  if (confirmedPayment) {
+  const paidSoFar = Number(
+    (payments ?? [])
+      .filter((p) => p.status === 'CONFIRMED')
+      .reduce((sum, p) => sum + Number(p.amount || 0), 0)
+      .toFixed(2),
+  )
+  const remainingAmount = Math.max(0, Number((Number(order.total) - paidSoFar).toFixed(2)))
+
+  if (remainingAmount <= 0.01) {
+    const confirmedPayment = payments?.find((p) => p.status === 'CONFIRMED')
     return jsonResponse({
-      paymentId: confirmedPayment.id,
+      paymentId: confirmedPayment?.id ?? '',
       orderId: order.id,
       paymentStatus: 'CONFIRMED',
       orderStatus: order.status,
       alreadyProcessed: true,
+      paidAmount: paidSoFar,
+      remainingAmount: 0,
+    })
+  }
+
+  const requestedSplit =
+    payload.splitAmount != null && Number.isFinite(Number(payload.splitAmount)) && Number(payload.splitAmount) > 0
+      ? Number(Number(payload.splitAmount).toFixed(2))
+      : null
+  const chargeAmount = requestedSplit ? Math.min(remainingAmount, Math.max(1, requestedSplit)) : remainingAmount
+  const isSplitPayment = chargeAmount < remainingAmount - 0.01 || paidSoFar > 0
+
+  if (isSplitPayment) {
+    const providerReference = `FP-${payload.method === 'MOBILE_MONEY' ? 'MOMO' : 'CARD'}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
+    const outcome = payload.outcome === 'failed' ? 'failed' : 'succeeded'
+
+    if (outcome === 'failed') {
+      const { data: failedRow } = await adminClient
+        .from('payments')
+        .insert({
+          restaurant_id: order.restaurant_id,
+          order_id: order.id,
+          amount: chargeAmount,
+          method: payload.method,
+          status: 'FAILED',
+          provider_reference: providerReference,
+        })
+        .select('id')
+        .single()
+      return jsonResponse({
+        paymentId: failedRow?.id ?? '',
+        orderId: order.id,
+        paymentStatus: 'FAILED',
+        orderStatus: order.status,
+        paidAmount: paidSoFar,
+        remainingAmount,
+        providerReference,
+      })
+    }
+
+    const { data: splitRow, error: splitInsertError } = await adminClient
+      .from('payments')
+      .insert({
+        restaurant_id: order.restaurant_id,
+        order_id: order.id,
+        amount: chargeAmount,
+        method: payload.method,
+        status: 'CONFIRMED',
+        provider_reference: providerReference,
+        confirmed_at: new Date().toISOString(),
+      })
+      .select('id')
+      .single()
+
+    if (splitInsertError) {
+      return jsonResponse({ error: splitInsertError.message }, 400)
+    }
+
+    const newPaidTotal = Number((paidSoFar + chargeAmount).toFixed(2))
+    const newRemaining = Math.max(0, Number((Number(order.total) - newPaidTotal).toFixed(2)))
+
+    const pendingRow = payments?.find((p) => p.status === 'PENDING')
+    if (pendingRow) {
+      if (newRemaining <= 0.01) {
+        await adminClient.from('payments').delete().eq('id', pendingRow.id)
+      } else {
+        await adminClient.from('payments').update({ amount: newRemaining }).eq('id', pendingRow.id)
+      }
+    }
+
+    if (newRemaining <= 0.01) {
+      await triggerPosSyncBestEffort(supabaseUrl, serviceRoleKey, order.restaurant_id, order.id)
+    }
+
+    return jsonResponse({
+      paymentId: splitRow?.id ?? '',
+      orderId: order.id,
+      paymentStatus: newRemaining <= 0.01 ? 'CONFIRMED' : 'PARTIAL',
+      orderStatus: order.status,
+      paidAmount: newPaidTotal,
+      remainingAmount: newRemaining,
+      providerReference,
     })
   }
 

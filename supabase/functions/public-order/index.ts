@@ -3,7 +3,12 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 type PublicOrderRequest = {
   restaurantSlug: string
   orderType: 'DINE_IN' | 'REMOTE'
-  items: Array<{ menuItemId: string; quantity: number }>
+  items: Array<{
+    menuItemId: string
+    quantity: number
+    modifiers?: Array<{ groupName: string; optionName: string; priceDelta: number }>
+    notes?: string
+  }>
   qrToken?: string
   tableId?: string
   seatId?: string
@@ -60,6 +65,8 @@ Deno.serve(async (request) => {
     requested_items: payload.items.map((item) => ({
       menu_item_id: item.menuItemId,
       quantity: item.quantity,
+      modifiers: item.modifiers ?? [],
+      notes: item.notes ?? null,
     })),
     requested_qr_token: payload.qrToken ?? null,
     requested_table_id: payload.tableId ?? null,

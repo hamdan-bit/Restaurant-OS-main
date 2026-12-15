@@ -1162,7 +1162,19 @@ function OrderDetailView({
           <Table.Body>
             {items.map((item) => (
               <Table.Row key={item.id}>
-                <Table.Cell>{item.item_name}</Table.Cell>
+                <Table.Cell>
+                  <div>{item.item_name}</div>
+                  {Array.isArray(item.selected_modifiers) && item.selected_modifiers.length > 0 && (
+                    <small style={{ display: 'block', color: '#586961' }}>
+                      {(item.selected_modifiers as Array<{ groupName?: string; optionName?: string }>)
+                        .map((m) => `${m.groupName}: ${m.optionName}`)
+                        .join(' · ')}
+                    </small>
+                  )}
+                  {item.notes && (
+                    <small style={{ display: 'block', color: '#6b7a73' }}>Note: {item.notes}</small>
+                  )}
+                </Table.Cell>
                 <Table.Cell>{item.quantity}</Table.Cell>
                 <Table.Cell>{money(item.unit_price, currency)}</Table.Cell>
                 <Table.Cell>
