@@ -28,14 +28,14 @@ jobs:
       - name: Install isolated Chromium test environment
         run: |
           python3 -m venv "$RUNNER_TEMP/ui-venv"
-          "$RUNNER_TEMP/ui-venv/bin/python" -m pip install playwright==1.58.2
+          "$RUNNER_TEMP/ui-venv/bin/python" -m pip install playwright==1.58.0
           "$RUNNER_TEMP/ui-venv/bin/python" -m playwright install --with-deps chromium
       - name: UI-004 feedback, UI-003 grid and UI-002 navigation
         run: |
           set -euo pipefail
-          npm run preview -- --host 127.0.0.1 --port 5175 --strictPort > "$RUNNER_TEMP/ui-preview.log" 2>&1 &
+          ./node_modules/.bin/vite preview --host 127.0.0.1 --port 5175 --strictPort > "$RUNNER_TEMP/ui-preview.log" 2>&1 &
           server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
           for i in {1..90}; do
             if curl -fsS http://127.0.0.1:5175/ >/dev/null; then break; fi
             sleep 1
@@ -47,9 +47,9 @@ jobs:
       - name: UI-003 form and UI-001 theme regression
         run: |
           set -euo pipefail
-          npm run dev -- --host 127.0.0.1 --port 5175 --strictPort > "$RUNNER_TEMP/ui-dev.log" 2>&1 &
+          ./node_modules/.bin/vite --host 127.0.0.1 --port 5175 --strictPort > "$RUNNER_TEMP/ui-dev.log" 2>&1 &
           server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
           for i in {1..90}; do
             if curl -fsS http://127.0.0.1:5175/ >/dev/null; then break; fi
             sleep 1
