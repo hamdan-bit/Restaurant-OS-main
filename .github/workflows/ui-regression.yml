@@ -29,6 +29,8 @@ jobs:
           node --input-type=module -e 'import fs from "node:fs"; for (const scope of ["all", "runtime"]) { const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/ui-audit-"+scope+".json")); if(!a.metadata || !a.vulnerabilities) throw new Error("Audit unavailable: "+scope); console.log(scope, JSON.stringify(a.metadata.vulnerabilities)); for(const [name,v] of Object.entries(a.vulnerabilities)) console.log(JSON.stringify({name,severity:v.severity,direct:v.isDirect,range:v.range,via:v.via,fixAvailable:v.fixAvailable})); }'
       - name: Static routes and permission guards
         run: node --test --test-name-pattern='frontend route surface|protected workspaces' tests/acceptance.test.mjs
+      - name: UI-005 numeric reconciliation
+        run: node --test tests/ui_005_data.test.mjs
       - name: Build fixture-only application
         run: npm run build
       - name: Install isolated Chromium test environment
@@ -36,7 +38,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/ui-venv"
           "$RUNNER_TEMP/ui-venv/bin/python" -m pip install playwright==1.58.0
           "$RUNNER_TEMP/ui-venv/bin/python" -m playwright install --with-deps chromium
-      - name: UI-004 feedback, UI-003 grid and UI-002 navigation
+      - name: UI-005 owner analytics, UI-004 feedback, UI-003 grid and UI-002 navigation
         run: |
           set -euo pipefail
           ./node_modules/.bin/vite preview --host 127.0.0.1 --port 5175 --strictPort > "$RUNNER_TEMP/ui-preview.log" 2>&1 &
@@ -47,6 +49,7 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:5175/ >/dev/null
+          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_005.py
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_004.py
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_003.py grid
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_002.py
@@ -63,6 +66,15 @@ jobs:
           curl -fsS http://127.0.0.1:5175/ >/dev/null
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_003.py form
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_001.py after
+          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_005_region.py
+      - name: Upload synthetic UI-005 screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ui-005-fixture-screenshots
+          path: /tmp/ui005/*.png
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Block critical runtime advisories
         if: always()
         run: npm audit --omit=dev --audit-level=critical

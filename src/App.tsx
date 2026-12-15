@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
 import { AuthProvider } from './contexts/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import PublicOnlyRoute from './components/PublicOnlyRoute'
@@ -12,9 +13,9 @@ import {
   PermissionDeniedPage,
   SessionExpiredPage,
   StatePage,
+  WorkspaceLoadingState,
 } from './pages/StatePage'
 import { PublicOrderingRoutes } from './pages/PublicOrdering'
-import OwnerOverview from './pages/OwnerOverview'
 import ManagerOverview from './pages/ManagerOverview'
 import ManagerWorkspaceSection from './pages/ManagerWorkspaceSection'
 import PlatformConsole from './pages/PlatformConsole'
@@ -23,6 +24,8 @@ import RegistrationPage from './pages/RegistrationPage'
 import OwnerWorkspaceSection from './pages/OwnerWorkspaceSection'
 import Landing from './pages/Landing'
 import './index.css'
+
+const OwnerOverview = lazy(() => import('./pages/OwnerOverview'))
 
 function App() {
   return (
@@ -52,7 +55,7 @@ function App() {
               }
             />
             <Route element={<WorkspaceAccessRoute role="owner" />}>
-              <Route path="/owner" element={<OwnerOverview />} />
+              <Route path="/owner" element={<Suspense fallback={<WorkspaceLoadingState message="Loading restaurant overview." />}><OwnerOverview /></Suspense>} />
               <Route path="/owner/*" element={<OwnerWorkspaceSection />} />
             </Route>
             <Route element={<WorkspaceAccessRoute role="manager" />}>
