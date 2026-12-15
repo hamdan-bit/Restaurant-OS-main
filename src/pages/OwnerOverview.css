@@ -101,6 +101,7 @@
 .ui005-owner .owner-analytics-wide { grid-column: 1 / -1; }
 .ui005-owner .owner-analytics-panel { min-width: 0; background: var(--surface); }
 .ui005-owner .owner-chart { width: 100%; min-width: 0; min-height: 210px; position: relative; }
+.ui005-owner .owner-chart svg[role="img"] { display: block; visibility: visible; max-width: none; flex: none; }
 .ui005-owner .owner-line-chart { height: clamp(230px, 32vw, 335px); }
 .ui005-owner .owner-donut-chart { height: 210px; }
 .ui005-owner .owner-chart-table { border-top: 1px solid var(--border); margin-top: 12px; }

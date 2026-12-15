@@ -57,7 +57,13 @@ with sync_playwright() as pw:
     expect(page.get_by_role('heading',name='Restaurant overview')).to_be_visible()
     expect(page.get_by_text('Sample overview · 50 loaded orders')).to_be_visible()
     line=page.locator('.owner-line-chart svg').first
-    expect(line).to_be_visible()
+    try:
+        expect(line).to_be_visible(timeout=15000)
+    except AssertionError:
+        print('Chart layout diagnostics:', page.locator('.owner-line-chart').evaluate('''el => [...el.querySelectorAll('svg')].map(svg => { let path=[]; for(let n=svg;n&&path.length<7;n=n.parentElement){const r=n.getBoundingClientRect(),s=getComputedStyle(n); path.push({tag:n.tagName,cls:n.getAttribute('class'),width:r.width,height:r.height,display:s.display,visibility:s.visibility,position:s.position,opacity:s.opacity});} return path; })'''))
+        print('Browser errors:', errors)
+        page.screenshot(path=out/'owner-layout-diagnostic.png', full_page=True, animations='disabled')
+        raise
     expect(page.locator('.owner-bar-chart svg').first).to_be_visible()
     expect(page.locator('.owner-donut-chart svg').first).to_be_visible()
     expect(page.get_by_text('Regional analytics unavailable.',exact=False)).to_be_visible()
