@@ -196,6 +196,8 @@ export type PendingManagerInvitation = {
 }
 
 export type PlatformConsoleData = {
+  posError: string | null
+  paymentsError: string | null
   applications: Tables<'registration_applications'>[]
   restaurants: Restaurant[]
   plans: Tables<'subscription_plans'>[]
@@ -778,6 +780,8 @@ export async function getPlatformConsole(): Promise<PlatformConsoleData> {
     auditLogs: requireData(auditResult.data, auditResult.error),
     posConnections: posResult.error ? [] : (posResult.data ?? []),
     payments: paymentsResult.error ? [] : (paymentsResult.data ?? []),
+    posError: posResult.error?.message ?? null,
+    paymentsError: paymentsResult.error?.message ?? null,
   }
 }
 
