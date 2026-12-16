@@ -6,7 +6,7 @@ import { ActionButton } from '../components/ActionButton'
 import { ConfirmDialog, DetailDrawer } from '../components/WorkspaceOverlays'
 import { approveRegistration, rejectRegistration, requestRegistrationInformation, updateTenantStatus } from '../../lib/data-services'
 import { canDecideRegistration, pendingStatuses, platformSummary, validTrial } from '../data/platformSnapshot'
-import { Badge, CardRecord, currencyText, dateText, Empty, ExportActions, Fields, Metrics, Panel, PlainText, PlatformHeader, SearchGrid, statusOptions, titleCase, type SceneProps } from './PlatformCommon'
+import { Badge, CardRecord, currencyText, dateText, Empty, ExportActions, Fields, Metrics, Panel, PlainText, PlatformHeader, SearchGrid, statusOptions, type SceneProps } from './PlatformCommon'
 
 type Application=SceneProps['data']['applications'][number]
 type Tenant=SceneProps['data']['restaurants'][number]
