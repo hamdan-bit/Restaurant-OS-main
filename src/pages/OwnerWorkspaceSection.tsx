@@ -1,15 +1,19 @@
 import { useWorkspaceRead } from '../internal/hooks/useWorkspaceRead'
 import { ReadStatus, SaveNotice } from '../internal/components/ReadStatus'
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Button, Header, Segment, Statistic, Table } from 'semantic-ui-react'
 import AppShell from '../components/AppShell'
 import ProfileAvatarManager from '../components/ProfileAvatarManager'
 import GoogleMapPicker from '../components/GoogleMapPicker'
 import { changeOwnerSubscriptionPlan, getOwnerBillingData, getOwnerWorkspace, getPosConnection, inviteManager, recordPhysicalPayment, removeManagerAccess, revokeManagerInvitation, savePosConnection, saveRestaurantSettings, syncOrderToPos, testPosConnection, updateManagerInvitation, type OwnerBillingData, type OwnerWorkspaceData, type PosConnection, type PosProvider } from '../lib/data-services'
-import { MenuManager, TableManager, QrManager } from '../internal/scenes/OwnerInventory'
 import { EmptyState, WorkspaceLoadingState } from './StatePage'
 import './OwnerWorkspaceSection.css'
+
+// Only these owner sections need the catalogue grid and QR bundle.
+const MenuManager = lazy(() => import('../internal/scenes/OwnerInventory').then(m => ({default:m.MenuManager})))
+const TableManager = lazy(() => import('../internal/scenes/OwnerInventory').then(m => ({default:m.TableManager})))
+const QrManager = lazy(() => import('../internal/scenes/OwnerInventory').then(m => ({default:m.QrManager})))
 
 function money(value: number, currency: string) {
   return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value)
@@ -56,13 +60,13 @@ function OwnerSectionContent({ data, section, onSaved }: { data: OwnerWorkspaceD
   const currency = restaurant.currency
   const heading = titleFromPath(`/owner/${section}`)
   if (section === 'orders') return <Section title={heading} description="Review recent customer orders, service status, and external POS sync."><OrdersManager data={data} currency={currency} onSaved={onSaved} /></Section>
-  if (section === 'menu') return <Section title={heading} description="Create categories and manage every menu item component."><MenuManager key={restaurant.id} data={data} currency={currency} onSaved={onSaved} /></Section>
-  if (section === 'tables') return <Section title={heading} description="Create tables and add seats for dine-in ordering."><TableManager key={restaurant.id} data={data} onSaved={onSaved} /></Section>
+  if (section === 'menu') return <Section title={heading} description="Create categories and manage every menu item component."><Suspense fallback={<WorkspaceLoadingState message="Loading inventory." /> }><MenuManager key={restaurant.id} data={data} currency={currency} onSaved={onSaved} /></Suspense></Section>
+  if (section === 'tables') return <Section title={heading} description="Create tables and add seats for dine-in ordering."><Suspense fallback={<WorkspaceLoadingState message="Loading inventory." /> }><TableManager key={restaurant.id} data={data} onSaved={onSaved} /></Suspense></Section>
   if (section === 'staff') return <Section title={heading} description="Invite staff by email, edit pending invitations, and remove restaurant access."><StaffManager data={data} onSaved={onSaved} /></Section>
   if (section === 'payments') return <Section title={heading} description="Record and reconcile customer payments received by the restaurant."><PaymentManager data={data} currency={currency} onSaved={onSaved} /></Section>
   if (section === 'reports') return <Section title={heading} description="Analyze completed sales and download the underlying order ledger for spreadsheets."><ReportManager orders={orders} currency={currency} restaurantName={restaurant.name} /></Section>
   if (section === 'billing') return <Section title={heading} description="Manage your restaurant subscription plan, billing cycle, and invoice history."><BillingManager data={data} currency={currency} onSaved={onSaved} /></Section>
-  if (section === 'qr-codes') return <Section title={heading} description="Generate, download, and revoke dine-in QR codes for tables and seats."><QrManager key={restaurant.id} data={data} onSaved={onSaved} /></Section>
+  if (section === 'qr-codes') return <Section title={heading} description="Generate, download, and revoke dine-in QR codes for tables and seats."><Suspense fallback={<WorkspaceLoadingState message="Loading inventory." /> }><QrManager key={restaurant.id} data={data} onSaved={onSaved} /></Suspense></Section>
   if (section === 'settings') return <Section title={heading} description="Update the restaurant profile used by your workspace and public ordering page."><ProfileAvatarManager /><SettingsManager restaurant={restaurant} onSaved={onSaved} /><PosConnectionManager restaurantId={restaurant.id} /></Section>
   return <Section title={heading} description="This owner workspace section is ready for its next workflow module." />
 }
