@@ -14,8 +14,8 @@ import {
   Table,
 } from 'semantic-ui-react'
 import { ActionButton } from '../internal/components/ActionButton'
-import { Volume2, VolumeX, PackageOpen } from 'lucide-react'
-import { Box, Card, Stack, Typography } from '@mui/material'
+import { Volume2, VolumeX, PackageOpen, Maximize2, Minimize2 } from 'lucide-react'
+import { Alert, Box, Button as MuiButton, Card, Dialog, Stack, Typography } from '@mui/material'
 import { ChoiceFilter, SearchFilter } from '../internal/components/WorkspaceKit'
 import AppShell from '../components/AppShell'
 import ProfileAvatarManager from '../components/ProfileAvatarManager'
@@ -38,6 +38,9 @@ import './ManagerWorkspaceSection.css'
 const activeStatuses = new Set<OrderStatus>(['ACCEPTED', 'PREPARING', 'READY'])
 const OrderHistory = lazy(() => import('../internal/scenes/OrderHistory'))
 const CustomerLookup = lazy(() => import('../internal/scenes/CustomerLookup'))
+const KitchenBoard = lazy(() => import('../internal/scenes/ServiceScreens').then((m) => ({ default: m.KitchenBoard })))
+const ReadyQueue = lazy(() => import('../internal/scenes/ServiceScreens').then((m) => ({ default: m.ReadyQueue })))
+const FloorMonitor = lazy(() => import('../internal/scenes/ServiceScreens').then((m) => ({ default: m.FloorMonitor })))
 
 function playKitchenChime() {
   try {
@@ -56,6 +59,7 @@ function playKitchenChime() {
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.38)
       osc.connect(gain)
       gain.connect(ctx.destination)
+      if (idx === notes.length - 1) osc.onended = () => { void ctx.close().catch(() => {}) }
       osc.start(start)
       osc.stop(start + 0.4)
     })
@@ -137,14 +141,44 @@ export default function ManagerWorkspaceSection() {
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [show86Panel, setShow86Panel] = useState(false)
   const stockPending = usePendingRows()
-  const knownReceivedIdsRef = useRef<Set<string> | null>(null)
+  const seenReceivedIds = useRef<{ restaurantId: string; ids: Set<string> } | null>(null)
+  const [arrivalNotice, setArrivalNotice] = useState<string | null>(null)
+  const [fullScreen, setFullScreen] = useState(false)
+  const fullScreenButton = useRef<HTMLButtonElement | null>(null)
+  const wasFullScreen = useRef(false)
+  const route = pathname.replace(/^\/manager\/?/, '')
+  const fullScreenActive = fullScreen && route === 'kitchen'
 
+  useEffect(() => {
+    if (route !== 'kitchen' && fullScreen) setFullScreen(false)
+  }, [route, fullScreen])
+
+  useEffect(() => {
+    if (wasFullScreen.current && !fullScreenActive) {
+      const frame = window.requestAnimationFrame(() => fullScreenButton.current?.focus())
+      wasFullScreen.current = false
+      return () => window.cancelAnimationFrame(frame)
+    }
+    wasFullScreen.current = fullScreenActive
+  }, [fullScreenActive])
+
+  // A successful snapshot may temporarily omit a ticket. Remember seen receipt IDs
+  // for this mounted restaurant session so it is not announced again when restored.
   useEffect(() => {
     if (!data) return
     const received = data.orders.filter((order) => order.status === 'RECEIVED').map((order) => order.id)
-    const previous = knownReceivedIdsRef.current
-    knownReceivedIdsRef.current = new Set(received)
-    if (previous && soundEnabled && received.some((id) => !previous.has(id))) playKitchenChime()
+    const seen = seenReceivedIds.current
+    if (!seen || seen.restaurantId !== data.restaurant.id) {
+      seenReceivedIds.current = { restaurantId: data.restaurant.id, ids: new Set(received) }
+      setArrivalNotice(null)
+      return
+    }
+    const newIds = [...new Set(received)].filter((id) => !seen.ids.has(id))
+    for (const id of newIds) seen.ids.add(id)
+    if (newIds.length) {
+      setArrivalNotice(newIds.length + (newIds.length === 1 ? ' new incoming order received.' : ' new incoming orders received.'))
+      if (soundEnabled) playKitchenChime()
+    }
   }, [data, soundEnabled])
 
   async function handleToggle86(itemId: string, nextAvailable: boolean) {
@@ -203,17 +237,18 @@ export default function ManagerWorkspaceSection() {
     )
   }
 
-  const route = pathname.replace(/^\/manager\/?/, '')
-
-  return (
-    <AppShell
-      role="manager"
-      workspaceName={data.restaurant.name}
-      workspaceLocation={data.restaurant.address ?? 'Restaurant workspace'}
-    >
+  const workspace = (
       <div className="manager-section-page">
         <div className="manager-ops-toolbar" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' }}>
           <div className="fp-read-slot"><ReadStatus state={state} compact /></div>
+          {route === 'kitchen' && <MuiButton
+            ref={fullScreenActive ? undefined : fullScreenButton}
+            autoFocus={fullScreenActive}
+            variant={fullScreenActive ? 'contained' : 'outlined'}
+            size="small"
+            startIcon={fullScreenActive ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+            onClick={() => setFullScreen(!fullScreenActive)}
+          >{fullScreenActive ? 'Exit full screen' : 'Full screen'}</MuiButton>}
           <ActionButton
             variant="outlined"
             size="small"
@@ -263,6 +298,7 @@ export default function ManagerWorkspaceSection() {
           </Segment>
         )}
 
+        {arrivalNotice && <Alert severity="info" onClose={() => setArrivalNotice(null)}><span role="status">{arrivalNotice}</span> <Link to="/manager/orders/incoming">Open incoming orders</Link></Alert>}
         {error && <Message role="alert" negative onDismiss={() => setError(null)} content={error} />}
         <SaveNotice message={notice} clear={setNotice} />
 
@@ -270,6 +306,7 @@ export default function ManagerWorkspaceSection() {
           route={route}
           data={data}
           refreshing={refreshing}
+          stale={state.offline || Boolean(state.error)}
           busyOrderIds={ordersPending.ids}
           onRefresh={() => void refresh()}
           onStatusChange={handleStatusChange}
@@ -295,6 +332,16 @@ export default function ManagerWorkspaceSection() {
           />
         )}
       </div>
+  )
+  return (
+    <AppShell role="manager" workspaceName={data.restaurant.name} workspaceLocation={data.restaurant.address ?? 'Restaurant workspace'}>
+      {fullScreenActive ? (
+        <Dialog open fullScreen aria-labelledby="ui008-fullscreen-label" onClose={() => setFullScreen(false)}
+          transitionDuration={0} slotProps={{ paper: { sx: { p: { xs: 1.5, md: 2.5 }, bgcolor: 'background.default', overflowX: 'hidden' } } }}>
+          <Box component="span" id="ui008-fullscreen-label" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)' }}>Kitchen display</Box>
+          {workspace}
+        </Dialog>
+      ) : workspace}
     </AppShell>
   )
 }
@@ -303,6 +350,7 @@ type SectionRouterProps = {
   route: string
   data: ManagerWorkspaceData
   refreshing: boolean
+  stale: boolean
   busyOrderIds: ReadonlySet<string>
   onRefresh: () => void
   onStatusChange: (order: Order, nextStatus: OrderStatus) => Promise<void>
@@ -314,6 +362,7 @@ function ManagerSectionRouter({
   route,
   data,
   refreshing,
+  stale,
   busyOrderIds,
   onRefresh,
   onStatusChange,
@@ -456,204 +505,24 @@ function ManagerSectionRouter({
     )
   }
 
-  if (route === 'kitchen') {
-    const accepted = orders.filter((o) => o.status === 'ACCEPTED')
-    const preparing = orders.filter((o) => o.status === 'PREPARING')
-    const ready = orders.filter((o) => o.status === 'READY')
+  if (route === 'kitchen' || route === 'ready') {
+    const serviceProps = {
+      orders, itemsByOrderId, currency: restaurant.currency,
+      locationFor: (order: Order) => formatLocation(order, tableById, seatById),
+      paid: confirmedPaidOrderIds, busyOrderIds, stale, refreshing, onRefresh, onStatusChange,
+    }
     return (
-      <SectionFrame
-        eyebrow="KITCHEN DISPLAY"
-        title="Kitchen coordination"
-        description="Move accepted orders through preparation and signal when dishes are ready."
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-      >
-        <div className="manager-kds-board">
-          <KitchenColumn
-            title="Accepted"
-            count={accepted.length}
-            orders={accepted}
-            currency={restaurant.currency}
-            itemsByOrderId={itemsByOrderId}
-            tableById={tableById}
-            seatById={seatById}
-            busyOrderIds={busyOrderIds}
-            actionLabel="Start preparing"
-            nextStatus="PREPARING"
-            onStatusChange={onStatusChange}
-          />
-          <KitchenColumn
-            title="Preparing"
-            count={preparing.length}
-            orders={preparing}
-            currency={restaurant.currency}
-            itemsByOrderId={itemsByOrderId}
-            tableById={tableById}
-            seatById={seatById}
-            busyOrderIds={busyOrderIds}
-            actionLabel="Mark ready"
-            nextStatus="READY"
-            onStatusChange={onStatusChange}
-          />
-          <KitchenColumn
-            title="Ready"
-            count={ready.length}
-            orders={ready}
-            currency={restaurant.currency}
-            itemsByOrderId={itemsByOrderId}
-            tableById={tableById}
-            seatById={seatById}
-            busyOrderIds={busyOrderIds}
-            actionLabel={(order) => (order.order_type === 'DINE_IN' ? 'Mark served' : 'Mark collected')}
-            nextStatus={(order) => (order.order_type === 'DINE_IN' ? 'SERVED' : 'COLLECTED')}
-            onStatusChange={onStatusChange}
-          />
-        </div>
-      </SectionFrame>
-    )
-  }
-
-  if (route === 'ready') {
-    const readyOrders = orders.filter((order) => order.status === 'READY')
-    return (
-      <SectionFrame
-        eyebrow="HANDOFF"
-        title="Ready to serve"
-        description="Deliver dine-in dishes to tables or hand off remote pickup orders."
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-      >
-        {readyOrders.length === 0 ? (
-          <EmptyState
-            title="Nothing waiting for handoff"
-            message="Orders marked ready in the kitchen will appear here."
-          />
-        ) : (
-          <div className="manager-card-grid">
-            {readyOrders.map((order) => {
-              const isPaid = confirmedPaidOrderIds.has(order.id)
-              const completeStatus: OrderStatus = order.order_type === 'DINE_IN' ? 'SERVED' : 'COLLECTED'
-              return (
-                <OrderOperationCard
-                  key={order.id}
-                  order={order}
-                  currency={restaurant.currency}
-                  items={itemsByOrderId.get(order.id) ?? []}
-                  locationLabel={formatLocation(order, tableById, seatById)}
-                  isPaid={isPaid}
-                  busy={busyOrderIds.has(order.id)}
-                  actions={
-                    <>
-                      <Button
-                        size="small"
-                        positive
-                        loading={busyOrderIds.has(order.id)}
-                        disabled={busyOrderIds.has(order.id)}
-                        onClick={() => void onStatusChange(order, completeStatus)}
-                      >
-                        {order.order_type === 'DINE_IN' ? 'Mark served' : 'Mark collected'}
-                      </Button>
-                      {!isPaid && (
-                        <Button
-                          size="small"
-                          basic
-                          onClick={() => onOpenPaymentModal(order)}
-                        >
-                          Record payment
-                        </Button>
-                      )}
-                    </>
-                  }
-                />
-              )
-            })}
-          </div>
-        )}
-      </SectionFrame>
+      <Suspense fallback={<WorkspaceLoadingState message="Loading service tickets." />}>
+        {route === 'kitchen' ? <KitchenBoard {...serviceProps} /> : <ReadyQueue {...serviceProps} onPayment={onOpenPaymentModal} />}
+      </Suspense>
     )
   }
 
   if (route === 'tables') {
-    const liveOrders = orders.filter(
-      (o) => o.status === 'RECEIVED' || activeStatuses.has(o.status),
-    )
     return (
-      <SectionFrame
-        eyebrow="FLOOR MONITOR"
-        title="Table & seat monitor"
-        description="Track active dine-in orders across tables and individual seats."
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-      >
-        {tables.length === 0 ? (
-          <EmptyState
-            title="No tables configured"
-            message="Tables created by the restaurant owner will appear here."
-          />
-        ) : (
-          <div className="manager-card-grid">
-            {tables.map((table) => {
-              const tableSeats = seats.filter((s) => s.table_id === table.id)
-              const tableOrders = liveOrders.filter((o) => o.table_id === table.id)
-              return (
-                <Segment key={table.id} className="manager-table-card">
-                  <div className="manager-order-top">
-                    <div>
-                      <strong className="manager-order-ref">{table.name}</strong>
-                      <div className="manager-order-meta">
-                        <span>Capacity: {table.capacity}</span>
-                        <span>· {tableSeats.length} seats</span>
-                      </div>
-                    </div>
-                    <Label
-                      size="tiny"
-                      color={tableOrders.length > 0 ? 'orange' : table.is_active ? 'green' : 'grey'}
-                    >
-                      {tableOrders.length > 0
-                        ? `${tableOrders.length} active`
-                        : table.is_active
-                          ? 'Available'
-                          : 'Inactive'}
-                    </Label>
-                  </div>
-
-                  {tableSeats.length > 0 && (
-                    <div className="manager-seat-chips">
-                      {tableSeats.map((seat) => {
-                        const seatBusy = tableOrders.some((o) => o.seat_id === seat.id)
-                        return (
-                          <span
-                            key={seat.id}
-                            className={`manager-seat-chip ${seatBusy ? 'busy' : ''}`}
-                          >
-                            {seat.name}
-                            {seatBusy ? ' · Active' : ''}
-                          </span>
-                        )
-                      })}
-                    </div>
-                  )}
-
-                  {tableOrders.length > 0 && (
-                    <div className="manager-item-list" style={{ marginTop: 12 }}>
-                      {tableOrders.map((order) => (
-                        <div key={order.id} className="manager-item-row">
-                          <Link to={`/manager/orders/${order.id}`}>
-                            <strong>{order.order_reference}</strong>
-                          </Link>
-                          <span>
-                            {statusLabel(order.status)} · {money(order.total, restaurant.currency)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </Segment>
-              )
-            })}
-          </div>
-        )}
-      </SectionFrame>
+      <Suspense fallback={<WorkspaceLoadingState message="Loading table activity." />}>
+        <FloorMonitor data={data} refreshing={refreshing} onRefresh={onRefresh} stale={stale} />
+      </Suspense>
     )
   }
 
@@ -943,91 +812,6 @@ function ActiveOrdersView({
             )
           }} />
     </SectionFrame>
-  )
-}
-
-function KitchenColumn({
-  title,
-  count,
-  orders,
-  currency,
-  itemsByOrderId,
-  tableById,
-  seatById,
-  busyOrderIds,
-  actionLabel,
-  nextStatus,
-  onStatusChange,
-}: {
-  title: string
-  count: number
-  orders: Order[]
-  currency: string
-  itemsByOrderId: Map<string, OrderItem[]>
-  tableById: Map<string, string>
-  seatById: Map<string, string>
-  busyOrderIds: ReadonlySet<string>
-  actionLabel: string | ((order: Order) => string)
-  nextStatus: OrderStatus | ((order: Order) => OrderStatus)
-  onStatusChange: (order: Order, nextStatus: OrderStatus) => Promise<void>
-}) {
-  return (
-    <Segment className="manager-kds-column">
-      <div className="manager-kds-col-head">
-        <h2>{title}</h2>
-        <Label size="small" circular>
-          {count}
-        </Label>
-      </div>
-      {orders.length === 0 ? (
-        <p style={{ margin: 0, color: '#798780', fontSize: 12 }}>No tickets in {title.toLowerCase()}.</p>
-      ) : (
-        orders.map((order) => {
-          const resolvedLabel = typeof actionLabel === 'function' ? actionLabel(order) : actionLabel
-          const resolvedStatus = typeof nextStatus === 'function' ? nextStatus(order) : nextStatus
-          const items = itemsByOrderId.get(order.id) ?? []
-          return (
-            <Segment key={order.id} className="manager-order-card">
-              <div className="manager-order-top">
-                <div>
-                  <Link className="manager-order-ref" to={`/manager/orders/${order.id}`}>
-                    {order.order_reference}
-                  </Link>
-                  <div className="manager-order-meta">
-                    <span>{formatLocation(order, tableById, seatById)}</span>
-                    <span>· {elapsedLabel(order.created_at)}</span>
-                  </div>
-                </div>
-                <strong>{money(order.total, currency)}</strong>
-              </div>
-              {items.length > 0 && (
-                <div className="manager-item-list">
-                  {items.map((item) => (
-                    <div key={item.id} className="manager-item-row">
-                      <span>
-                        <strong>{item.quantity}×</strong> {item.item_name}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {order.notes && <div className="manager-order-notes">Note: {order.notes}</div>}
-              <Button
-                fluid
-                size="small"
-                primary={order.status === 'ACCEPTED'}
-                positive={order.status !== 'ACCEPTED'}
-                loading={busyOrderIds.has(order.id)}
-                disabled={busyOrderIds.has(order.id)}
-                onClick={() => void onStatusChange(order, resolvedStatus)}
-              >
-                {resolvedLabel}
-              </Button>
-            </Segment>
-          )
-        })
-      )}
-    </Segment>
   )
 }
 

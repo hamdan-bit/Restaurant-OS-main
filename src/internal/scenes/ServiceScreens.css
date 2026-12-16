@@ -1,0 +1,36 @@
+.ui008-service { min-width: 0; }
+.ui008-board-container { container-type: inline-size; min-width: 0; }
+.ui008-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.ui008-lane { border: 1px solid; border-radius: 16px; padding: 10px; min-width: 0; }
+.ui008-lane-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid;
+  border-radius: 10px;
+}
+.ui008-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: start;
+  gap: 16px;
+  min-width: 0;
+}
+@container (min-width: 970px) {
+  .ui008-board:not([data-single-lane='true']) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (min-width: 680px) {
+  .ui008-board[data-single-lane='true'] .ui008-lane > .MuiStack-root {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 480px) {
+  .ui008-lane { padding: 7px; }
+}
