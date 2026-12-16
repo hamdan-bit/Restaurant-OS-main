@@ -6,7 +6,6 @@ import { Link, useLocation } from 'react-router-dom'
 import {
   Button,
   Form,
-  Input,
   Label,
   Message,
   Modal,
@@ -16,6 +15,8 @@ import {
 } from 'semantic-ui-react'
 import { ActionButton } from '../internal/components/ActionButton'
 import { Volume2, VolumeX, PackageOpen } from 'lucide-react'
+import { Box, Card, Stack, Typography } from '@mui/material'
+import { ChoiceFilter, SearchFilter } from '../internal/components/WorkspaceKit'
 import AppShell from '../components/AppShell'
 import ProfileAvatarManager from '../components/ProfileAvatarManager'
 import { useAuth } from '../contexts/AuthContext'
@@ -36,6 +37,7 @@ import './ManagerWorkspaceSection.css'
 
 const activeStatuses = new Set<OrderStatus>(['ACCEPTED', 'PREPARING', 'READY'])
 const OrderHistory = lazy(() => import('../internal/scenes/OrderHistory'))
+const CustomerLookup = lazy(() => import('../internal/scenes/CustomerLookup'))
 
 function playKitchenChime() {
   try {
@@ -347,18 +349,11 @@ function ManagerSectionRouter({
       <SectionFrame
         eyebrow="ORDER QUEUE"
         title="Incoming orders"
-        description="Accept or reject new dine-in and remote orders as they arrive."
+        description="Review received orders among the latest 150 loaded orders."
         refreshing={refreshing}
         onRefresh={onRefresh}
       >
-        {incoming.length === 0 ? (
-          <EmptyState
-            title="Incoming queue is clear"
-            message="New customer orders will appear here automatically in real time."
-          />
-        ) : (
-          <div className="manager-card-grid">
-            {incoming.map((order) => (
+        <OrderQueue orders={incoming} locationFor={(order) => formatLocation(order, tableById, seatById)} empty="Incoming queue is clear" render={(order) => (
               <OrderOperationCard
                 key={order.id}
                 order={order}
@@ -390,9 +385,7 @@ function ManagerSectionRouter({
                   </>
                 }
               />
-            ))}
-          </div>
-        )}
+            )} />
       </SectionFrame>
     )
   }
@@ -681,12 +674,9 @@ function ManagerSectionRouter({
 
   if (route === 'customers') {
     return (
-      <CustomerLookupView
-        orders={orders}
-        currency={restaurant.currency}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-      />
+      <Suspense fallback={<WorkspaceLoadingState message="Loading customer lookup." />}>
+        <CustomerLookup orders={orders} currency={restaurant.currency} refreshing={refreshing} onRefresh={onRefresh} />
+      </Suspense>
     )
   }
 
@@ -751,6 +741,23 @@ function SectionFrame({
   )
 }
 
+function OrderQueue({ orders, locationFor, empty, render }: { orders: Order[]; locationFor: (order: Order) => string; empty: string; render: (order: Order) => ReactNode }) {
+  const [query, setQuery] = useState('')
+  const [type, setType] = useState('ALL')
+  const term = query.trim().toLowerCase()
+  const filtered = orders.filter((order) => (type === 'ALL' || order.order_type === type) &&
+    (!term || [order.order_reference, order.customer_name, order.customer_phone, locationFor(order)].some((value) => value?.toLowerCase().includes(term))))
+  return <Stack gap={2}>
+    <Stack direction="row" gap={1.5} alignItems="center" flexWrap="wrap">
+      <SearchFilter label="Search reference, customer or table" value={query} onChange={setQuery} />
+      <ChoiceFilter label="Order type" value={type} onChange={setType} options={[{ value: 'ALL', label: 'All types' }, { value: 'DINE_IN', label: 'Dine-in' }, { value: 'REMOTE', label: 'Remote' }]} />
+      <Typography variant="body2" color="text.secondary" role="status">{filtered.length} of {orders.length} orders</Typography>
+    </Stack>
+    <Typography variant="caption" color="text.secondary">Paid means a confirmed payment was found in the loaded payment records.</Typography>
+    {!filtered.length ? <EmptyState title={orders.length ? 'No matching orders' : empty} message={orders.length ? 'Change the search or type filter.' : 'Orders will appear as the workspace updates.'} /> : <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'repeat(2,minmax(0,1fr))' }, gap: 2 }}>{filtered.map(render)}</Box>}
+  </Stack>
+}
+
 function OrderOperationCard({
   order,
   currency,
@@ -769,7 +776,7 @@ function OrderOperationCard({
   actions: ReactNode
 }) {
   return (
-    <Segment className="manager-order-card" disabled={busy}>
+    <Card component="article" aria-label={'Order ' + order.order_reference} aria-busy={busy} sx={{ minWidth: 0, p: 2, overflowWrap: 'anywhere', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       <div className="manager-order-top">
         <div>
           <Link className="manager-order-ref" to={`/manager/orders/${order.id}`}>
@@ -790,6 +797,7 @@ function OrderOperationCard({
         </div>
       </div>
 
+      <Typography variant="body2" color="text.secondary">{items.length > 0 ? items.reduce((sum, item) => sum + item.quantity, 0) + ' items' : 'Item details unavailable'}</Typography>
       {items.length > 0 && (
         <div className="manager-item-list">
           {items.map((item) => (
@@ -805,11 +813,11 @@ function OrderOperationCard({
 
       {order.notes && <div className="manager-order-notes">Note: {order.notes}</div>}
 
-      <div className="manager-order-footer">
-        <strong>{money(order.total, currency)}</strong>
+      <div className="manager-order-footer" style={{ marginTop: 'auto', flexWrap: 'wrap', gap: 10 }}>
+        <Typography fontWeight={700} sx={{ fontVariantNumeric: 'tabular-nums' }}>{money(order.total, currency)}</Typography>
         <div className="manager-order-actions">{actions}</div>
       </div>
-    </Segment>
+    </Card>
   )
 }
 
@@ -846,7 +854,7 @@ function ActiveOrdersView({
     <SectionFrame
       eyebrow="ACTIVE SERVICE"
       title="Active orders"
-      description="Monitor accepted, preparing, and ready orders across the current shift."
+      description="Accepted, preparing and ready orders among the latest 150 loaded orders."
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
@@ -858,6 +866,7 @@ function ActiveOrdersView({
               type="button"
               className={`manager-pill ${filter === key ? 'active' : ''}`}
               onClick={() => setFilter(key)}
+              aria-pressed={filter === key}
             >
               {key === 'ALL' ? `All (${activeOrders.length})` : statusLabel(key)}
             </button>
@@ -865,14 +874,7 @@ function ActiveOrdersView({
         </div>
       </div>
 
-      {filtered.length === 0 ? (
-        <EmptyState
-          title="No active orders in this stage"
-          message="Accepted orders will appear here while the kitchen prepares them."
-        />
-      ) : (
-        <div className="manager-card-grid">
-          {filtered.map((order) => {
+      <OrderQueue orders={filtered} locationFor={(order) => formatLocation(order, tableById, seatById)} empty="No active orders in this stage" render={(order) => {
             const isPaid = confirmedPaidOrderIds.has(order.id)
             const completeStatus: OrderStatus = order.order_type === 'DINE_IN' ? 'SERVED' : 'COLLECTED'
             return (
@@ -920,7 +922,7 @@ function ActiveOrdersView({
                       </Button>
                     )}
                     {!isPaid && (
-                      <Button size="small" basic onClick={() => onOpenPaymentModal(order)}>
+                      <Button size="small" basic disabled={busyOrderIds.has(order.id)} onClick={() => onOpenPaymentModal(order)}>
                         Pay
                       </Button>
                     )}
@@ -939,9 +941,7 @@ function ActiveOrdersView({
                 }
               />
             )
-          })}
-        </div>
-      )}
+          }} />
     </SectionFrame>
   )
 }
@@ -1479,126 +1479,6 @@ function RecordPaymentModal({
         </Button>
       </Modal.Actions>
     </Modal>
-  )
-}
-
-function CustomerLookupView({
-  orders,
-  currency,
-  refreshing,
-  onRefresh,
-}: {
-  orders: Order[]
-  currency: string
-  refreshing: boolean
-  onRefresh: () => void
-}) {
-  const [query, setQuery] = useState('')
-  const customers = useMemo(() => {
-    const grouped = new Map<
-      string,
-      {
-        key: string
-        name: string
-        phone: string
-        count: number
-        totalSpend: number
-        lastOrderAt: string
-        latestOrderId: string
-        latestRef: string
-      }
-    >()
-    for (const order of orders) {
-      if (!order.customer_name && !order.customer_phone) continue
-      const key = `${(order.customer_phone ?? '').trim()}|${(order.customer_name ?? '').trim().toLowerCase()}`
-      const existing = grouped.get(key)
-      const validSpend = ['REJECTED', 'CANCELLED'].includes(order.status) ? 0 : order.total
-      if (!existing) {
-        grouped.set(key, {
-          key,
-          name: order.customer_name ?? 'Guest',
-          phone: order.customer_phone ?? '—',
-          count: 1,
-          totalSpend: validSpend,
-          lastOrderAt: order.created_at,
-          latestOrderId: order.id,
-          latestRef: order.order_reference,
-        })
-      } else {
-        existing.count += 1
-        existing.totalSpend += validSpend
-        if (order.created_at > existing.lastOrderAt) {
-          existing.lastOrderAt = order.created_at
-          existing.latestOrderId = order.id
-          existing.latestRef = order.order_reference
-        }
-      }
-    }
-    const q = query.trim().toLowerCase()
-    return Array.from(grouped.values()).filter(
-      (c) =>
-        !q ||
-        c.name.toLowerCase().includes(q) ||
-        c.phone.toLowerCase().includes(q) ||
-        c.latestRef.toLowerCase().includes(q),
-    )
-  }, [orders, query])
-
-  return (
-    <SectionFrame
-      eyebrow="GUEST DIRECTORY"
-      title="Customer lookup"
-      description="Look up repeat remote and dine-in guests by name, phone number, or recent order reference."
-      refreshing={refreshing}
-      onRefresh={onRefresh}
-    >
-      <div className="manager-filter-bar">
-        <Input
-          icon="search"
-          placeholder="Search name, phone, or order ref…"
-          value={query}
-          onChange={(_e, { value }) => setQuery(value)}
-        />
-      </div>
-      {customers.length === 0 ? (
-        <EmptyState
-          title="No matching customers"
-          message="Customer details from remote and named dine-in orders will appear here."
-        />
-      ) : (
-        <Segment className="manager-detail-card manager-table-wrap">
-          <Table basic="very" celled>
-            <Table.Header>
-              <Table.Row>
-                <Table.HeaderCell>Customer</Table.HeaderCell>
-                <Table.HeaderCell>Phone</Table.HeaderCell>
-                <Table.HeaderCell>Orders</Table.HeaderCell>
-                <Table.HeaderCell>Total spend</Table.HeaderCell>
-                <Table.HeaderCell>Latest order</Table.HeaderCell>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {customers.map((customer) => (
-                <Table.Row key={customer.key}>
-                  <Table.Cell>
-                    <strong>{customer.name}</strong>
-                  </Table.Cell>
-                  <Table.Cell>{customer.phone}</Table.Cell>
-                  <Table.Cell>{customer.count}</Table.Cell>
-                  <Table.Cell>{money(customer.totalSpend, currency)}</Table.Cell>
-                  <Table.Cell>
-                    <Link to={`/manager/orders/${customer.latestOrderId}`}>{customer.latestRef}</Link>{' '}
-                    <small style={{ color: '#78867f' }}>
-                      ({new Date(customer.lastOrderAt).toLocaleDateString()})
-                    </small>
-                  </Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table>
-        </Segment>
-      )}
-    </SectionFrame>
   )
 }
 
