@@ -1,0 +1,12 @@
+/* UI-006: opaque catalogue and service records. Floating panels reuse the UI-001 glass fallback. */
+.ui006-inventory { display:grid; gap:18px; min-width:0; }
+.ui006-inventory > * { min-width:0; }
+.inventory-card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:14px; min-width:0; }
+.inventory-card-grid > * { min-width:0; overflow-wrap:anywhere; }
+.inventory-thumb { display:grid; place-items:center; width:54px; height:54px; flex-shrink:0; overflow:hidden; border-radius:9px; }
+.inventory-thumb img { display:block; width:100%; height:100%; object-fit:cover; }
+.inventory-card-grid .inventory-thumb { width:100%; height:137px; }
+.ui006-inventory .MuiDataGrid-cell .inventory-thumb { margin-inline:auto; }
+.ui006-inventory .MuiButton-root { min-height:40px; }
+.ui006-inventory .MuiDataGrid-cell .MuiButton-root { font-size:12px; min-height:36px; }
+@media(max-width:600px) { .ui006-inventory { gap:12px; } .ui006-inventory .MuiButton-root { min-height:44px; } }
