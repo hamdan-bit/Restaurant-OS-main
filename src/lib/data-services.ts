@@ -176,6 +176,8 @@ export type OwnerBillingPlan = Tables<'subscription_plans'> & {
 }
 
 export type OwnerBillingData = {
+  entitlementsError: string | null
+  invoiceError: string | null
   plans: OwnerBillingPlan[]
   invoices: Tables<'subscription_invoices'>[]
 }
@@ -1154,6 +1156,8 @@ export async function getOwnerBillingData(
       plan_entitlements: entitlements.filter((item) => item.plan_id === plan.id),
     })),
     invoices,
+    entitlementsError: entitlementsResult.error?.message ?? null,
+    invoiceError: invoicesResult.error?.message ?? null,
   }
 }
 

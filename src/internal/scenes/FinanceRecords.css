@@ -1,0 +1,10 @@
+.ui009-finance { min-width: 0; overflow-wrap: anywhere; }
+.ui009-finance .owner-chart { width: 100%; min-width: 0; height: 250px; position: relative; }
+.ui009-finance .owner-chart svg[role="img"] { display: block; max-width: none; }
+.ui009-finance .owner-chart-table { border-top: 1px solid var(--border); margin-top: 12px; }
+.ui009-finance .owner-chart-table summary { padding: 12px 2px; min-height: 44px; cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 700; }
+.ui009-finance .owner-chart-table-scroll { max-width: 100%; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+.ui009-finance .owner-chart-table table { border-collapse: collapse; width: 100%; text-align: left; font-size: 13px; }
+.ui009-finance .owner-chart-table :is(th,td) { padding: 10px; border-bottom: 1px solid var(--border); white-space: normal; }
+.ui009-finance .owner-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ui009-finance .owner-chart-table summary:focus-visible, .ui009-finance .owner-chart-table-scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
