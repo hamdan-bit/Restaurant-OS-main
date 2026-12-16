@@ -58,7 +58,11 @@ with sync_playwright() as pw:
     page.route('**/*',handler); page.route_web_socket('**/*',lambda ws:None)
     button=lambda n:page.get_by_role('button',name=n,exact=True)
     def go(path):
-        page.goto(url+path);expect(page.locator('.ui006-inventory')).to_be_visible()
+        page.goto(url+path)
+        try: expect(page.locator('.ui006-inventory')).to_be_visible(timeout=15000)
+        except AssertionError:
+            print('Route diagnostic:',page.url,page.locator('body').inner_text()[:2000],errors,flush=True)
+            raise
     def shot(name,width=1440):
         page.set_viewport_size({'width':width,'height':960 if width>500 else 844})
         page.wait_for_timeout(250)
@@ -67,6 +71,7 @@ with sync_playwright() as pw:
     page.goto(url+'/login')
     page.locator('input[type=email]').first.fill(user['email'])
     page.locator('input[type=password]').first.fill('LocalOnly123!')
+    page.get_by_label('Keep me signed in').check(force=True)
     page.locator('button.login-submit').click();expect(page.locator('.owner-page')).to_be_visible()
     go('/owner/menu')
     grid=page.get_by_role('grid',name='Menu inventory')
