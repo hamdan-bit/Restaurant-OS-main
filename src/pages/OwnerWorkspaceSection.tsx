@@ -6,8 +6,8 @@ import { Button, Header, Segment, Statistic, Table } from 'semantic-ui-react'
 import AppShell from '../components/AppShell'
 import ProfileAvatarManager from '../components/ProfileAvatarManager'
 import GoogleMapPicker from '../components/GoogleMapPicker'
-import { DIETARY_TAG_OPTIONS, changeOwnerSubscriptionPlan, createQrCode, getOwnerBillingData, getOwnerWorkspace, getPosConnection, inviteManager, recordPhysicalPayment, removeManagerAccess, revokeManagerInvitation, revokeQrCode, saveMenuCategory, saveMenuItem, savePosConnection, saveRestaurantSettings, saveRestaurantTable, saveSeat, syncOrderToPos, testPosConnection, updateManagerInvitation, type MenuModifierGroup, type OwnerBillingData, type OwnerWorkspaceData, type PosConnection, type PosProvider } from '../lib/data-services'
-import QRCode from 'qrcode'
+import { changeOwnerSubscriptionPlan, getOwnerBillingData, getOwnerWorkspace, getPosConnection, inviteManager, recordPhysicalPayment, removeManagerAccess, revokeManagerInvitation, savePosConnection, saveRestaurantSettings, syncOrderToPos, testPosConnection, updateManagerInvitation, type OwnerBillingData, type OwnerWorkspaceData, type PosConnection, type PosProvider } from '../lib/data-services'
+import { MenuManager, TableManager, QrManager } from '../internal/scenes/OwnerInventory'
 import { EmptyState, WorkspaceLoadingState } from './StatePage'
 import './OwnerWorkspaceSection.css'
 
@@ -56,13 +56,13 @@ function OwnerSectionContent({ data, section, onSaved }: { data: OwnerWorkspaceD
   const currency = restaurant.currency
   const heading = titleFromPath(`/owner/${section}`)
   if (section === 'orders') return <Section title={heading} description="Review recent customer orders, service status, and external POS sync."><OrdersManager data={data} currency={currency} onSaved={onSaved} /></Section>
-  if (section === 'menu') return <Section title={heading} description="Create categories and manage every menu item component."><MenuManager data={data} currency={currency} onSaved={onSaved} /></Section>
-  if (section === 'tables') return <Section title={heading} description="Create tables and add seats for dine-in ordering."><TableManager data={data} onSaved={onSaved} /></Section>
+  if (section === 'menu') return <Section title={heading} description="Create categories and manage every menu item component."><MenuManager key={restaurant.id} data={data} currency={currency} onSaved={onSaved} /></Section>
+  if (section === 'tables') return <Section title={heading} description="Create tables and add seats for dine-in ordering."><TableManager key={restaurant.id} data={data} onSaved={onSaved} /></Section>
   if (section === 'staff') return <Section title={heading} description="Invite staff by email, edit pending invitations, and remove restaurant access."><StaffManager data={data} onSaved={onSaved} /></Section>
   if (section === 'payments') return <Section title={heading} description="Record and reconcile customer payments received by the restaurant."><PaymentManager data={data} currency={currency} onSaved={onSaved} /></Section>
   if (section === 'reports') return <Section title={heading} description="Analyze completed sales and download the underlying order ledger for spreadsheets."><ReportManager orders={orders} currency={currency} restaurantName={restaurant.name} /></Section>
   if (section === 'billing') return <Section title={heading} description="Manage your restaurant subscription plan, billing cycle, and invoice history."><BillingManager data={data} currency={currency} onSaved={onSaved} /></Section>
-  if (section === 'qr-codes') return <Section title={heading} description="Generate, download, and revoke dine-in QR codes for tables and seats."><QrManager data={data} onSaved={onSaved} /></Section>
+  if (section === 'qr-codes') return <Section title={heading} description="Generate, download, and revoke dine-in QR codes for tables and seats."><QrManager key={restaurant.id} data={data} onSaved={onSaved} /></Section>
   if (section === 'settings') return <Section title={heading} description="Update the restaurant profile used by your workspace and public ordering page."><ProfileAvatarManager /><SettingsManager restaurant={restaurant} onSaved={onSaved} /><PosConnectionManager restaurantId={restaurant.id} /></Section>
   return <Section title={heading} description="This owner workspace section is ready for its next workflow module." />
 }
@@ -127,38 +127,6 @@ function ReportManager({ orders, currency, restaurantName }: { orders: OwnerWork
     <div className="owner-report-card"><h2>Daily sales trend</h2>{trend.length ? <div className="sales-chart" aria-label="Daily completed sales chart">{trend.map(([day, value]) => <div className="sales-chart-column" key={day}><span className="sales-chart-value">{money(value.sales, currency)}</span><div className="sales-chart-bar" style={{ height: `${Math.max((value.sales / maxSales) * 170, 6)}px` }} /><small>{day.slice(5)}</small><em>{value.orders} order{value.orders === 1 ? '' : 's'}</em></div>)}</div> : <EmptyState title="No completed sales yet" message="Completed orders will appear here as sales are served or collected." />}</div>
     <div className="owner-report-card"><h2>Order status breakdown</h2><div className="report-status-grid">{[...statusCounts.entries()].map(([status, count]) => <div key={status}><strong>{count}</strong><span>{status.replaceAll('_', ' ')}</span></div>)}</div></div>
   </div>
-}
-
-function QrManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: (message?: string) => void }) {
-  const [tableId, setTableId] = useState(data.tables[0]?.id ?? '')
-  const [seatId, setSeatId] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [tokens, setTokens] = useState<Record<string, string>>({})
-  const create = async (event: FormEvent) => {
-    event.preventDefault(); setSaving(true); setError(null)
-    try {
-      const result = await createQrCode(data.restaurant.id, tableId, seatId || null)
-      setTokens((current) => ({ ...current, [result.qrCode.id]: result.token })); onSaved('QR code created.')
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to create QR code.') } finally { setSaving(false) }
-  }
-  const urlFor = (qr: OwnerWorkspaceData['qrCodes'][number]) => {
-    const token = tokens[qr.id]
-    return token ? `${window.location.origin}/r/${data.restaurant.public_slug}?qrToken=${encodeURIComponent(token)}&tableId=${qr.table_id ?? ''}&seatId=${qr.seat_id ?? ''}` : ''
-  }
-  const download = async (qr: OwnerWorkspaceData['qrCodes'][number]) => {
-    const url = urlFor(qr)
-    if (!url) { setError('This QR code was created before this browser session and cannot be downloaded. Revoke it and generate a replacement.'); return }
-    const dataUrl = await QRCode.toDataURL(url, { width: 720, margin: 2 })
-    const link = document.createElement('a'); link.href = dataUrl; link.download = `qr-${qr.table_id ?? 'table'}.png`; link.click()
-  }
-  const revoke = async (id: string) => {
-    setSaving(true); setError(null)
-    try { await revokeQrCode(id); onSaved('QR code revoked.') } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to revoke QR code.') } finally { setSaving(false) }
-  }
-  const table = (id: string | null) => data.tables.find((item) => item.id === id)?.name ?? 'Unknown table'
-  const seat = (id: string | null) => data.seats.find((item) => item.id === id)?.name ?? 'All seats'
-  return <div className="owner-manager">{error && <div role="alert" className="owner-form-error">{error}</div>}<form className="owner-form-card" onSubmit={create}><h2>Generate dine-in QR code</h2><div className="owner-form-grid"><label>Table<select required value={tableId} onChange={(event) => setTableId(event.target.value)}><option value="">Select table</option>{data.tables.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label>Seat (optional)<select value={seatId} onChange={(event) => setSeatId(event.target.value)}><option value="">All seats at this table</option>{data.seats.filter((item) => item.table_id === tableId).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div><div className="owner-form-actions"><button type="submit" aria-busy={saving} disabled={saving || !tableId}>{saving ? 'Generating…' : 'Generate QR code'}</button></div><small>Generate one table QR or a seat-specific QR. Keep QR tokens private because they authorize dine-in ordering context.</small></form><div className="owner-manager-list"><h2>QR inventory</h2>{data.qrCodes.length ? data.qrCodes.map((qr) => <div className="owner-list-row" key={qr.id}><span><strong>{table(qr.table_id)} · {seat(qr.seat_id)}</strong><small>{qr.is_active ? 'Active' : 'Revoked'} · created {new Date(qr.created_at).toLocaleDateString()}</small></span><div className="owner-row-actions">{qr.is_active && tokens[qr.id] && <button type="button" className="owner-secondary-button" onClick={() => download(qr)}>Download PNG</button>}{qr.is_active && <button type="button" className="owner-secondary-button" disabled={saving} onClick={() => revoke(qr.id)}>Revoke</button>}</div></div>) : <EmptyState title="No QR codes yet" message="Generate a QR code after creating tables and seats." />}</div></div>
 }
 
 function SettingsManager({ restaurant, onSaved }: { restaurant: OwnerWorkspaceData['restaurant']; onSaved: (message?: string) => void }) {
@@ -515,247 +483,6 @@ function StaffManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: (m
     <div className="owner-manager-list"><h2>Staff and invitations</h2>{data.invitations.length ? data.invitations.map((invitation) => <div className="owner-list-row" key={invitation.id}><span><strong>{invitation.full_name}</strong><small>{invitation.email} · {invitation.preset} · {invitation.status}{invitation.invited_user_id ? ` · User ${invitation.invited_user_id.slice(0, 8)}` : ''}</small></span><div className="owner-row-actions">{invitation.status === 'PENDING' && <><button type="button" className="owner-secondary-button" onClick={() => edit(invitation)}>Edit</button><button type="button" className="owner-secondary-button" disabled={saving} onClick={() => revoke(invitation.id)}>Revoke</button></>}{invitation.status === 'ACCEPTED' && invitation.invited_user_id && <button type="button" className="owner-secondary-button" disabled={saving} onClick={() => remove(invitation.invited_user_id as string)}>Remove access</button>}</div></div>) : <EmptyState title="No staff yet" message="Invite a manager to start building your restaurant team." />}</div>
   </div>
 }
-
-function MenuManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; currency: string; onSaved: (message?: string) => void }) {
-  const [categoryId, setCategoryId] = useState('')
-  const [categoryName, setCategoryName] = useState('')
-  const [categoryDescription, setCategoryDescription] = useState('')
-  const [itemId, setItemId] = useState('')
-  const [itemName, setItemName] = useState('')
-  const [itemDescription, setItemDescription] = useState('')
-  const [itemPrice, setItemPrice] = useState('')
-  const [itemCategory, setItemCategory] = useState(data.categories[0]?.id ?? '')
-  const [itemImage, setItemImage] = useState('')
-  const [itemImageFile, setItemImageFile] = useState<File | undefined>()
-  const [itemPublished, setItemPublished] = useState(false)
-  const [itemAvailable, setItemAvailable] = useState(true)
-  const [itemDietaryTags, setItemDietaryTags] = useState<string[]>([])
-  const [itemModifierGroups, setItemModifierGroups] = useState<MenuModifierGroup[]>([])
-  const [itemHappyHourPrice, setItemHappyHourPrice] = useState('')
-  const [itemHappyHourStart, setItemHappyHourStart] = useState('')
-  const [itemHappyHourEnd, setItemHappyHourEnd] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const toggleDietaryTag = (tag: string) => {
-    setItemDietaryTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]))
-  }
-
-  const addModifierGroup = () => {
-    setItemModifierGroups((prev) => [
-      ...prev,
-      {
-        id: `grp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        name: '',
-        required: false,
-        maxSelect: 1,
-        options: [{ id: `opt-${Date.now()}`, name: '', priceDelta: 0 }],
-      },
-    ])
-  }
-
-  const updateModifierGroup = (groupId: string, patch: Partial<MenuModifierGroup>) => {
-    setItemModifierGroups((prev) => prev.map((g) => (g.id === groupId ? { ...g, ...patch } : g)))
-  }
-
-  const removeModifierGroup = (groupId: string) => {
-    setItemModifierGroups((prev) => prev.filter((g) => g.id !== groupId))
-  }
-
-  const addModifierOption = (groupId: string) => {
-    setItemModifierGroups((prev) =>
-      prev.map((g) =>
-        g.id === groupId
-          ? {
-              ...g,
-              options: [
-                ...g.options,
-                { id: `opt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name: '', priceDelta: 0 },
-              ],
-            }
-          : g,
-      ),
-    )
-  }
-
-  const updateModifierOption = (groupId: string, optionId: string, patch: { name?: string; priceDelta?: number }) => {
-    setItemModifierGroups((prev) =>
-      prev.map((g) =>
-        g.id === groupId
-          ? { ...g, options: g.options.map((o) => (o.id === optionId ? { ...o, ...patch } : o)) }
-          : g,
-      ),
-    )
-  }
-
-  const removeModifierOption = (groupId: string, optionId: string) => {
-    setItemModifierGroups((prev) =>
-      prev.map((g) => (g.id === groupId ? { ...g, options: g.options.filter((o) => o.id !== optionId) } : g)),
-    )
-  }
-
-  const submitCategory = async (event: FormEvent) => {
-    event.preventDefault()
-    setSaving(true); setError(null)
-    try {
-      await saveMenuCategory(data.restaurant.id, { name: categoryName.trim(), description: categoryDescription.trim() || null, sort_order: data.categories.length, is_published: true }, categoryId || undefined)
-      setCategoryId(''); setCategoryName(''); setCategoryDescription(''); onSaved('Category saved.')
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save category.') } finally { setSaving(false) }
-  }
-  const submitItem = async (event: FormEvent) => {
-    event.preventDefault()
-    setSaving(true); setError(null)
-    try {
-      const cleanModifierGroups = itemModifierGroups
-        .map((g) => ({
-          ...g,
-          name: g.name.trim(),
-          options: g.options
-            .map((o) => ({ ...o, name: o.name.trim(), priceDelta: Number(o.priceDelta) || 0 }))
-            .filter((o) => o.name.length > 0),
-        }))
-        .filter((g) => g.name.length > 0 && g.options.length > 0)
-      await saveMenuItem(
-        data.restaurant.id,
-        {
-          category_id: itemCategory,
-          name: itemName.trim(),
-          description: itemDescription.trim() || null,
-          image_url: itemImage.trim() || null,
-          price: Number(itemPrice),
-          is_available: itemAvailable,
-          is_published: itemPublished,
-          dietary_tags: itemDietaryTags,
-          modifier_groups: cleanModifierGroups,
-          happy_hour_price: itemHappyHourPrice.trim() ? Number(itemHappyHourPrice) : null,
-          happy_hour_start: itemHappyHourStart.trim() || null,
-          happy_hour_end: itemHappyHourEnd.trim() || null,
-        },
-        itemId || undefined,
-        itemImageFile,
-      )
-      setItemId(''); setItemName(''); setItemDescription(''); setItemPrice(''); setItemImage(''); setItemImageFile(undefined); setItemPublished(false); setItemAvailable(true); setItemDietaryTags([]); setItemModifierGroups([]); setItemHappyHourPrice(''); setItemHappyHourStart(''); setItemHappyHourEnd(''); onSaved('Menu item saved.')
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save menu item.') } finally { setSaving(false) }
-  }
-  const editCategory = (category: OwnerWorkspaceData['categories'][number]) => { setCategoryId(category.id); setCategoryName(category.name); setCategoryDescription(category.description ?? '') }
-  const editItem = (item: OwnerWorkspaceData['menuItems'][number]) => {
-    setItemId(item.id)
-    setItemName(item.name)
-    setItemDescription(item.description ?? '')
-    setItemPrice(String(item.price))
-    setItemCategory(item.category_id)
-    setItemImage(item.image_url ?? '')
-    setItemImageFile(undefined)
-    setItemPublished(item.is_published)
-    setItemAvailable(item.is_available)
-    setItemDietaryTags(Array.isArray(item.dietary_tags) ? item.dietary_tags : [])
-    setItemModifierGroups(Array.isArray(item.modifier_groups) ? (item.modifier_groups as unknown as MenuModifierGroup[]) : [])
-    setItemHappyHourPrice(item.happy_hour_price != null ? String(item.happy_hour_price) : '')
-    setItemHappyHourStart(item.happy_hour_start ? item.happy_hour_start.slice(0, 5) : '')
-    setItemHappyHourEnd(item.happy_hour_end ? item.happy_hour_end.slice(0, 5) : '')
-  }
-  return <div className="owner-manager">
-    {error && <div role="alert" className="owner-form-error">{error}</div>}
-    <div className="owner-form-grid">
-      <form className="owner-form-card" onSubmit={submitCategory}><h2>{categoryId ? 'Edit category' : 'Add category'}</h2><label>Name<input required value={categoryName} onChange={(event) => setCategoryName(event.target.value)} /></label><label>Description<textarea value={categoryDescription} onChange={(event) => setCategoryDescription(event.target.value)} /></label><div className="owner-form-actions"><button type="submit" aria-busy={saving} disabled={saving}>{saving ? 'Saving…' : categoryId ? 'Save category' : 'Add category'}</button>{categoryId && <button type="button" className="owner-secondary-button" onClick={() => { setCategoryId(''); setCategoryName(''); setCategoryDescription('') }}>Cancel</button>}</div></form>
-      <form className="owner-form-card" onSubmit={submitItem}><h2>{itemId ? 'Edit menu item' : 'Add menu item'}</h2><label>Name<input required value={itemName} onChange={(event) => setItemName(event.target.value)} /></label><label>Category<select required value={itemCategory} onChange={(event) => setItemCategory(event.target.value)}><option value="">Select category</option>{data.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label>Price ({currency})<input required min="0" step="0.01" type="number" value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} /></label><label>Description<textarea value={itemDescription} onChange={(event) => setItemDescription(event.target.value)} /></label><label>Menu image<input accept="image/*" type="file" onChange={(event) => { const file = event.target.files?.[0]; setItemImageFile(file); if (file) setItemImage(file.name) }} /><small>{itemImage ? `Selected: ${itemImage}` : 'Upload JPG, PNG, WebP, or another image file.'}</small></label><div className="owner-happy-hour-grid">
-        <label>Happy-hour price ({currency})<input min="0" step="0.01" type="number" placeholder="Optional" value={itemHappyHourPrice} onChange={(event) => setItemHappyHourPrice(event.target.value)} /></label>
-        <label>Start time<input type="time" value={itemHappyHourStart} onChange={(event) => setItemHappyHourStart(event.target.value)} /></label>
-        <label>End time<input type="time" value={itemHappyHourEnd} onChange={(event) => setItemHappyHourEnd(event.target.value)} /></label>
-      </div>
-      <div className="owner-dietary-section">
-        <span className="owner-field-title">Dietary badges</span>
-        <div className="owner-dietary-chips">
-          {DIETARY_TAG_OPTIONS.map((tag) => {
-            const active = itemDietaryTags.includes(tag.id)
-            return (
-              <button
-                key={tag.id}
-                type="button"
-                className={`owner-dietary-chip${active ? ' is-selected' : ''}`}
-                onClick={() => toggleDietaryTag(tag.id)}
-              >
-                {tag.label}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-      <div className="owner-modifier-section">
-        <div className="owner-modifier-head">
-          <span className="owner-field-title">Modifiers &amp; add-ons</span>
-          <button type="button" className="owner-tag-button" onClick={addModifierGroup}>+ Add group</button>
-        </div>
-        {itemModifierGroups.map((group) => (
-          <div className="owner-modifier-group" key={group.id}>
-            <div className="owner-modifier-group-row">
-              <input
-                placeholder="Group name (e.g. Size, Spice Level)"
-                value={group.name}
-                onChange={(event) => updateModifierGroup(group.id, { name: event.target.value })}
-              />
-              <select
-                value={group.maxSelect === 1 ? '1' : 'multi'}
-                onChange={(event) => updateModifierGroup(group.id, { maxSelect: event.target.value === '1' ? 1 : 5 })}
-              >
-                <option value="1">Single choice</option>
-                <option value="multi">Multi-select</option>
-              </select>
-              <label className="owner-inline-check">
-                <input
-                  type="checkbox"
-                  checked={group.required}
-                  onChange={(event) => updateModifierGroup(group.id, { required: event.target.checked })}
-                />
-                Required
-              </label>
-              <button type="button" className="owner-tag-button" onClick={() => removeModifierGroup(group.id)}>Remove</button>
-            </div>
-            <div className="owner-modifier-options">
-              {group.options.map((opt) => (
-                <div className="owner-modifier-option-row" key={opt.id}>
-                  <input
-                    placeholder="Option (e.g. Large, Extra Cheese)"
-                    value={opt.name}
-                    onChange={(event) => updateModifierOption(group.id, opt.id, { name: event.target.value })}
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder={`+${currency}`}
-                    value={opt.priceDelta}
-                    onChange={(event) => updateModifierOption(group.id, opt.id, { priceDelta: Number(event.target.value) })}
-                  />
-                  <button type="button" className="owner-tag-button" onClick={() => removeModifierOption(group.id, opt.id)}>×</button>
-                </div>
-              ))}
-              <button type="button" className="owner-secondary-button" onClick={() => addModifierOption(group.id)}>+ Add option</button>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="owner-checkboxes"><label><input type="checkbox" checked={itemPublished} onChange={(event) => setItemPublished(event.target.checked)} /> Published</label><label><input type="checkbox" checked={itemAvailable} onChange={(event) => setItemAvailable(event.target.checked)} /> Available</label></div><div className="owner-form-actions"><button type="submit" aria-busy={saving} disabled={saving || !itemCategory}>{saving ? 'Saving…' : itemId ? 'Save item' : 'Add item'}</button>{itemId && <button type="button" className="owner-secondary-button" onClick={() => { setItemId(''); setItemImageFile(undefined); setItemDietaryTags([]); setItemModifierGroups([]) }}>Cancel</button>}</div></form>
-    </div>
-    <div className="owner-manager-list"><h2>Categories</h2>{data.categories.length ? data.categories.map((category) => <div className="owner-list-row" key={category.id}><span><strong>{category.name}</strong><small>{category.description || 'No description'}</small></span><button type="button" className="owner-secondary-button" onClick={() => editCategory(category)}>Edit</button></div>) : <EmptyState title="No categories yet" message="Add a category before adding menu items." />}</div>
-    <div className="owner-manager-list"><h2>Menu items</h2>{data.menuItems.length ? data.menuItems.map((item) => <div className="owner-list-row" key={item.id}><span><strong>{item.name} · {money(item.price, currency)}</strong><small>{data.categories.find((category) => category.id === item.category_id)?.name ?? 'Uncategorised'} · {item.is_available ? 'Available' : 'Unavailable'} · {item.is_published ? 'Published' : 'Draft'}{(item.dietary_tags?.length ?? 0) > 0 ? ` · ${item.dietary_tags.length} dietary` : ''}{Array.isArray(item.modifier_groups) && item.modifier_groups.length > 0 ? ` · ${item.modifier_groups.length} modifier group(s)` : ''}{item.happy_hour_price != null ? ` · Happy Hour ${money(item.happy_hour_price, currency)}` : ''}</small></span><button type="button" className="owner-secondary-button" onClick={() => editItem(item)}>Edit</button></div>) : <EmptyState title="No menu items yet" message="Add your first menu item above." />}</div>
-  </div>
-}
-
-function TableManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: (message?: string) => void }) {
-  const [tableId, setTableId] = useState('')
-  const [tableName, setTableName] = useState('')
-  const [capacity, setCapacity] = useState('4')
-  const [seatId, setSeatId] = useState('')
-  const [seatName, setSeatName] = useState('')
-  const [seatTable, setSeatTable] = useState(data.tables[0]?.id ?? '')
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const submitTable = async (event: FormEvent) => { event.preventDefault(); setSaving(true); setError(null); try { await saveRestaurantTable(data.restaurant.id, { name: tableName.trim(), capacity: Number(capacity), is_active: true }, tableId || undefined); setTableId(''); setTableName(''); setCapacity('4'); onSaved('Table saved.') } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save table.') } finally { setSaving(false) } }
-  const submitSeat = async (event: FormEvent) => { event.preventDefault(); setSaving(true); setError(null); try { await saveSeat(data.restaurant.id, { table_id: seatTable, name: seatName.trim(), is_active: true }, seatId || undefined); setSeatId(''); setSeatName(''); onSaved('Seat saved.') } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save seat.') } finally { setSaving(false) } }
-  return <div className="owner-manager">{error && <div role="alert" className="owner-form-error">{error}</div>}<div className="owner-form-grid"><form className="owner-form-card" onSubmit={submitTable}><h2>{tableId ? 'Edit table' : 'Add table'}</h2><label>Name<input required value={tableName} onChange={(event) => setTableName(event.target.value)} placeholder="Table 1" /></label><label>Capacity<input required min="1" type="number" value={capacity} onChange={(event) => setCapacity(event.target.value)} /></label><div className="owner-form-actions"><button type="submit" aria-busy={saving} disabled={saving}>{saving ? 'Saving…' : tableId ? 'Save table' : 'Add table'}</button>{tableId && <button type="button" className="owner-secondary-button" onClick={() => setTableId('')}>Cancel</button>}</div></form><form className="owner-form-card" onSubmit={submitSeat}><h2>{seatId ? 'Edit seat' : 'Add seat'}</h2><label>Table<select required value={seatTable} onChange={(event) => setSeatTable(event.target.value)}><option value="">Select table</option>{data.tables.map((table) => <option key={table.id} value={table.id}>{table.name}</option>)}</select></label><label>Seat name<input required value={seatName} onChange={(event) => setSeatName(event.target.value)} placeholder="Seat 1" /></label><div className="owner-form-actions"><button type="submit" aria-busy={saving} disabled={saving || !seatTable}>{saving ? 'Saving…' : seatId ? 'Save seat' : 'Add seat'}</button>{seatId && <button type="button" className="owner-secondary-button" onClick={() => setSeatId('')}>Cancel</button>}</div></form></div><div className="owner-manager-list"><h2>Tables and seats</h2>{data.tables.length ? data.tables.map((table) => <div className="owner-list-row owner-table-row" key={table.id}><span><strong>{table.name} · capacity {table.capacity}</strong><small>{table.is_active ? 'Active' : 'Inactive'} · {data.seats.filter((seat) => seat.table_id === table.id).length} seat(s)</small></span><div className="owner-row-actions"><button type="button" className="owner-secondary-button" onClick={() => { setTableId(table.id); setTableName(table.name); setCapacity(String(table.capacity)) }}>Edit</button>{data.seats.filter((seat) => seat.table_id === table.id).map((seat) => <button type="button" className="owner-tag-button" key={seat.id} onClick={() => { setSeatId(seat.id); setSeatName(seat.name); setSeatTable(seat.table_id) }}>{seat.name} · Edit</button>)}</div></div>) : <EmptyState title="No tables yet" message="Add a table before adding seats." />}</div></div>
-}
-
 
 function OrdersManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; currency: string; onSaved: (message?: string) => void }) {
   const [syncingId, setSyncingId] = useState('')
