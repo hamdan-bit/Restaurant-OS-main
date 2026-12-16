@@ -90,6 +90,7 @@ export default function OrderHistory({
 }: Props) {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('ALL')
+  const [payment, setPayment] = useState('ALL')
   const [selected, setSelected] = useState<string | null>(null)
   const history = orders.filter((order) => states.includes(order.status))
   const term = query.trim().toLowerCase()
@@ -97,6 +98,7 @@ export default function OrderHistory({
     .filter(
       (o) =>
         (status === 'ALL' || status === o.status) &&
+        (payment === 'ALL' || payment === (paid.has(o.id) ? 'PAID' : 'UNCONFIRMED')) &&
         [o.order_reference, o.customer_name, o.customer_phone].some((v) =>
           v?.toLowerCase().includes(term),
         ),
@@ -179,7 +181,7 @@ export default function OrderHistory({
     <Stack gap={2.5} sx={{ minWidth: 0 }}>
       <PageHeader
         title="Order history"
-        subtitle="Closed orders among the latest 150 restaurant orders."
+        subtitle="Closed orders among the latest 150 restaurant orders. Paid means a confirmed payment was found among loaded payment records."
         actions={
           <ActionButton
             loading={refreshing}
@@ -228,6 +230,7 @@ export default function OrderHistory({
         clear={() => {
           setQuery('')
           setStatus('ALL')
+          setPayment('ALL')
         }}
         filters={
           <>
@@ -237,6 +240,7 @@ export default function OrderHistory({
               onChange={setQuery}
             />
             <ChoiceFilter label="Status" value={status} options={options} onChange={setStatus} />
+            <ChoiceFilter label="Payment" value={payment} onChange={setPayment} options={[{ value: 'ALL', label: 'All payments' }, { value: 'PAID', label: 'Paid' }, { value: 'UNCONFIRMED', label: 'Unpaid' }]} />
           </>
         }
         renderCard={(row) => <Summary row={row} currency={currency} />}

@@ -40,7 +40,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/ui-venv"
           "$RUNNER_TEMP/ui-venv/bin/python" -m pip install playwright==1.58.0 zxing-cpp==2.3.0 Pillow==12.1.1
           "$RUNNER_TEMP/ui-venv/bin/python" -m playwright install --with-deps chromium
-      - name: UI-006 inventory, UI-005 owner analytics, UI-004 feedback, UI-003 grid and UI-002 navigation
+      - name: UI-007 manager, UI-006 inventory, UI-005 analytics, UI-004 feedback, UI-003 grid and UI-002 navigation
         run: |
           set -euo pipefail
           ./node_modules/.bin/vite preview --host 127.0.0.1 --port 5175 --strictPort > "$RUNNER_TEMP/ui-preview.log" 2>&1 &
@@ -51,6 +51,7 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:5175/ >/dev/null
+          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_007.py
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_006.py
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_005.py
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_004.py
@@ -84,6 +85,14 @@ jobs:
         with:
           name: ui-006-fixture-screenshots
           path: /tmp/ui006/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload synthetic UI-007 screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ui-007-fixture-screenshots
+          path: /tmp/ui007/*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Block critical runtime advisories
