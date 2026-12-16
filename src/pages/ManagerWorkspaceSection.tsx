@@ -40,6 +40,7 @@ const OrderHistory = lazy(() => import('../internal/scenes/OrderHistory'))
 const CustomerLookup = lazy(() => import('../internal/scenes/CustomerLookup'))
 const KitchenBoard = lazy(() => import('../internal/scenes/ServiceScreens').then((m) => ({ default: m.KitchenBoard })))
 const ReadyQueue = lazy(() => import('../internal/scenes/ServiceScreens').then((m) => ({ default: m.ReadyQueue })))
+const ManagerPaymentScreen = lazy(() => import('../internal/scenes/FinanceWorkspace').then(m => ({default:m.ManagerPaymentScreen})))
 const FloorMonitor = lazy(() => import('../internal/scenes/ServiceScreens').then((m) => ({ default: m.FloorMonitor })))
 
 function playKitchenChime() {
@@ -528,16 +529,7 @@ function ManagerSectionRouter({
 
   if (route === 'payments') {
     return (
-      <ManagerPaymentsView
-        restaurantId={restaurant.id}
-        currency={restaurant.currency}
-        orders={orders}
-        payments={payments}
-        confirmedPaidOrderIds={confirmedPaidOrderIds}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-        onPaymentRecorded={onPaymentRecorded}
-      />
+      <Suspense fallback={<WorkspaceLoadingState message="Loading payment records." />}><ManagerPaymentScreen restaurantId={restaurant.id} currency={restaurant.currency} orders={orders} payments={payments} orderItems={orderItems} refreshing={refreshing} stale={stale} onRefresh={onRefresh} onRecorded={onPaymentRecorded} /></Suspense>
     )
   }
 
@@ -1003,176 +995,6 @@ function OrderDetailView({
                   <Table.Cell>{new Date(payment.created_at).toLocaleString()}</Table.Cell>
                 </Table.Row>
               ))}
-            </Table.Body>
-          </Table>
-        )}
-      </Segment>
-    </SectionFrame>
-  )
-}
-
-function ManagerPaymentsView({
-  restaurantId,
-  currency,
-  orders,
-  payments,
-  confirmedPaidOrderIds,
-  refreshing,
-  onRefresh,
-  onPaymentRecorded,
-}: {
-  restaurantId: string
-  currency: string
-  orders: Order[]
-  payments: ManagerWorkspaceData['payments']
-  confirmedPaidOrderIds: Set<string>
-  refreshing: boolean
-  onRefresh: () => void
-  onPaymentRecorded: (message: string) => Promise<void>
-}) {
-  const unpaidOrders = orders.filter(
-    (order) => !confirmedPaidOrderIds.has(order.id) && !['REJECTED', 'CANCELLED'].includes(order.status),
-  )
-  const [selectedOrderId, setSelectedOrderId] = useState(unpaidOrders[0]?.id ?? '')
-  const [method, setMethod] = useState<TablesInsert<'payments'>['method']>('CASH')
-  const [amount, setAmount] = useState(unpaidOrders[0] ? String(unpaidOrders[0].total) : '')
-  const [reference, setReference] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [formError, setFormError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const first = unpaidOrders[0]
-    if (!selectedOrderId && first) {
-      setSelectedOrderId(first.id)
-      setAmount(String(first.total))
-    }
-  }, [unpaidOrders, selectedOrderId])
-
-  async function handleSubmit() {
-    if (!selectedOrderId) return
-    const parsedAmount = Number(amount)
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      setFormError('Enter a valid positive payment amount.')
-      return
-    }
-    setSaving(true)
-    setFormError(null)
-    try {
-      await recordPhysicalPayment(restaurantId, selectedOrderId, parsedAmount, method, reference)
-      setReference('')
-      await onPaymentRecorded('Physical payment recorded.')
-    } catch (reason: unknown) {
-      setFormError(reason instanceof Error ? reason.message : 'Unable to record payment.')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <SectionFrame
-      eyebrow="PAYMENTS"
-      title="Payment recording"
-      description="Record cash, mobile money, or card payments against unpaid orders."
-      refreshing={refreshing}
-      onRefresh={onRefresh}
-    >
-      <Segment className="manager-detail-card">
-        <h3 style={{ marginTop: 0 }}>Record physical payment</h3>
-        {unpaidOrders.length === 0 ? (
-          <p style={{ margin: 0, color: '#6b7c74' }}>All active and completed orders have confirmed payments.</p>
-        ) : (
-          <Form onSubmit={() => void handleSubmit()} error={Boolean(formError)}>
-            {formError && <Message role="alert" error content={formError} />}
-            <Form.Group widths="equal">
-              <Form.Field required>
-                <label>Order</label>
-                <Select
-                  fluid
-                  value={selectedOrderId}
-                  options={unpaidOrders.map((order) => ({
-                    key: order.id,
-                    value: order.id,
-                    text: `${order.order_reference} (${money(order.total, currency)})`,
-                  }))}
-                  onChange={(_e, { value }) => {
-                    const id = String(value ?? '')
-                    setSelectedOrderId(id)
-                    const match = unpaidOrders.find((o) => o.id === id)
-                    if (match) setAmount(String(match.total))
-                  }}
-                />
-              </Form.Field>
-              <Form.Field required>
-                <label>Method</label>
-                <Select
-                  fluid
-                  value={method}
-                  options={[
-                    { key: 'CASH', value: 'CASH', text: 'Cash' },
-                    { key: 'MOBILE_MONEY', value: 'MOBILE_MONEY', text: 'Mobile Money' },
-                    { key: 'CARD', value: 'CARD', text: 'Card' },
-                    { key: 'OTHER', value: 'OTHER', text: 'Other' },
-                  ]}
-                  onChange={(_e, { value }) => setMethod(value as TablesInsert<'payments'>['method'])}
-                />
-              </Form.Field>
-              <Form.Input
-                label="Amount"
-                type="number"
-                step="0.01"
-                value={amount}
-                onChange={(_e, { value }) => setAmount(value)}
-              />
-              <Form.Input
-                label="Reference (optional)"
-                placeholder="Receipt or MoMo ref"
-                value={reference}
-                onChange={(_e, { value }) => setReference(value)}
-              />
-            </Form.Group>
-            <Button primary type="submit" loading={saving} disabled={saving}>
-              Record payment
-            </Button>
-          </Form>
-        )}
-      </Segment>
-
-      <Segment className="manager-detail-card manager-table-wrap">
-        <h3 style={{ marginTop: 0 }}>Recent payments</h3>
-        {payments.length === 0 ? (
-          <EmptyState title="No payments yet" message="Confirmed and pending payments will appear here." />
-        ) : (
-          <Table basic="very" celled>
-            <Table.Header>
-              <Table.Row>
-                <Table.HeaderCell>Order</Table.HeaderCell>
-                <Table.HeaderCell>Method</Table.HeaderCell>
-                <Table.HeaderCell>Amount</Table.HeaderCell>
-                <Table.HeaderCell>Status</Table.HeaderCell>
-                <Table.HeaderCell>Reference</Table.HeaderCell>
-                <Table.HeaderCell>Date</Table.HeaderCell>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {payments.map((payment) => {
-                const order = orders.find((o) => o.id === payment.order_id)
-                return (
-                  <Table.Row key={payment.id}>
-                    <Table.Cell>
-                      {order ? (
-                        <Link to={`/manager/orders/${order.id}`}>{order.order_reference}</Link>
-                      ) : (
-                        'Order'
-                      )}
-                    </Table.Cell>
-                    <Table.Cell>{payment.method.replaceAll('_', ' ')}</Table.Cell>
-                    <Table.Cell>{money(payment.amount, currency)}</Table.Cell>
-                    <Table.Cell>{statusLabel(payment.status)}</Table.Cell>
-                    <Table.Cell>{payment.provider_reference ?? '—'}</Table.Cell>
-                    <Table.Cell>{new Date(payment.created_at).toLocaleString()}</Table.Cell>
-                  </Table.Row>
-                )
-              })}
             </Table.Body>
           </Table>
         )}
