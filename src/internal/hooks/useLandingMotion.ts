@@ -17,12 +17,18 @@ export function useLandingMotion() {
   const pendingFocus = useRef<Section | null>(null)
   const previousHash = useRef('')
   const scrolling = useRef(false)
+  const settled = useRef<{ id: Section | null; y: number } | null>(null)
 
   useEffect(() => {
     let frame = 0
     const update = () => {
       frame = 0
       if (scrolling.current) return
+      if (settled.current && Math.abs(scrollY - settled.current.y) < 2) {
+        setActive(settled.current.id)
+        return
+      }
+      settled.current = null
       const header = document.querySelector('.landing-header')?.getBoundingClientRect().height ?? 0
       let current: Section | null = null
       const threshold = header + Math.min(200, innerHeight * .28)
@@ -62,7 +68,8 @@ export function useLandingMotion() {
     const destination = id
       ? Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, section.getBoundingClientRect().top + scrollY - headerHeight - 18))
       : 0
-    const from = scrollY
+    const from = window.scrollY
+    settled.current = null
     let disposed = false
     let scrollControl: { stop: () => void } | undefined
     let accentControl: { stop: () => void } | undefined
@@ -96,6 +103,7 @@ export function useLandingMotion() {
     }
     function finish() {
       if (disposed) return
+      settled.current = { id, y: destination }
       window.scrollTo({ top: destination, left: 0, behavior: 'instant' })
       scrolling.current = false
       landing?.removeAttribute('data-motion-scrolling')
@@ -117,6 +125,7 @@ export function useLandingMotion() {
 
     setActive(id)
     if (media.matches) {
+      settled.current = { id, y: destination }
       window.scrollTo({ top: destination, left: 0, behavior: 'instant' })
       if (focus) heading?.focus({ preventScroll: true })
       return
