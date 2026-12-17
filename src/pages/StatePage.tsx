@@ -51,8 +51,7 @@ export function StatePage({ title, message, action, role = 'owner' }: StatePageP
     <AppShell role={role}>
       <Segment className="state-page">
         <span className="state-mark">i</span>
-        <p className="state-eyebrow">FairPrice Restaurant OS</p>
-        <Header as="h1">{title}</Header>
+          <Header as="h1">{title}</Header>
         <p>{message}</p>
         {action && (action.onClick
           ? <Button primary className="state-action state-button" onClick={action.onClick}>{action.label}</Button>
@@ -68,10 +67,8 @@ export function WorkspacePlaceholder({ role = 'owner' }: { role?: AppRole }) {
   return (
     <AppShell role={role}>
       <Segment className="workspace-placeholder">
-        <p className="state-eyebrow">{role === 'platform' ? 'FAIRPRICE PLATFORM' : 'SAVANNA TABLE'}</p>
         <Header as="h1">{title}</Header>
-        <p>This shared workspace is ready for the next feature module.</p>
-        <span className="prototype-badge">Foundation route</span>
+        <p>This section is unavailable.</p>
       </Segment>
     </AppShell>
   )

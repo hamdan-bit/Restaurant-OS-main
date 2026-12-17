@@ -3,6 +3,7 @@ import json, os
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
+from ui_015_fonts import assert_brand_fonts
 from workspace_mock import mock, user
 
 url='http://127.0.0.1:5175'
@@ -80,6 +81,8 @@ with sync_playwright() as pw:
     try:
         page.goto(url)
         expect(page.get_by_role('heading',name='Run your restaurant. Serve your guests.')).to_be_visible()
+        assert_brand_fonts(page, 'landing')
+        assert page.get_by_text('Built around the work your restaurant already does.',exact=True).count()==0
         expect(page.get_by_text('Illustrative example',exact=True)).to_be_visible()
         assert '$4,284' not in page.locator('body').inner_text() and 'Live service' not in page.locator('body').inner_text()
         assert page.locator('.landing-hero-visual img').evaluate('(img)=>img.complete && img.naturalWidth>0')
@@ -98,6 +101,7 @@ with sync_playwright() as pw:
         page.goto(url)
         page.get_by_role('link',name='Sign in',exact=True).click()
         expect(page).to_have_url(url+'/login')
+        assert_brand_fonts(page, 'login')
         print('PASS landing mobile and desktop, image, illustrative workflow, anchors, pricing disclosure and original auth links',flush=True)
         page.set_viewport_size({'width':1440,'height':960})
         page.locator('input[type=email]').first.fill(user['email'])
@@ -108,6 +112,7 @@ with sync_playwright() as pw:
         map_loads_before=sum(host=='unpkg.com' for host in external)
         page.get_by_role('link',name='Register your restaurant').click()
         expect(page.get_by_role('heading',name='Register your restaurant')).to_be_visible()
+        assert_brand_fonts(page, 'restaurant registration')
         expect(page.get_by_label('Account email')).to_have_value(user['email'])
         assert page.get_by_label('Account email').get_attribute('readonly') is not None
         page.get_by_role('button',name='Submit for approval').click()
@@ -141,6 +146,7 @@ with sync_playwright() as pw:
         expect(page.get_by_label('Restaurant name')).to_have_value('Fixture Bistro')
         button.evaluate('(el)=>{el.click();el.click()}')
         expect(page.get_by_role('heading',name='Approval pending')).to_be_visible()
+        assert_brand_fonts(page, 'application status')
         assert len(creates)==1 and len(submits)==1, (creates,submits)
         assert attempts==['create_registration_application','create_registration_application'],attempts
         shot('status-mobile',390,844)

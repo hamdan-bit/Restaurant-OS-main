@@ -19,16 +19,17 @@ export function workspaceTheme(mode: PaletteMode, container: () => HTMLElement |
       info: { main: c.info },
     },
     typography: {
-      fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
+      fontFamily: '"Manrope", system-ui, sans-serif',
       h1: {
         fontFamily: 'var(--font-display)',
-        fontSize: 'clamp(28px,3vw,32px)',
-        fontWeight: 700,
-        lineHeight: 1.2,
+        fontSize: 'clamp(27px,3vw,34px)',
+        fontWeight: 650,
+        lineHeight: 1.18,
+        letterSpacing: '-0.025em',
       },
-      h2: { fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 650, lineHeight: 1.3 },
+      h2: { fontFamily: 'var(--font-display)', fontSize: '21px', fontWeight: 650, lineHeight: 1.25, letterSpacing: '-0.015em' },
       body1: { fontSize: '1rem' },
-      body2: { fontSize: '0.875rem' },
+      body2: { fontSize: '0.875rem', lineHeight: 1.5 },
       button: { fontWeight: 650, textTransform: 'none' },
     },
     components: {

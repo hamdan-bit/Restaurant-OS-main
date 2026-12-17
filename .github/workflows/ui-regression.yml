@@ -50,7 +50,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/ui-venv"
           "$RUNNER_TEMP/ui-venv/bin/python" -m pip install playwright==1.58.0 zxing-cpp==2.3.0 Pillow==12.1.1
           "$RUNNER_TEMP/ui-venv/bin/python" -m playwright install --with-deps chromium
-      - name: UI-014 onboarding and cumulative production-bundle browser regressions
+      - name: UI-015 typography, copy and cumulative production-bundle browser regressions
         run: |
           set -euo pipefail
           ./node_modules/.bin/vite preview --host 127.0.0.1 --port 5175 --strictPort > "$RUNNER_TEMP/ui-preview.log" 2>&1 &

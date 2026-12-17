@@ -66,16 +66,16 @@ function OwnerSectionContent({ data, section, onSaved, refreshing, stale, onRefr
   const { restaurant } = data
   const currency = restaurant.currency
   const heading = titleFromPath(`/owner/${section}`)
-  if (section === 'orders') return <Section title={heading} description="Review recent customer orders, service status, and external POS sync."><OrdersManager data={data} currency={currency} onSaved={onSaved} /></Section>
-  if (section === 'menu') return <Section title={heading} description="Create categories and manage every menu item component."><Suspense fallback={<WorkspaceLoadingState message="Loading inventory." /> }><MenuManager key={restaurant.id} data={data} currency={currency} onSaved={onSaved} /></Suspense></Section>
-  if (section === 'tables') return <Section title={heading} description="Create tables and add seats for dine-in ordering."><Suspense fallback={<WorkspaceLoadingState message="Loading inventory." /> }><TableManager key={restaurant.id} data={data} onSaved={onSaved} /></Suspense></Section>
+  if (section === 'orders') return <Section title={heading} description="Recent orders and POS sync."><OrdersManager data={data} currency={currency} onSaved={onSaved} /></Section>
+  if (section === 'menu') return <Section title={heading}><Suspense fallback={<WorkspaceLoadingState message="Loading inventory." /> }><MenuManager key={restaurant.id} data={data} currency={currency} onSaved={onSaved} /></Suspense></Section>
+  if (section === 'tables') return <Section title={heading}><Suspense fallback={<WorkspaceLoadingState message="Loading inventory." /> }><TableManager key={restaurant.id} data={data} onSaved={onSaved} /></Suspense></Section>
   if (section === 'staff') return <Suspense fallback={<WorkspaceLoadingState message="Loading staff invitations." />}><StaffWorkspace key={restaurant.id} data={data} onSaved={onSaved} refreshing={refreshing} stale={stale} onRefresh={onRefresh}/></Suspense>
   if (section === 'payments') return <Suspense fallback={<WorkspaceLoadingState message="Loading finance workspace." />}><OwnerPaymentScreen key={restaurant.id} data={data} currency={currency} refreshing={refreshing} stale={stale} onRefresh={onRefresh} onSaved={onSaved} /></Suspense>
   if (section === 'reports') return <Suspense fallback={<WorkspaceLoadingState message="Loading finance workspace." />}><OwnerReportScreen key={restaurant.id} data={data} currency={currency} refreshing={refreshing} stale={stale} onRefresh={onRefresh} onSaved={onSaved} /></Suspense>
   if (section === 'billing') return <Suspense fallback={<WorkspaceLoadingState message="Loading finance workspace." />}><OwnerBillingScreen key={restaurant.id + ':' + (data.subscription?.id ?? 'none')} data={data} currency={currency} refreshing={refreshing} stale={stale} onRefresh={onRefresh} onSaved={onSaved} /></Suspense>
-  if (section === 'qr-codes') return <Section title={heading} description="Generate, download, and revoke dine-in QR codes for tables and seats."><Suspense fallback={<WorkspaceLoadingState message="Loading inventory." /> }><QrManager key={restaurant.id} data={data} onSaved={onSaved} /></Suspense></Section>
-  if (section === 'settings') return <Section title={heading} description="Update the restaurant profile used by your workspace and public ordering page."><Stack spacing={2.5}><Stack direction="row" justifyContent="flex-end"><WorkspaceHelp audience="owner"/></Stack><ProfileAvatarManager /><SettingsManager key={restaurant.id} restaurant={restaurant} onSaved={onSaved} /><PosConnectionManager key={restaurant.id} restaurantId={restaurant.id} /></Stack></Section>
-  return <Section title={heading} description="This owner workspace section is ready for its next workflow module." />
+  if (section === 'qr-codes') return <Section title={heading}><Suspense fallback={<WorkspaceLoadingState message="Loading inventory." /> }><QrManager key={restaurant.id} data={data} onSaved={onSaved} /></Suspense></Section>
+  if (section === 'settings') return <Section title={heading}><Stack spacing={2.5}><Stack direction="row" justifyContent="flex-end"><WorkspaceHelp audience="owner"/></Stack><ProfileAvatarManager /><SettingsManager key={restaurant.id} restaurant={restaurant} onSaved={onSaved} /><PosConnectionManager key={restaurant.id} restaurantId={restaurant.id} /></Stack></Section>
+  return <Section title={heading} description="This section is unavailable." />
 }
 
 function SettingsManager({ restaurant, onSaved }: { restaurant: OwnerWorkspaceData['restaurant']; onSaved: (message?: string) => void }) {
@@ -403,8 +403,8 @@ function OrdersManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; 
   )
 }
 
-function Section({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
-  return <main className="owner-section"><div className="owner-section-heading"><div><p>OWNER WORKSPACE</p><Header as="h1">{title}</Header><span>{description}</span></div><Button as={Link} to="/owner" basic>← Overview</Button></div>{children ?? <EmptyState title="No data to display" message="This section has no records yet." />}</main>
+function Section({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
+  return <main className="owner-section"><div className="owner-section-heading"><div><Header as="h1">{title}</Header>{description && <span>{description}</span>}</div><Button as={Link} to="/owner" basic>← Overview</Button></div>{children ?? <EmptyState title="No data to display" message="This section has no records yet." />}</main>
 }
 
 function DataTable({ headers, rows, empty }: { headers: string[]; rows: ReactNode[][]; empty: string }) {

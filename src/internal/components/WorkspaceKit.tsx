@@ -25,16 +25,16 @@ export function PageHeader({
   actions,
 }: {
   title: string
-  subtitle: string
+  subtitle?: string
   actions?: ReactNode
 }) {
   return (
     <Stack direction="row" justifyContent="space-between" flexWrap="wrap" alignItems="center" gap={1.5}>
       <Box>
         <Typography variant="h1">{title}</Typography>
-        <Typography variant="body2" color="text.secondary" mt={0.75}>
+        {subtitle && <Typography variant="body2" color="text.secondary" mt={0.5}>
           {subtitle}
-        </Typography>
+        </Typography>}
       </Box>
       {actions}
     </Stack>

@@ -181,7 +181,7 @@ export default function OrderHistory({
     <Stack gap={2.5} sx={{ minWidth: 0 }}>
       <PageHeader
         title="Order history"
-        subtitle="Closed orders among the latest 150 restaurant orders. Paid means a confirmed payment was found among loaded payment records."
+        subtitle="Latest 150 orders · closed. Paid = confirmed record, not necessarily full payment."
         actions={
           <ActionButton
             loading={refreshing}

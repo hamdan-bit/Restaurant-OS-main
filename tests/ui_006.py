@@ -100,7 +100,7 @@ with sync_playwright() as pw:
     expect(grid.get_by_text('Edited tea',exact=True)).to_be_visible()
     assert items[0]['modifier_groups']==[group] and items[0]['dietary_tags']==['VEGAN'] and items[0]['happy_hour_price']==2000
     assert set(writes[-1][2])=={'name','category_id','price','is_available'}
-    go('/owner/menu');expect(grid.get_by_text('Edited tea',exact=True)).to_be_visible()
+    go('/owner/menu');assert page.get_by_text('OWNER WORKSPACE',exact=True).count()==0;expect(grid.get_by_text('Edited tea',exact=True)).to_be_visible()
     shot('menu-grid')
     button('Add menu item').click()
     dialog=page.get_by_role('dialog',name='Create menu item')

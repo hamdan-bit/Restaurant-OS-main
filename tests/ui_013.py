@@ -3,6 +3,7 @@ import os, json, re
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright, expect
+from ui_015_fonts import assert_brand_fonts
 
 url = "http://127.0.0.1:5175"
 out = Path(os.getenv("TMPDIR", "/tmp")) / "ui013"
@@ -126,6 +127,7 @@ with sync_playwright() as pw:
         root=url+"/r/fixture-cafe"
         page.goto(root+query)
         expect(page.get_by_role("heading",name="Garden bowl")).to_be_visible()
+        assert_brand_fonts(page, "public ordering")
         expect(page.locator(".menu-card")).to_have_count(4)
         expect(page.locator(".menu-card").filter(has_text="Spiced tea").locator(".menu-image-placeholder")).to_be_visible()
         shot(page,"menu-desktop")
@@ -160,6 +162,7 @@ with sync_playwright() as pw:
         print("PASS public menu search, combined category and dietary filters, reset, broken image, responsive states",flush=True)
         page.goto(root+"/item/bowl"+query)
         expect(page.get_by_role("heading",name="Garden bowl")).to_be_visible()
+        assert page.get_by_text("MENU ITEM",exact=True).count()==0
         page.get_by_role("button",name=re.compile("Add to order")).click()
         expect(page.get_by_role("alert")).to_contain_text('Please choose an option')
         page.get_by_role("button",name=re.compile("Large")).click()

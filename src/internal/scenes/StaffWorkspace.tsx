@@ -97,7 +97,7 @@ export default function StaffWorkspace({ data, onSaved, refreshing, stale, onRef
     { field:'actions', headerName:'Actions', width:180, sortable:false, hideable:false, renderCell:p => actions(p.row) },
   ]
   return <Stack spacing={2.5}>
-    <PageHeader title="Staff invitations & access" subtitle="Manage invitations for this restaurant. Accepted invitations are not a live staff roster." actions={<Stack direction="row" gap={1} flexWrap="wrap">
+    <PageHeader title="Staff invitations & access" subtitle="Invitation records, not a live staff roster." actions={<Stack direction="row" gap={1} flexWrap="wrap">
       <Button variant="outlined" onClick={onRefresh} disabled={busy || refreshing}>Refresh</Button><WorkspaceHelp audience="owner" />
       <Button variant="contained" startIcon={<UserPlus size={18} />} onClick={() => start(null)} disabled={unavailable}>Add staff</Button>
     </Stack>} />

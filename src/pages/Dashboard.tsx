@@ -75,11 +75,11 @@ export default function Dashboard() {
     const application = destination.application
     const status = application.status
     const details = {
-      PENDING_VERIFICATION: { title: 'Verification pending', message: 'Your restaurant application is awaiting platform verification.', icon: Clock3 },
-      PENDING_APPROVAL: { title: 'Approval pending', message: 'Your restaurant application is awaiting platform approval.', icon: Clock3 },
-      MORE_INFORMATION_REQUIRED: { title: 'More information required', message: 'The platform team needs more information. Contact the platform team for the requested next steps.', icon: Info },
-      APPROVED: { title: 'Application approved', message: 'Your tenant is being provisioned. Refresh to check for workspace access.', icon: CheckCircle2 },
-      REJECTED: { title: 'Application not approved', message: 'Your application was not approved.', icon: AlertCircle },
+      PENDING_VERIFICATION: { title: 'Verification pending', message: 'We’re verifying your restaurant details.', icon: Clock3 },
+      PENDING_APPROVAL: { title: 'Approval pending', message: 'Your application is waiting for approval.', icon: Clock3 },
+      MORE_INFORMATION_REQUIRED: { title: 'More information required', message: 'Contact the platform team about the requested details.', icon: Info },
+      APPROVED: { title: 'Application approved', message: 'Your workspace is being set up. Refresh to check access.', icon: CheckCircle2 },
+      REJECTED: { title: 'Application not approved', message: 'See the decision below, if available.', icon: AlertCircle },
     }[status]
     const StatusIcon = details.icon
     const formatDate = (value: string | null) => {
@@ -89,7 +89,7 @@ export default function Dashboard() {
     }
     return <AppShell>
       <section className="fp-onboarding fp-application-status">
-        <header className="fp-onboarding-header"><h1>Application status</h1><p>Review the latest status recorded by the platform.</p></header>
+        <header className="fp-onboarding-header"><h1>Application status</h1></header>
         <div className="fp-application-grid">
           <section className="fp-onboarding-card fp-application-result">
             <div className="fp-application-indicator" data-status={status}><StatusIcon size={30} aria-hidden="true" /></div>
@@ -105,7 +105,7 @@ export default function Dashboard() {
     </AppShell>
   }
   if (destination.kind === 'empty') {
-    return <AppShell><section className="fp-onboarding"><header className="fp-onboarding-header"><h1>No workspace yet</h1><p>Your account is ready, but it is not linked to a restaurant workspace or application.</p></header><section className="fp-onboarding-card fp-application-result"><h2>Register your restaurant</h2><p>Enter your restaurant details and submit them for platform review.</p><Link className="fp-onboarding-primary" to="/register">Register your restaurant</Link></section></section></AppShell>
+    return <AppShell><section className="fp-onboarding"><header className="fp-onboarding-header"><h1>No workspace yet</h1><p>Your account isn’t linked to a restaurant or application yet.</p></header><section className="fp-onboarding-card fp-application-result"><h2>Register your restaurant</h2><p>Register your restaurant to request access.</p><Link className="fp-onboarding-primary" to="/register">Register your restaurant</Link></section></section></AppShell>
   }
   return <Navigate to={destination.path} replace />
 }

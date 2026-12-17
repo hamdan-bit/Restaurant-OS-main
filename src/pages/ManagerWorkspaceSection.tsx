@@ -279,7 +279,7 @@ export default function ManagerWorkspaceSection() {
           <Segment className="fp-stock-panel" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <strong>"86" Menu Availability</strong>
-              <small style={{ color: 'var(--text)' }}>Toggle sold-out items immediately on the public menu</small>
+              <small style={{ color: 'var(--text)' }}>Mark sold-out items on the public menu</small>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {data.menuItems.map((item) => (
@@ -398,9 +398,8 @@ function ManagerSectionRouter({
     const incoming = orders.filter((order) => order.status === 'RECEIVED')
     return (
       <SectionFrame
-        eyebrow="ORDER QUEUE"
         title="Incoming orders"
-        description="Review received orders among the latest 150 loaded orders."
+        description="Latest 150 orders · received."
         refreshing={refreshing}
         onRefresh={onRefresh}
       >
@@ -480,7 +479,6 @@ function ManagerSectionRouter({
     if (!order) {
       return (
         <SectionFrame
-          eyebrow="ORDER DETAIL"
           title="Order not found"
           description="This order may be older than the current shift window or belong to another workspace."
           refreshing={refreshing}
@@ -560,7 +558,6 @@ function ManagerSectionRouter({
 
   return (
     <SectionFrame
-      eyebrow="MANAGER WORKSPACE"
       title="Section not found"
       description="Choose an operational view from the sidebar."
       refreshing={refreshing}
@@ -572,14 +569,12 @@ function ManagerSectionRouter({
 }
 
 function SectionFrame({
-  eyebrow,
   title,
   description,
   refreshing,
   onRefresh,
   children,
 }: {
-  eyebrow: string
   title: string
   description: string
   refreshing: boolean
@@ -590,7 +585,6 @@ function SectionFrame({
     <>
       <section className="manager-section-header">
         <div>
-          <p className="manager-eyebrow">{eyebrow}</p>
           <h1>{title}</h1>
           <p>{description}</p>
         </div>
@@ -615,7 +609,7 @@ function OrderQueue({ orders, locationFor, empty, render }: { orders: Order[]; l
       <ChoiceFilter label="Order type" value={type} onChange={setType} options={[{ value: 'ALL', label: 'All types' }, { value: 'DINE_IN', label: 'Dine-in' }, { value: 'REMOTE', label: 'Remote' }]} />
       <Typography variant="body2" color="text.secondary" role="status">{filtered.length} of {orders.length} orders</Typography>
     </Stack>
-    <Typography variant="caption" color="text.secondary">Paid means a confirmed payment was found in the loaded payment records.</Typography>
+    <Typography variant="caption" color="text.secondary">Paid = confirmed record, not necessarily full payment.</Typography>
     {!filtered.length ? <EmptyState title={orders.length ? 'No matching orders' : empty} message={orders.length ? 'Change the search or type filter.' : 'Orders will appear as the workspace updates.'} /> : <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'repeat(2,minmax(0,1fr))' }, gap: 2 }}>{filtered.map(render)}</Box>}
   </Stack>
 }
@@ -714,9 +708,8 @@ function ActiveOrdersView({
 
   return (
     <SectionFrame
-      eyebrow="ACTIVE SERVICE"
       title="Active orders"
-      description="Accepted, preparing and ready orders among the latest 150 loaded orders."
+      description="Latest 150 orders · accepted, preparing or ready."
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
@@ -836,7 +829,6 @@ function OrderDetailView({
   const completeStatus: OrderStatus = order.order_type === 'DINE_IN' ? 'SERVED' : 'COLLECTED'
   return (
     <SectionFrame
-      eyebrow="ORDER DETAIL"
       title={order.order_reference}
       description={`${locationLabel} · Placed ${new Date(order.created_at).toLocaleString()}`}
       refreshing={refreshing}
@@ -1129,9 +1121,8 @@ function ManagerReportsView({
 
   return (
     <SectionFrame
-      eyebrow="SHIFT REPORTS"
       title="Operations summary"
-      description="Review completed order volume and export the shift ledger."
+      description="Completed orders and shift ledger."
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
@@ -1159,7 +1150,6 @@ function ManagerAccountView({
   const { user } = useAuth()
   return (
     <SectionFrame
-      eyebrow="MY ACCOUNT"
       title="Manager account"
       description={`Signed in to ${restaurantName} operations workspace.`}
       refreshing={refreshing}
