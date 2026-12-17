@@ -53,6 +53,7 @@ export default function Landing() {
             <a href="#features" aria-current={active === 'features' ? 'location' : undefined} onClick={event => anchor(event, 'features')}>Features</a>
             <a href="#workflow" aria-current={active === 'workflow' ? 'location' : undefined} onClick={event => anchor(event, 'workflow')}>Workflow</a>
             <a href="#pricing" aria-current={active === 'pricing' ? 'location' : undefined} onClick={event => anchor(event, 'pricing')}>Pricing</a>
+            <Link to="/docs">Documentation</Link>
           </div>
           <div className="landing-nav-actions">
             <Link className="landing-signin" to="/login">Sign in</Link>
