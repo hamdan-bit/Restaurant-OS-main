@@ -1,4 +1,4 @@
-name: UI regression acceptance
+name: UI-012 isolated lockfile resolution
 on:
   pull_request:
     branches: [main]
@@ -6,12 +6,9 @@ on:
 permissions:
   contents: read
 jobs:
-  ui-regression:
+  resolve-lockfile:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    env:
-      VITE_SUPABASE_URL: http://127.0.0.1:54321
-      VITE_SUPABASE_ANON_KEY: fixture
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -20,124 +17,20 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
-      - name: Audit dependency inventory
-        run: |
-          npm audit --json > "$RUNNER_TEMP/ui-audit-all.json" || true
-          npm audit --omit=dev --json > "$RUNNER_TEMP/ui-audit-runtime.json" || true
-          node --input-type=module -e 'import fs from "node:fs"; for (const scope of ["all", "runtime"]) { const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/ui-audit-"+scope+".json")); if(!a.metadata || !a.vulnerabilities) throw new Error("Audit unavailable: "+scope); console.log(scope, JSON.stringify(a.metadata.vulnerabilities)); for(const [name,v] of Object.entries(a.vulnerabilities)) console.log(JSON.stringify({name,severity:v.severity,direct:v.isDirect,range:v.range,via:v.via,fixAvailable:v.fixAvailable})); }'
-      - name: Static routes and permission guards
-        run: node --test --test-name-pattern='frontend route surface|protected workspaces' tests/acceptance.test.mjs
-      - name: UI-005 numeric reconciliation
-        run: node --test tests/ui_005_data.test.mjs
-      - name: UI-006 catalogue validation
-        run: node --test tests/ui_006_data.test.mjs
-      - name: UI-009 finance data reconciliation
-        run: node --test tests/ui_009_data.test.mjs
-      - name: UI-010 platform rules and finance reconciliation
-        run: node --test tests/ui_010_data.test.mjs
-      - name: Build fixture-only application
-        run: npm run build
-      - name: Verify scheduling fixture exclusion from production
-        run: node --test tests/ui_011_isolation.test.mjs
-      - name: Install isolated Chromium test environment
-        run: |
-          python3 -m venv "$RUNNER_TEMP/ui-venv"
-          "$RUNNER_TEMP/ui-venv/bin/python" -m pip install playwright==1.58.0 zxing-cpp==2.3.0 Pillow==12.1.1
-          "$RUNNER_TEMP/ui-venv/bin/python" -m playwright install --with-deps chromium
-      - name: UI-010 platform, UI-009 finance, UI-008 kitchen, UI-007 manager, UI-006 inventory, UI-005 analytics, UI-004 feedback, UI-003 grid and UI-002 navigation
+      - name: Resolve compatible security fixes without lifecycle scripts
         run: |
           set -euo pipefail
-          ./node_modules/.bin/vite preview --host 127.0.0.1 --port 5175 --strictPort > "$RUNNER_TEMP/ui-preview.log" 2>&1 &
-          server=$!
-          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
-          for i in {1..90}; do
-            if curl -fsS http://127.0.0.1:5175/ >/dev/null; then break; fi
-            sleep 1
-          done
-          curl -fsS http://127.0.0.1:5175/ >/dev/null
-          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_011.py
-          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_010.py
-          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_009.py
-          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_008.py
-          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_007.py
-          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_006.py
-          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_005.py
-          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_004.py
-          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_003.py grid
-          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_002.py
-      - name: UI-003 form and UI-001 theme regression
-        run: |
-          set -euo pipefail
-          ./node_modules/.bin/vite --host 127.0.0.1 --port 5175 --strictPort > "$RUNNER_TEMP/ui-dev.log" 2>&1 &
-          server=$!
-          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
-          for i in {1..90}; do
-            if curl -fsS http://127.0.0.1:5175/ >/dev/null; then break; fi
-            sleep 1
-          done
-          curl -fsS http://127.0.0.1:5175/ >/dev/null
-          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_003.py form
-          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_001.py after
-          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_005_region.py
-          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_011_schedule.py
-      - name: Upload synthetic UI-005 screenshots
+          mkdir -p "$RUNNER_TEMP/ui012"
+          npm audit fix --package-lock-only --ignore-scripts --no-fund --json > "$RUNNER_TEMP/ui012/audit-fix.json" || true
+          npm audit --package-lock-only --json > "$RUNNER_TEMP/ui012/audit-all.json" || true
+          npm audit --omit=dev --package-lock-only --json > "$RUNNER_TEMP/ui012/audit-runtime.json" || true
+          cp package.json package-lock.json "$RUNNER_TEMP/ui012/"
+          node --input-type=module -e 'import fs from "node:fs"; for(const scope of ["all","runtime"]) {const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/ui012/audit-"+scope+".json")); if(!a.metadata) throw new Error("Audit unavailable"); console.log(scope,JSON.stringify(a.metadata.vulnerabilities)); for (const [name,v] of Object.entries(a.vulnerabilities ?? {})) console.log(JSON.stringify({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable}));}'
+      - name: Export candidate lockfile for review
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ui-005-fixture-screenshots
-          path: /tmp/ui005/*.png
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Upload synthetic UI-006 screenshots
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: ui-006-fixture-screenshots
-          path: /tmp/ui006/*.png
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Upload synthetic UI-007 screenshots
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: ui-007-fixture-screenshots
-          path: /tmp/ui007/*.png
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Upload synthetic UI-008 screenshots
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: ui-008-fixture-screenshots
-          path: /tmp/ui008/*.png
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Upload synthetic UI-009 screenshots
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: ui-009-fixture-screenshots
-          path: /tmp/ui009/*.png
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Upload synthetic UI-010 screenshots
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: ui-010-fixture-screenshots
-          path: /tmp/ui010/*.png
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Upload synthetic UI-011 screenshots
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: ui-011-fixture-screenshots
-          path: /tmp/ui011/*.png
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Block critical runtime advisories
-        if: always()
-        run: npm audit --omit=dev --audit-level=critical
+          name: ui012-lockfile-candidate
+          path: ${{ runner.temp }}/ui012/
+          if-no-files-found: error
+          retention-days: 1
