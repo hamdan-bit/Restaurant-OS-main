@@ -9,7 +9,7 @@ export default function useSurfaceEntry(ref: RefObject<HTMLElement | null>, rout
     const target = selector ? root?.querySelector<HTMLElement>(selector) : root
     const animation = target?.animate(
       [{ opacity: 0.82 }, { opacity: 1 }],
-      { duration: 260, easing: 'cubic-bezier(.2, 0, 0, 1)' },
+      { duration: selector ? 260 : 210, easing: 'cubic-bezier(.2, 0, 0, 1)' },
     )
     const cancel = () => animation?.cancel()
     motion.addEventListener('change', cancel)
