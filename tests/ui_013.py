@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright, expect
 from ui_015_fonts import assert_brand_fonts
+from ui_016_glass import assert_glass
 
 url = "http://127.0.0.1:5175"
 out = Path(os.getenv("TMPDIR", "/tmp")) / "ui013"
@@ -128,6 +129,7 @@ with sync_playwright() as pw:
         page.goto(root+query)
         expect(page.get_by_role("heading",name="Garden bowl")).to_be_visible()
         assert_brand_fonts(page, "public ordering")
+        assert_glass(page, "public ordering", '.public-ordering', '.public-hero')
         expect(page.locator(".menu-card")).to_have_count(4)
         expect(page.locator(".menu-card").filter(has_text="Spiced tea").locator(".menu-image-placeholder")).to_be_visible()
         shot(page,"menu-desktop")
@@ -157,6 +159,7 @@ with sync_playwright() as pw:
         shot(page,"menu-results-mobile",390,844)
         page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
         page.evaluate("document.documentElement.dataset.theme='dark'")
+        assert_glass(page, "public ordering dark", ".public-ordering", ".public-hero")
         shot(page,"menu-dark",1440,980)
         page.evaluate("document.documentElement.dataset.theme='light'")
         print("PASS public menu search, combined category and dietary filters, reset, broken image, responsive states",flush=True)

@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button, Card, Icon, Message, Segment } from 'semantic-ui-react'
 import { Search, UtensilsCrossed } from 'lucide-react'
 import FoodLoader from '../components/FoodLoader'
+import useSurfaceEntry from '../internal/hooks/useSurfaceEntry'
 import GoogleMapPicker from '../components/GoogleMapPicker'
 import {
   DIETARY_TAG_OPTIONS,
@@ -211,9 +212,11 @@ function PublicLayout({ children }: { children: ReactNode }) {
   const { restaurantSlug } = useParams()
   const { search, pathname } = useLocation()
   useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }) }, [pathname])
+  const root = useRef<HTMLDivElement>(null)
+  useSurfaceEntry(root, pathname, '.public-main, .public-state')
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0)
   return (
-    <div className="public-ordering">
+    <div className="public-ordering" ref={root}>
       <header className="public-header">
         <Link to={`/r/${restaurantSlug}${search}`} className="public-brand">
           {restaurant?.logo_url

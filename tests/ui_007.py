@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright, expect
 from ui_015_fonts import assert_brand_fonts
+from ui_016_glass import assert_glass
 from workspace_mock import data, mock, user
 
 url = 'http://127.0.0.1:5175'
@@ -89,6 +90,7 @@ with sync_playwright() as pw:
     expect(page.locator('.owner-page')).to_be_visible()
     go('/manager','Operations overview')
     assert_brand_fonts(page, 'manager overview')
+    assert_glass(page, "manager overview", '.fp-workspace', '.manager-metric')
     expect(page.locator('[data-order-id=order-0]')).to_have_count(1)
     expect(page.locator('[data-order-id]')).to_have_count(4)
     expect(page.get_by_role('region',name='Incoming orders').locator('[data-order-id]')).to_have_count(1)

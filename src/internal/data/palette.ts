@@ -1,7 +1,7 @@
 export const workspaceColors = {
   light: {
-    canvas: '#F8F7F5',
-    paper: '#FFFFFF',
+    canvas: '#EFE5DA',
+    paper: '#FBF7F0',
     sidebar: '#241B17',
     accent: '#B4472D',
     ink: '#201C19',
@@ -12,11 +12,11 @@ export const workspaceColors = {
     warning: '#995707',
     error: '#BF322F',
     info: '#245CCB',
-    glass: 'rgba(255,252,247,0.82)',
+    glass: 'rgba(255,252,246,0.86)',
     edge: 'rgba(255,255,255,.85)',
   },
   dark: {
-    canvas: '#141210',
+    canvas: '#211B17',
     paper: '#201D1A',
     sidebar: '#191512',
     accent: '#F08060',
@@ -28,7 +28,7 @@ export const workspaceColors = {
     warning: '#F5B942',
     error: '#FA7777',
     info: '#76A7FF',
-    glass: 'rgba(32,29,26,0.86)',
+    glass: 'rgba(34,29,25,0.91)',
     edge: 'rgba(255,255,255,.13)',
   },
 } as const
