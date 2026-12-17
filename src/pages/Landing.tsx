@@ -1,37 +1,23 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Button, Card, Icon } from 'semantic-ui-react'
+import { ArrowRight, BookOpen, BarChart3, Check, ChefHat, CircleCheck, ClipboardList, QrCode, Users, Utensils } from 'lucide-react'
 import './Landing.css'
 
-const highlights = [
-  ['01', 'One calm command center', 'Bring orders, menus, tables, payments, and reporting into one focused workspace.'],
-  ['02', 'Built for every service', 'Give owners, managers, and platform teams the right view without losing the bigger picture.'],
-  ['03', 'Ready for your guests', 'Turn every table into a polished digital ordering experience with QR-powered menus.'],
+const features = [
+  { icon: QrCode, title: 'Digital menus & QR ordering', description: 'Publish menus, organize categories, and let guests order from their table or remotely.' },
+  { icon: ChefHat, title: 'Kitchen and floor operations', description: 'Give your team a shared view of incoming orders, preparation, handoffs and table activity.' },
+  { icon: BarChart3, title: 'Owner reporting', description: 'Review recorded orders, payments and menu performance with the data available to your workspace.' },
+  { icon: Users, title: 'Staff and workspace access', description: 'Invite managers, assign existing access presets, and keep restaurant work separate from platform administration.' },
 ]
 
-function getPreviewRestaurantName() {
-  const draft = window.localStorage.getItem('fairprice-registration-draft')
-  if (!draft) return 'your restaurant'
-
-  try {
-    const parsed = JSON.parse(draft) as { business_name?: unknown }
-    return typeof parsed.business_name === 'string' && parsed.business_name.trim()
-      ? parsed.business_name.trim()
-      : 'your restaurant'
-  } catch {
-    return 'your restaurant'
-  }
-}
-
 export default function Landing() {
-  const [previewRestaurantName] = useState(getPreviewRestaurantName)
-
   return (
     <div className="landing-page">
+      <a className="landing-skip" href="#landing-main">Skip to content</a>
       <header className="landing-header">
         <nav className="landing-nav" aria-label="Main navigation">
-          <Link className="landing-brand" to="/">
-            <span>FairPrice <em>Restaurant OS</em></span>
+          <Link className="landing-brand" to="/" aria-label="FairPrice Restaurant OS home">
+            <span className="landing-brand-mark" aria-hidden="true">F</span>
+            <span>FairPrice <small>Restaurant OS</small></span>
           </Link>
           <div className="landing-nav-links">
             <a href="#features">Features</a>
@@ -39,65 +25,57 @@ export default function Landing() {
             <a href="#pricing">Pricing</a>
           </div>
           <div className="landing-nav-actions">
-            <Button as={Link} to="/login" className="landing-signin">Sign in</Button>
-            <Button as={Link} to="/signup" className="landing-nav-cta">Get started <Icon name="arrow right" /></Button>
+            <Link className="landing-signin" to="/login">Sign in</Link>
+            <Link className="landing-primary-cta" to="/signup">Get started <ArrowRight size={17} aria-hidden="true" /></Link>
           </div>
         </nav>
       </header>
-
-      <main className="landing-main">
-        <section className="landing-hero">
+      <main id="landing-main" className="landing-main">
+        <section className="landing-hero" aria-labelledby="landing-hero-title">
           <div className="landing-copy">
-            <p className="landing-eyebrow"><span /> The operating system for modern restaurants</p>
-            <h1>Make every service feel <i>effortless.</i></h1>
-            <p className="landing-intro">
-              FairPrice Restaurant OS brings the moving parts of your restaurant together,
-              so your team can spend less time managing systems and more time creating memorable experiences.
-            </p>
+            <p className="landing-kicker">Restaurant management software</p>
+            <h1 id="landing-hero-title">Run your restaurant.<br /><em>Serve your guests.</em></h1>
+            <p className="landing-intro">Manage digital menus, table orders, kitchen service, staff access and reports from one connected FairPrice workspace.</p>
             <div className="landing-hero-actions">
-              <Button as={Link} to="/signup" className="landing-primary-cta">Start your restaurant <Icon name="arrow right" /></Button>
-              <a className="landing-secondary-cta" href="#workflow">Explore live workflow</a>
+              <Link to="/signup" className="landing-primary-cta">Register your restaurant <ArrowRight size={18} aria-hidden="true" /></Link>
+              <a className="landing-secondary-cta" href="#workflow">See how it works</a>
             </div>
-            <div className="landing-trust"><span aria-hidden="true">✦</span> Designed for ambitious hospitality teams</div>
+            <p className="landing-approval-note"><CircleCheck size={18} aria-hidden="true" /> Restaurant registration is subject to platform approval.</p>
           </div>
-          <div className="landing-visual" id="workflow" aria-label="Restaurant operations dashboard preview">
-            <div className="landing-glow" aria-hidden="true" />
-            <div className="landing-dashboard-card">
-              <div className="preview-top"><span className="preview-logo">fairprice</span><span className="preview-status"><i aria-hidden="true" /> Live service</span></div>
-              <div className="preview-heading"><span>Good evening, {previewRestaurantName}</span><strong>Today’s overview</strong></div>
-              <div className="preview-metrics">
-                <span><small>Revenue today</small><strong>$4,284</strong><em>+18.4%</em></span>
-                <span><small>Orders</small><strong>128</strong><em>+12.8%</em></span>
+          <figure className="landing-hero-visual">
+            <img src="/images/auth-table-service.jpg" alt="Restaurant staff preparing a table for service" width={1000} height={790} fetchPriority="high" />
+            <figcaption className="landing-example">
+              <div className="landing-example-head"><span><Utensils size={17} aria-hidden="true" /> Service workflow</span><small>Illustrative example</small></div>
+              <div className="landing-example-flow">
+                <span><ClipboardList size={21} aria-hidden="true" /><b>Order received</b></span>
+                <ArrowRight size={16} aria-hidden="true" />
+                <span><ChefHat size={21} aria-hidden="true" /><b>Preparing</b></span>
+                <ArrowRight size={16} aria-hidden="true" />
+                <span><CircleCheck size={21} aria-hidden="true" /><b>Ready</b></span>
               </div>
-              <div className="preview-chart" aria-hidden="true"><span /><span /><span /><span /><span /><span /><span /></div>
-              <div className="preview-footer"><span>Service performance</span><b>Excellent</b></div>
-            </div>
-            <div className="landing-float landing-float-orders"><small>Orders today</small><strong>128</strong><span>+12.8%</span></div>
-            <div className="landing-float landing-float-table"><span className="float-check" aria-hidden="true">✓</span><span><small>Table 08</small><strong>Order ready</strong></span></div>
+            </figcaption>
+          </figure>
+        </section>
+        <section className="landing-features" id="features" aria-labelledby="features-title">
+          <div className="landing-section-heading"><h2 id="features-title">Tools for every part of service</h2><p>Built around the work your restaurant already does.</p></div>
+          <div className="landing-feature-grid">
+            {features.map(({ icon: Icon, title, description }) => <article className="landing-feature-card" key={title}><span className="landing-feature-icon"><Icon size={24} aria-hidden="true" /></span><h3>{title}</h3><p>{description}</p></article>)}
           </div>
         </section>
-
-        <section className="landing-highlights" id="features" aria-labelledby="features-title">
-          <div className="landing-section-heading">
-            <p className="landing-eyebrow">One connected operation</p>
-            <h2 id="features-title">A calmer way to run service.</h2>
-          </div>
-          <Card.Group itemsPerRow={3} stackable className="landing-highlight-cards">
-            {highlights.map(([number, title, description]) => <Card key={number}><Card.Content><span className="highlight-number">{number}</span><Card.Header>{title}</Card.Header><Card.Description>{description}</Card.Description></Card.Content></Card>)}
-          </Card.Group>
+        <section className="landing-workflow" id="workflow" aria-labelledby="workflow-title">
+          <div className="landing-section-heading"><h2 id="workflow-title">From registration to service</h2><p>Set up your restaurant with the existing FairPrice onboarding process.</p></div>
+          <ol className="landing-steps">
+            <li><BookOpen size={25} aria-hidden="true" /><h3>Create an account</h3><p>Sign up, verify your email and submit your restaurant details.</p></li>
+            <li><ClipboardList size={25} aria-hidden="true" /><h3>Application review</h3><p>The platform team reviews your application and confirms the available plan.</p></li>
+            <li><Check size={25} aria-hidden="true" /><h3>Set up your workspace</h3><p>Once approved, configure your menu, tables and staff access.</p></li>
+          </ol>
         </section>
-
         <section className="landing-pricing" id="pricing" aria-labelledby="pricing-title">
-          <div>
-            <p className="landing-eyebrow">The right fit for your restaurant</p>
-            <h2 id="pricing-title">A thoughtful setup starts with your service.</h2>
-            <p>Plan details are confirmed as part of restaurant onboarding, so your workspace is set up for the way your team works.</p>
-          </div>
-          <Button as={Link} to="/signup" className="landing-secondary-cta">Explore plans <Icon name="arrow right" /></Button>
+          <div><h2 id="pricing-title">Plans and onboarding</h2><p>Plan availability, pricing and billing details are confirmed during restaurant onboarding. No public price is quoted here.</p></div>
+          <Link className="landing-primary-cta" to="/signup">Start registration <ArrowRight size={18} aria-hidden="true" /></Link>
         </section>
       </main>
-
-      <footer className="landing-footer"><span>FAIRPRICE RESTAURANT OS</span><span>© 2026 · Better service, beautifully managed.</span></footer>
+      <footer className="landing-footer"><span>FairPrice Restaurant OS</span><Link to="/login">Sign in to your workspace</Link></footer>
     </div>
   )
 }

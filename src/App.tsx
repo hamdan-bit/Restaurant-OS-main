@@ -44,16 +44,7 @@ function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/accept-invite" element={<AcceptInvite />} />
             <Route path="/register" element={<RegistrationPage />} />
-            <Route
-              path="/application-status"
-              element={
-                <StatePage
-                  title="Application status"
-                  message="Your registration application is being reviewed."
-                  action={{ label: 'Refresh status', to: '/dashboard' }}
-                />
-              }
-            />
+            <Route path="/application-status" element={<Dashboard />} />
             <Route element={<WorkspaceAccessRoute role="owner" />}>
               <Route path="/owner" element={<Suspense fallback={<WorkspaceLoadingState message="Loading restaurant overview." />}><OwnerOverview /></Suspense>} />
               <Route path="/owner/*" element={<OwnerWorkspaceSection />} />
