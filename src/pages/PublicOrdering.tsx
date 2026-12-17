@@ -488,7 +488,7 @@ function MenuPage() {
           </label>
           <label className="public-category-field">
             <span>Category</span>
-            <select value={activeCategory} onChange={(event) => setActiveCategory(event.target.value)}>
+            <select aria-label="Category" value={activeCategory} onChange={(event) => setActiveCategory(event.target.value)}>
               <option value="ALL">All categories</option>
               {availableCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
               {hasUncategorized && <option value="OTHER">Other items</option>}
