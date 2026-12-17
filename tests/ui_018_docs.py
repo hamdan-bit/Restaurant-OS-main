@@ -53,8 +53,30 @@ with sync_playwright() as pw:
     assert page.locator('h1').count()==1
     expect(page.get_by_role('navigation',name='Documentation topics').get_by_role('link')).to_have_count(len(guides))
     expect(page.get_by_role('navigation',name='Guides by audience').get_by_role('link')).to_have_count(6)
+    # Verify the actual grid geometry: overflow alone misses collapsed or misplaced columns.
+    def assert_desktop_grid(width):
+        expect(page.locator('.docs-topic-toggle')).to_be_hidden()
+        main=page.locator('.docs-main').bounding_box()
+        side=page.locator('.docs-sidebar').bounding_box()
+        assert main and side and main['x']>=side['x']+side['width'], (width,main,side)
+        assert main['width'] >= width-560, (width,main)
+        if width>1140:
+            right=page.locator('.docs-right').bounding_box()
+            assert right and right['x']>=main['x']+main['width'],(width,right,main)
+            assert abs(right['y']-main['y'])<3,(width,right,main)
+        else:
+            expect(page.locator('.docs-right')).to_be_hidden()
+        assert abs(side['y']-main['y'])<3,(width,side,main)
+        assert page.locator('.docs-guide-card').first.bounding_box()['width']>=220
+    assert_desktop_grid(1440)
     page.evaluate('document.fonts.ready')
     page.screenshot(path=out/'ui018-docs-desktop.png',animations='disabled')
+    for width in [1280,1024,820]:
+        page.set_viewport_size({'width':width,'height':900})
+        assert_desktop_grid(width)
+        if width==1024:
+            page.screenshot(path=out/'ui018-docs-tablet.png',animations='disabled')
+    page.set_viewport_size({'width':1440,'height':960})
     search=page.get_by_role('searchbox',name='Search guides')
     search.fill('unmatchable-zzzz')
     expect(page.get_by_role('status')).to_have_text('No matching guides')
@@ -103,6 +125,12 @@ with sync_playwright() as pw:
         page.get_by_role('link',name='Documentation',exact=True).click()
         expect(page.get_by_role('heading',name=guides['overview'],level=1)).to_be_visible()
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),width
+        expect(page.locator('.docs-sidebar')).to_be_hidden()
+        article=page.locator('.docs-article').bounding_box()
+        toggle_box=page.locator('.docs-topic-toggle').bounding_box()
+        assert article and toggle_box and article['width']>=width-24,(width,article)
+        assert article['y']>=toggle_box['y']+toggle_box['height'],(width,article,toggle_box)
+        assert page.locator('.docs-guide-card').first.bounding_box()['width']>=240
         page.screenshot(path=out/('ui018-mobile-'+str(width)+'.png'),animations='disabled')
         toggle=page.get_by_role('button',name='Browse guides')
         expect(toggle).to_have_attribute('aria-expanded','false')
