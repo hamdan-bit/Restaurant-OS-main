@@ -175,3 +175,8 @@
 }
 :root[data-theme='dark'] .public-ordering :is(.public-distance-error, .whatsapp-order-link) { color: var(--accent-strong); }
 :root[data-theme='dark'] .public-ordering .menu-image-placeholder { color: var(--herb); }
+
+/* Semantic UI's card description selector has higher specificity than the generic
+   menu copy rule. Pair every description, including actual restaurant text. */
+:root[data-theme='dark'] .public-ordering .ui.card.menu-card .description,
+:root[data-theme='dark'] .public-ordering .ui.card.menu-card .description p { color: var(--text); }
