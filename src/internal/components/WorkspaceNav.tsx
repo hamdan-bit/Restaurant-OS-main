@@ -272,6 +272,7 @@ function Tools({ role, search, close }: { role: AppRole; search: boolean; close:
             <p>
               Use Workspace appearance beside your profile to select Light, Dark or your device theme.
             </p>
+            <nav aria-label="Documentation"><Link to={role === 'owner' ? '/docs/menu-and-categories' : role === 'manager' ? '/docs/manage-orders' : '/docs/review-restaurants'} onClick={close}><CircleHelp size={17} /> Read FairPrice documentation <ArrowUpRight size={15} /></Link></nav>
           </>
         )}
       </GlassSurface>

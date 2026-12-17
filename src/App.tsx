@@ -9,6 +9,7 @@ import Signup from './pages/Signup'
 import AcceptInvite from './pages/AcceptInvite'
 import Dashboard from './pages/Dashboard'
 import {
+  LoadingState,
   NotFoundPage,
   PermissionDeniedPage,
   SessionExpiredPage,
@@ -28,6 +29,8 @@ import './internal/theme/glass-motion.css'
 import './internal/theme/system-motion.css'
 import { useSystemMotion } from './internal/hooks/useSystemMotion'
 
+const Documentation = lazy(() => import('./pages/Documentation'))
+
 const OwnerOverview = lazy(() => import('./pages/OwnerOverview'))
 
 function App() {
@@ -37,6 +40,7 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="/r/:restaurantSlug/*" element={<PublicOrderingRoutes />} />
+          <Route path="/docs/:topic?" element={<Suspense fallback={<LoadingState message="Loading documentation…" />}><Documentation /></Suspense>} />
           <Route element={<PublicOnlyRoute />}>
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />

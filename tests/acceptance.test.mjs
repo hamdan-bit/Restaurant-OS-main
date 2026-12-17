@@ -17,7 +17,7 @@ test('frontend route surface covers public, owner, manager and platform journeys
   const app = await source('src/App.tsx')
   const publicOrdering = await source('src/pages/PublicOrdering.tsx')
 
-  for (const route of ['/r/:restaurantSlug/*', '/owner', '/manager', '/platform', '/permission-denied', '/session-expired']) {
+  for (const route of ['/r/:restaurantSlug/*', '/docs/:topic?', '/owner', '/manager', '/platform', '/permission-denied', '/session-expired']) {
     assert.match(app, new RegExp(route.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
   }
   for (const state of ['invalid-qr', 'inactive-table', 'not-taking-orders', 'ordering-unavailable', 'payment-pending', 'payment-succeeded', 'payment-failed']) {

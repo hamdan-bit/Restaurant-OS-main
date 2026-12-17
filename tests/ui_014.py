@@ -179,3 +179,7 @@ with sync_playwright() as pw:
         raise
     finally:
         browser.close()
+
+# Run public documentation acceptance on the same isolated production bundle.
+import runpy
+runpy.run_path('tests/ui_018_docs.py', run_name='__main__')
