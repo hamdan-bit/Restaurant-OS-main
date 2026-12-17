@@ -1,0 +1,167 @@
+"""UI-014: isolated public landing, registration and application status acceptance."""
+import json, os
+from pathlib import Path
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright, expect
+from workspace_mock import mock, user
+
+url='http://127.0.0.1:5175'
+out=Path(os.getenv('TMPDIR','/tmp'))/'ui014'
+out.mkdir(exist_ok=True)
+headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS,HEAD','Access-Control-Expose-Headers':'Content-Range','Content-Range':'0-0/1'}
+applications=[]
+creates=[]
+submits=[]
+attempts=[]
+errors=[]
+external=[]
+reject_create=True
+fail_status=False
+base_application=dict(id='fixture-app', applicant_user_id=user['id'], status='PENDING_VERIFICATION', business_name='Fixture Bistro', owner_name='Fixture Owner', public_slug='fixture-bistro', contact_email=user['email'], contact_phone='0700000000', address='Fixture Avenue', latitude=0.3476, longitude=32.5825, created_at='2026-12-16T10:00:00Z', updated_at='2026-12-16T12:00:00Z', reviewed_at=None, reviewed_by=None, decision_reason=None)
+
+def handler(r):
+    global reject_create
+    u=urlparse(r.request.url)
+    method=r.request.method
+    k=u.path.split('/')[-1]
+    if u.netloc==url.split('//')[1]:
+        return r.continue_()
+    if u.netloc!='127.0.0.1:54321':
+        external.append(u.hostname)
+        return r.abort()
+    if method=='OPTIONS':return r.fulfill(headers=headers,body='')
+    if k=='restaurants' and method=='GET':
+        return r.fulfill(json=[],headers=headers)
+    if k=='registration_applications' and method=='GET':
+        if fail_status:return r.fulfill(status=503,json={'message':'Fixture status unavailable'},headers=headers)
+        return r.fulfill(json=applications,headers=headers)
+    if u.path.startswith('/rest/v1/rpc/'):
+        payload=json.loads(r.request.post_data or '{}')
+        if k=='is_platform_user':
+            return r.fulfill(json=False,headers=headers)
+        if k=='get_my_pending_manager_invitations':
+            return r.fulfill(json=[],headers=headers)
+        if k=='create_registration_application':
+            attempts.append(k)
+            expected={f:base_application[f] for f in ['business_name','public_slug','owner_name','contact_email','contact_phone','address','latitude','longitude']}
+            assert payload==expected,(payload,expected)
+            if reject_create:
+                reject_create=False
+                return r.fulfill(status=409,json={'message':'Fixture application conflict'},headers=headers)
+            creates.append(payload)
+            applications[:] = [dict(base_application)]
+            return r.fulfill(json='fixture-app',headers=headers)
+        if k=='submit_registration_application':
+            assert payload=={'application_id':'fixture-app'},payload
+            submits.append(payload)
+            applications[0]['status']='PENDING_APPROVAL'
+            return r.fulfill(json=None,headers=headers)
+        if k=='has_tenant_permission':
+            return r.fulfill(json=False,headers=headers)
+        attempts.append('unexpected:'+k)
+        return r.abort()
+    if method not in ('GET','HEAD') and u.path!='/auth/v1/token':
+        attempts.append('unexpected:'+u.path)
+        return r.abort()
+    return mock(r,url)
+
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(args=['--disable-gpu'])
+    page=browser.new_page(viewport={'width':1440,'height':960},reduced_motion='reduce')
+    page.set_default_timeout(15000)
+    page.route('**/*',handler)
+    page.route_web_socket('**/*',lambda ws:None)
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    def shot(name,width,height=960):
+        page.set_viewport_size({'width':width,'height':height})
+        page.wait_for_timeout(150)
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(name,page.evaluate('document.documentElement.scrollWidth'))
+        page.screenshot(path=out/(name+'.png'),animations='disabled')
+    try:
+        page.goto(url)
+        expect(page.get_by_role('heading',name='Run your restaurant. Serve your guests.')).to_be_visible()
+        expect(page.get_by_text('Illustrative example',exact=True)).to_be_visible()
+        assert '$4,284' not in page.locator('body').inner_text() and 'Live service' not in page.locator('body').inner_text()
+        assert page.locator('.landing-hero-visual img').evaluate('(img)=>img.complete && img.naturalWidth>0')
+        shot('landing-desktop',1440)
+        shot('landing-mobile',390,844)
+        shot('landing-320',320,720)
+        page.get_by_role('link',name='Features',exact=True).click()
+        expect(page.get_by_role('heading',name='Tools for every part of service')).to_be_in_viewport()
+        shot('features-mobile',390,844)
+        page.get_by_role('link',name='Workflow',exact=True).click()
+        expect(page.get_by_role('heading',name='From registration to service')).to_be_in_viewport()
+        page.get_by_role('link',name='Pricing',exact=True).click()
+        expect(page.get_by_role('heading',name='Plans and onboarding')).to_be_in_viewport()
+        page.get_by_role('link',name='Start registration').click()
+        expect(page).to_have_url(url+'/signup')
+        page.goto(url)
+        page.get_by_role('link',name='Sign in',exact=True).click()
+        expect(page).to_have_url(url+'/login')
+        print('PASS landing mobile and desktop, image, illustrative workflow, anchors, pricing disclosure and original auth links',flush=True)
+        page.set_viewport_size({'width':1440,'height':960})
+        page.locator('input[type=email]').first.fill(user['email'])
+        page.locator('input[type=password]').first.fill('LocalOnly123!')
+        page.get_by_label('Keep me signed in').check(force=True)
+        page.locator('button.login-submit').click()
+        expect(page.get_by_role('heading',name='No workspace yet')).to_be_visible()
+        page.get_by_role('link',name='Register your restaurant').click()
+        expect(page.get_by_role('heading',name='Register your restaurant')).to_be_visible()
+        expect(page.get_by_label('Account email')).to_have_value(user['email'])
+        assert page.get_by_label('Account email').get_attribute('readonly') is not None
+        page.get_by_role('button',name='Submit for approval').click()
+        assert not attempts,attempts
+        page.get_by_label('Restaurant name').fill('Fixture Bistro')
+        page.get_by_label('Public URL slug').fill('Fixture Bistro')
+        expect(page.get_by_label('Public URL slug')).to_have_value('fixture-bistro')
+        page.get_by_label('Owner name').fill('Fixture Owner')
+        page.get_by_label('Contact phone').fill('0700000000')
+        page.get_by_label('Restaurant address / city').fill('Fixture Avenue')
+        expect(page.get_by_text('Required details entered')).to_be_visible()
+        assert not any(host=='unpkg.com' for host in external),external
+        shot('registration-desktop',1440)
+        page.get_by_label('Workspace appearance').select_option('dark')
+        shot('registration-dark',1440)
+        page.get_by_label('Workspace appearance').select_option('light')
+        shot('registration-mobile',390,844)
+        page.get_by_role('button',name='Choose a map pin').click()
+        expect(page.get_by_label('Latitude')).to_be_visible()
+        page.get_by_label('Latitude').fill('0.3476')
+        page.get_by_label('Longitude').fill('32.5825')
+        page.get_by_role('button',name='Hide map').click()
+        button=page.get_by_role('button',name='Submit for approval')
+        button.evaluate('(el)=>{el.click();el.click()}')
+        expect(page.get_by_role('alert')).to_contain_text('Fixture application conflict')
+        assert attempts==['create_registration_application'] and not creates and not submits,attempts
+        expect(page.get_by_label('Restaurant name')).to_have_value('Fixture Bistro')
+        button.evaluate('(el)=>{el.click();el.click()}')
+        expect(page.get_by_role('heading',name='Approval pending')).to_be_visible()
+        assert len(creates)==1 and len(submits)==1, (creates,submits)
+        assert attempts==['create_registration_application','create_registration_application'],attempts
+        shot('status-mobile',390,844)
+        shot('status-desktop',1440)
+        print('PASS registration validation, retained form on rejection, optional map coordinates, one explicit create and submit, account email, original payload',flush=True)
+        for st,title,reason in [('PENDING_VERIFICATION','Verification pending',None),('MORE_INFORMATION_REQUIRED','More information required','Fixture request: confirm address.'),('REJECTED','Application not approved','Fixture decision: application incomplete.'),('APPROVED','Application approved',None)]:
+            applications[0].update(status=st,decision_reason=reason)
+            page.get_by_role('button',name='Refresh status').click()
+            expect(page.get_by_role('heading',name=title)).to_be_visible()
+            if reason:expect(page.get_by_text(reason,exact=True)).to_be_visible()
+        fail_status=True
+        page.get_by_role('button',name='Refresh status').click()
+        expect(page.get_by_role('alert')).to_contain_text('Fixture status unavailable')
+        expect(page.get_by_role('heading',name='Application approved')).to_be_visible()
+        fail_status=False
+        applications[0].update(status='MORE_INFORMATION_REQUIRED',decision_reason='Fixture address request')
+        page.goto(url+'/application-status')
+        expect(page.get_by_role('heading',name='More information required')).to_be_visible()
+        expect(page.get_by_text('Fixture address request',exact=True)).to_be_visible()
+        shot('status-information',1440)
+        assert len(creates)==1 and len(submits)==1
+        assert not errors,errors
+        print('PASS five actual application statuses, decision reasons, direct protected status route, failed refresh retains last known state; no live requests',flush=True)
+    except Exception:
+        print('UI-014 diagnostic:',page.url,page.locator('body').inner_text()[:2000],errors,attempts,external,flush=True)
+        page.screenshot(path=out/'failed.png',animations='disabled')
+        raise
+    finally:
+        browser.close()
