@@ -27,6 +27,10 @@ jobs:
           npm audit --json > "$RUNNER_TEMP/ui-audit-all.json" || true
           npm audit --omit=dev --json > "$RUNNER_TEMP/ui-audit-runtime.json" || true
           node --input-type=module -e 'import fs from "node:fs"; for (const scope of ["all", "runtime"]) { const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/ui-audit-"+scope+".json")); if(!a.metadata || !a.vulnerabilities) throw new Error("Audit unavailable: "+scope); console.log(scope, JSON.stringify(a.metadata.vulnerabilities)); for(const [name,v] of Object.entries(a.vulnerabilities)) console.log(JSON.stringify({name,severity:v.severity,direct:v.isDirect,range:v.range,via:v.via,fixAvailable:v.fixAvailable})); }'
+      - name: Block all known npm dependency advisories (including development)
+        run: npm audit --audit-level=low
+      - name: Verify ESLint can resolve project configuration
+        run: ./node_modules/.bin/eslint --print-config src/main.tsx > "$RUNNER_TEMP/ui-eslint-config.json"
       - name: Static routes and permission guards
         run: node --test --test-name-pattern='frontend route surface|protected workspaces' tests/acceptance.test.mjs
       - name: UI-005 numeric reconciliation
@@ -138,6 +142,30 @@ jobs:
           path: /tmp/ui011/*.png
           if-no-files-found: ignore
           retention-days: 7
-      - name: Block critical runtime advisories
+      - name: Block all known runtime advisories
         if: always()
-        run: npm audit --omit=dev --audit-level=critical
+        run: npm audit --omit=dev --audit-level=low
+  windows-toolchain:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+      VITE_SUPABASE_ANON_KEY: fixture
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install locked dependencies on Windows
+        run: npm ci --no-audit --no-fund
+      - name: Audit Windows dependency inventory
+        run: npm audit --audit-level=low
+      - name: Resolve ESLint configuration on Windows
+        run: npm exec --no -- eslint --print-config src/main.tsx > "$env:RUNNER_TEMP/ui-eslint-config.json"
+      - name: Build fixture application on Windows
+        run: npm run build
+      - name: Verify fixture exclusion from Windows build
+        run: node --test tests/ui_011_isolation.test.mjs
