@@ -788,3 +788,6 @@ code {
 .fp-workspace :is(h1,h2,h3), .public-ordering :is(h1,h2,h3), .landing-page :is(h1,h2,h3) { font-optical-sizing: auto; }
 .fp-workspace :is(input,textarea,select,button), .public-ordering :is(input,textarea,select,button) { font-family: var(--sans); }
 .fp-workspace .MuiDataGrid-root, .fp-workspace .MuiTableCell-root { font-variant-numeric: tabular-nums; }
+
+/* Semantic UI supplies its own heading family; apply FairPrice to all headings. */
+h3,h4,h5,h6 { font-family: var(--heading); }
