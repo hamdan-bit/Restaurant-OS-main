@@ -160,6 +160,11 @@ with sync_playwright() as pw:
         page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
         page.evaluate("document.documentElement.dataset.theme='dark'")
         assert_glass(page, "public ordering dark", ".public-ordering", ".public-hero")
+        # Dark glass must pair with light on-surface text, not the former light-theme ink.
+        assert page.locator('.public-hero h1').evaluate("e=>getComputedStyle(e).color") == 'rgb(248, 242, 236)'
+        assert page.locator('.menu-card .header').first.evaluate("e=>getComputedStyle(e).color") == 'rgb(248, 242, 236)'
+        assert page.locator('.menu-card .description').first.evaluate("e=>getComputedStyle(e).color") == 'rgb(216, 205, 195)'
+        assert page.locator('.dietary-filter-pill.is-selected').evaluate("e=>getComputedStyle(e).backgroundColor") == 'rgb(140, 48, 27)'
         shot(page,"menu-dark",1440,980)
         page.evaluate("document.documentElement.dataset.theme='light'")
         print("PASS public menu search, combined category and dietary filters, reset, broken image, responsive states",flush=True)
