@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import FoodLoader from '../components/FoodLoader'
+import { useLandingMotion } from '../internal/hooks/useLandingMotion'
 import { Link } from 'react-router-dom'
 import { ArrowRight, BookOpen, BarChart3, Check, ChefHat, CircleCheck, ClipboardList, QrCode, Users, Utensils } from 'lucide-react'
 import './Landing.css'
@@ -13,6 +14,7 @@ const features = [
 
 export default function Landing() {
   const [imagePending, setImagePending] = useState(true)
+  const { active, anchor } = useLandingMotion()
   const content = useRef<HTMLElement>(null)
   useEffect(() => {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -48,9 +50,9 @@ export default function Landing() {
             <span>FairPrice <small>Restaurant OS</small></span>
           </Link>
           <div className="landing-nav-links">
-            <a href="#features">Features</a>
-            <a href="#workflow">Workflow</a>
-            <a href="#pricing">Pricing</a>
+            <a href="#features" aria-current={active === 'features' ? 'location' : undefined} onClick={event => anchor(event, 'features')}>Features</a>
+            <a href="#workflow" aria-current={active === 'workflow' ? 'location' : undefined} onClick={event => anchor(event, 'workflow')}>Workflow</a>
+            <a href="#pricing" aria-current={active === 'pricing' ? 'location' : undefined} onClick={event => anchor(event, 'pricing')}>Pricing</a>
           </div>
           <div className="landing-nav-actions">
             <Link className="landing-signin" to="/login">Sign in</Link>
@@ -66,7 +68,7 @@ export default function Landing() {
             <p className="landing-intro">Menus, orders, kitchen service, staff and reports — in one place.</p>
             <div className="landing-hero-actions">
               <Link to="/signup" className="landing-primary-cta">Register your restaurant <ArrowRight size={18} aria-hidden="true" /></Link>
-              <a className="landing-secondary-cta" href="#workflow">See how it works</a>
+              <a className="landing-secondary-cta" href="#workflow" onClick={event => anchor(event, 'workflow')}>See how it works</a>
             </div>
             <p className="landing-approval-note"><CircleCheck size={18} aria-hidden="true" /> Restaurant registration requires approval.</p>
           </div>
@@ -88,13 +90,13 @@ export default function Landing() {
           </figure>
         </section>
         <section className="landing-features" data-scroll-reveal id="features" aria-labelledby="features-title">
-          <div className="landing-section-heading"><h2 id="features-title">Tools for every part of service</h2></div>
+          <div className="landing-section-heading"><h2 id="features-title" tabIndex={-1}>Tools for every part of service</h2></div>
           <div className="landing-feature-grid">
             {features.map(({ icon: Icon, title, description }) => <article className="landing-feature-card" key={title}><span className="landing-feature-icon"><Icon size={24} aria-hidden="true" /></span><h3>{title}</h3><p>{description}</p></article>)}
           </div>
         </section>
         <section className="landing-workflow" data-scroll-reveal id="workflow" aria-labelledby="workflow-title">
-          <div className="landing-section-heading"><h2 id="workflow-title">From registration to service</h2></div>
+          <div className="landing-section-heading"><h2 id="workflow-title" tabIndex={-1}>From registration to service</h2></div>
           <ol className="landing-steps">
             <li><BookOpen size={25} aria-hidden="true" /><h3>Create an account</h3><p>Sign up, verify your email, and register.</p></li>
             <li><ClipboardList size={25} aria-hidden="true" /><h3>Application review</h3><p>We review your application and available plan.</p></li>
@@ -102,7 +104,7 @@ export default function Landing() {
           </ol>
         </section>
         <section className="landing-pricing" data-scroll-reveal id="pricing" aria-labelledby="pricing-title">
-          <div><h2 id="pricing-title">Plans and onboarding</h2><p>We confirm available plans and pricing during onboarding.</p></div>
+          <div><h2 id="pricing-title" tabIndex={-1}>Plans and onboarding</h2><p>We confirm available plans and pricing during onboarding.</p></div>
           <Link className="landing-primary-cta" to="/signup">Start registration <ArrowRight size={18} aria-hidden="true" /></Link>
         </section>
       </main>

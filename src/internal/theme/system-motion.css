@@ -1,0 +1,93 @@
+/* UI-017: a shared interaction language. Motion drives viewport/group staging and
+   fragment navigation; CSS handles high-frequency control feedback cheaply. */
+:root {
+  --motion-ui-fast: 150ms;
+  --motion-ui-standard: 240ms;
+  --motion-ui-emphasis: 360ms;
+  --motion-ui-ease: cubic-bezier(.22,.8,.22,1);
+  --motion-ui-press: .97;
+}
+.landing-nav-links a { position: relative; border-radius: 10px; }
+.landing-nav-links a::after {
+  content: ''; position: absolute; height: 2px; bottom: 6px; left: 12px; right: 12px;
+  border-radius: 3px; background: var(--lp-accent); opacity: 0; transform: scaleX(.35);
+}
+.landing-nav-links a[aria-current='location'] {
+  color: var(--lp-accent); background: rgba(163,59,36,.09);
+}
+.landing-nav-links a[aria-current='location']::after { opacity: 1; transform: scaleX(1); }
+.landing-page [id$='-title'][tabindex='-1']:focus { outline-offset: 5px; }
+.landing-page [id$='-title'][tabindex='-1']:focus:not(:focus-visible) { outline: none; }
+/* All component families share short state changes, not artificial delays. */
+@media (prefers-reduced-motion: no-preference) {
+  .landing-nav-links a, .landing-nav-links a::after {
+    transition: color var(--motion-ui-fast) var(--motion-ui-ease),
+      background-color var(--motion-ui-fast) var(--motion-ui-ease),
+      opacity var(--motion-ui-fast) var(--motion-ui-ease),
+      transform var(--motion-ui-standard) var(--motion-ui-ease);
+  }
+  :is(.fp-workspace,.public-ordering,.landing-page,.login-page,.signup-page)
+    :is(button:not(:disabled):not([aria-disabled='true']), a[href].ui.button, a[href].landing-primary-cta, a[href].landing-secondary-cta, .fp-links a, .profile-edit-button) {
+    transition: background-color var(--motion-ui-fast) var(--motion-ui-ease),
+      color var(--motion-ui-fast) var(--motion-ui-ease),
+      border-color var(--motion-ui-fast) var(--motion-ui-ease),
+      box-shadow var(--motion-ui-fast) var(--motion-ui-ease),
+      opacity var(--motion-ui-fast) var(--motion-ui-ease),
+      transform var(--motion-ui-fast) var(--motion-ui-ease);
+  }
+  :is(.fp-workspace,.public-ordering,.landing-page,.login-page,.signup-page)
+    :is(button:not(:disabled):not([aria-disabled='true']), a[href].ui.button, a[href].landing-primary-cta, a[href].landing-secondary-cta):active {
+    transform: scale(var(--motion-ui-press));
+  }
+  :is(.fp-workspace,.public-ordering,.landing-page,.login-page,.signup-page)
+    :is(input,textarea,select,.MuiOutlinedInput-root,.ui.input,.public-search-input) {
+    transition: border-color var(--motion-ui-fast) var(--motion-ui-ease),
+      background-color var(--motion-ui-fast) var(--motion-ui-ease),
+      box-shadow var(--motion-ui-fast) var(--motion-ui-ease);
+  }
+  :is(.fp-workspace,.public-ordering,.landing-page)
+    :is(.MuiCard-root,.fp-glass-metric,.ui.card,.menu-card,.fp-onboarding-card,.fp-onboarding fieldset,.landing-feature-card,.landing-steps > li) {
+    transition: box-shadow var(--motion-ui-standard) var(--motion-ui-ease),
+      border-color var(--motion-ui-standard) var(--motion-ui-ease),
+      background-color var(--motion-ui-standard) var(--motion-ui-ease);
+  }
+  .fp-workspace :is(.MuiDataGrid-row,.MuiTableRow-root,.ui.table tbody tr,.platform-table-row,.owner-list-row,.manager-order),
+  .public-ordering .cart-line {
+    transition: background-color var(--motion-ui-fast) var(--motion-ui-ease),
+      border-color var(--motion-ui-fast) var(--motion-ui-ease);
+  }
+  .fp-workspace :is(.MuiChip-root,.ui.label,.manager-pill,.manager-seat-chip),
+  .public-ordering :is(.dietary-filter-pill,.dietary-badge,.payment-method-card,.item-modifier-option,.tracking-steps span) {
+    transition: background-color var(--motion-ui-fast) var(--motion-ui-ease),
+      color var(--motion-ui-fast) var(--motion-ui-ease),
+      border-color var(--motion-ui-fast) var(--motion-ui-ease),
+      box-shadow var(--motion-ui-fast) var(--motion-ui-ease);
+  }
+  .fp-workspace :is(.profile-menu,.fp-notice,.fp-stock-panel),
+  .public-ordering :is(.public-loading-message,.public-result,.public-state),
+  :is(.login-page,.signup-page) :is(.login-recovery-notice,.signup-notice,.signup-success),
+  .shared-state-loading {
+    animation-duration: var(--motion-ui-standard);
+    animation-timing-function: var(--motion-ui-ease);
+  }
+  /* A card only lifts visually when it contains an actual interactive target.
+     Avoid scale/position changes on charts, table rows and dense read-only cards. */
+  @media (hover: hover) and (pointer: fine) {
+    :is(.fp-workspace,.public-ordering,.landing-page) :is(.MuiCard-root,.fp-glass-metric,.ui.card,.menu-card,.landing-feature-card):is(:hover,:focus-within) {
+      box-shadow: var(--fp-glass-shadow), 0 4px 16px rgba(57,39,26,.12);
+    }
+    .landing-feature-card:hover { transform: translateY(-3px); }
+    :is(.fp-workspace,.public-ordering,.landing-page) :is(button:not(:disabled):not([aria-disabled='true']),.ui.button:not(.disabled),.fp-links a):hover { opacity: .96; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-nav-links a::after,
+  :is(.fp-workspace,.public-ordering,.landing-page,.login-page,.signup-page) *,
+  :is(.fp-workspace,.public-ordering,.landing-page,.login-page,.signup-page) *::before,
+  :is(.fp-workspace,.public-ordering,.landing-page,.login-page,.signup-page) *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .landing-nav-links a[aria-current='location']::after { transform: none; }
+}

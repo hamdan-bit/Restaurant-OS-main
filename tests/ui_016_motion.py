@@ -39,3 +39,7 @@ with sync_playwright() as pw:
     expect(page.get_by_role('link',name='Register your restaurant')).to_be_visible()
     print('PASS UI-016 actual pending image, scroll reveal, reduced motion, image failure recovery',flush=True)
     browser.close()
+
+# Preserve the established workflow and run the new acceptance on the same bundle.
+import runpy
+runpy.run_path('tests/ui_017_motion.py', run_name='__main__')
