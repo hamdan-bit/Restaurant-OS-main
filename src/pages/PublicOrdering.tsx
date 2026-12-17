@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button, Card, Icon, Message, Segment } from 'semantic-ui-react'
+import { Search, UtensilsCrossed } from 'lucide-react'
 import FoodLoader from '../components/FoodLoader'
 import GoogleMapPicker from '../components/GoogleMapPicker'
 import {
@@ -198,10 +199,19 @@ function PublicOrderProvider({ children }: { children: ReactNode }) {
   return <PublicOrderContext.Provider value={value}>{children}</PublicOrderContext.Provider>
 }
 
+function MenuPhoto({ src, className = '', eager = false }: { src: string | null | undefined; className?: string; eager?: boolean }) {
+  const [failedSource, setFailedSource] = useState<string | null>(null)
+  return src && failedSource !== src
+    ? <img className={`public-menu-photo ${className}`} src={src} alt="" loading={eager ? 'eager' : 'lazy'} onError={() => setFailedSource(src)} />
+    : <div className={`public-menu-photo menu-image-placeholder ${className}`} aria-hidden="true"><UtensilsCrossed size={36} strokeWidth={1.4} /></div>
+}
+
 function PublicLayout({ children }: { children: ReactNode }) {
   const { restaurant, cart } = usePublicOrder()
   const { restaurantSlug } = useParams()
-  const { search } = useLocation()
+  const { search, pathname } = useLocation()
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }) }, [pathname])
+  const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0)
   return (
     <div className="public-ordering">
       <header className="public-header">
@@ -212,9 +222,10 @@ function PublicLayout({ children }: { children: ReactNode }) {
           <span><strong>{restaurant?.name ?? 'FairPrice Restaurant'}</strong><small>Order online</small></span>
         </Link>
         <Button as={Link} to={`/r/${restaurantSlug}/cart${search}`} basic className="cart-link">
-          <Icon name="shopping basket" /> Cart <b>{cart.reduce((sum, line) => sum + line.quantity, 0)}</b>
+          <Icon name="shopping basket" /> Cart <b>{cartCount}</b>
         </Button>
       </header>
+      <span className="public-sr-only" role="status" aria-live="polite">{cartCount} {cartCount === 1 ? 'item' : 'items'} in cart</span>
       {children}
       <footer className="public-footer">Powered by FairPrice Restaurant OS</footer>
     </div>
@@ -238,6 +249,8 @@ function MenuPage() {
   const navigate = useNavigate()
   const [showMap, setShowMap] = useState(false)
   const [activeDietary, setActiveDietary] = useState<string>('ALL')
+  const [menuQuery, setMenuQuery] = useState('')
+  const [activeCategory, setActiveCategory] = useState('ALL')
   const [reorderingId, setReorderingId] = useState<string | null>(null)
   const recentOrders = useMemo(() => readRecentOrders(restaurantSlug), [restaurantSlug])
   const [distanceKm, setDistanceKm] = useState<number | null>(null)
@@ -312,10 +325,24 @@ function MenuPage() {
     return DIETARY_TAG_OPTIONS.filter((t) => present.has(t.id))
   }, [menu])
 
+  const availableCategories = useMemo(() => categories.filter((category) => menu.some((item) => item.category_id === category.id)), [categories, menu])
+  const hasUncategorized = menu.some((item) => !categories.some((category) => category.id === item.category_id))
   const filteredMenu = useMemo(() => {
-    if (activeDietary === 'ALL') return menu
-    return menu.filter((item) => (item.dietary_tags ?? []).includes(activeDietary))
-  }, [menu, activeDietary])
+    const query = menuQuery.trim().toLocaleLowerCase()
+    return menu.filter((item) => {
+      const category = categories.find((entry) => entry.id === item.category_id)
+      const inCategory = activeCategory === 'ALL' || (activeCategory === 'OTHER' ? !category : item.category_id === activeCategory)
+      const inDietary = activeDietary === 'ALL' || (item.dietary_tags ?? []).includes(activeDietary)
+      const matchesQuery = !query || [item.name, item.description, category?.name].some((value) => value?.toLocaleLowerCase().includes(query))
+      return inCategory && inDietary && matchesQuery
+    })
+  }, [menu, categories, activeCategory, activeDietary, menuQuery])
+
+  const resetFilters = () => {
+    setMenuQuery('')
+    setActiveCategory('ALL')
+    setActiveDietary('ALL')
+  }
 
   const groupedSections = useMemo(() => {
     const sections: Array<{ id: string; title: string; items: MenuItem[] }> = []
@@ -373,9 +400,8 @@ function MenuPage() {
   if (error || !restaurant) return <PublicUnavailable />
 
   return (
-    <main className="public-main">
+    <main className={`public-main public-menu-page${cart.length ? ' has-cart' : ''}`}>
       <section className="public-hero">
-        <p className="public-eyebrow">WELCOME TO {restaurant.name.toUpperCase()}</p>
         <h1>Choose something delicious</h1>
         <p>{restaurant.address ?? 'Freshly prepared, made for your table.'}</p>
         {(restaurant.latitude != null && restaurant.longitude != null) || restaurant.address ? (
@@ -455,11 +481,27 @@ function MenuPage() {
           </div>
         </section>
       )}
-      {availableDietaryTags.length > 0 && (
+      {menu.length > 0 && <section className="public-menu-filters" aria-label="Menu filters">
+        <div className="public-filter-fields">
+          <label className="public-search-field">
+            <span>Search menu</span>
+            <span className="public-search-input"><Search size={18} aria-hidden="true" /><input type="search" value={menuQuery} onChange={(event) => setMenuQuery(event.target.value)} placeholder="Find a dish or drink" /></span>
+          </label>
+          <label className="public-category-field">
+            <span>Category</span>
+            <select aria-label="Category" value={activeCategory} onChange={(event) => setActiveCategory(event.target.value)}>
+              <option value="ALL">All categories</option>
+              {availableCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+              {hasUncategorized && <option value="OTHER">Other items</option>}
+            </select>
+          </label>
+        </div>
+        {availableDietaryTags.length > 0 && (
         <div className="dietary-filter-bar" role="group" aria-label="Filter by dietary preference">
           <button
             type="button"
             className={`dietary-filter-pill${activeDietary === 'ALL' ? ' is-selected' : ''}`}
+            aria-pressed={activeDietary === 'ALL'}
             onClick={() => setActiveDietary('ALL')}
           >
             All
@@ -469,14 +511,20 @@ function MenuPage() {
               key={tag.id}
               type="button"
               className={`dietary-filter-pill${activeDietary === tag.id ? ' is-selected' : ''}`}
+              aria-pressed={activeDietary === tag.id}
               onClick={() => setActiveDietary(tag.id)}
             >
               {tag.label}
             </button>
           ))}
         </div>
-      )}
-      {menu.length === 0 ? <div className="empty-menu"><h2>Menu coming soon</h2><p>There are no published items available yet.</p></div> : groupedSections.map((section) => (
+        )}
+        <div className="public-filter-results">
+          <span role="status" aria-live="polite">{filteredMenu.length} {filteredMenu.length === 1 ? 'item' : 'items'} available</span>
+          {(menuQuery || activeCategory !== 'ALL' || activeDietary !== 'ALL') && <button type="button" className="public-reset-filters" onClick={resetFilters}>Clear filters</button>}
+        </div>
+      </section>}
+      {menu.length === 0 ? <div className="empty-menu"><h2>Menu coming soon</h2><p>There are no published items available yet.</p></div> : filteredMenu.length === 0 ? <div className="empty-menu public-no-matches"><h2>No matching menu items</h2><p>Try another search or clear your filters.</p><Button basic onClick={resetFilters}>Reset filters</Button></div> : groupedSections.map((section) => (
         <section className="menu-section" key={section.id}>
           <h2>{section.title}</h2>
           <div className="menu-grid">
@@ -485,7 +533,7 @@ function MenuPage() {
               const hasRequired = groups.some((g) => g.required)
               return (
                 <Card className="menu-card" key={item.id}>
-                  {item.image_url ? <img src={item.image_url} alt="" /> : <div className="menu-image-placeholder" aria-hidden="true">🍽️</div>}
+                  <MenuPhoto src={item.image_url} />
                   <Card.Content className="menu-card-body">
                     <Card.Header as="h3">{item.name}</Card.Header>
                     {(item.dietary_tags?.length ?? 0) > 0 && (
@@ -514,7 +562,7 @@ function MenuPage() {
                           Choose options
                         </Button>
                       ) : (
-                        <Button primary size="small" onClick={() => add(item)}>Add</Button>
+                        <Button primary size="small" aria-label={`Add ${item.name} to cart`} onClick={() => add(item)}>Add</Button>
                       )}
                     </div>
                   </Card.Content>
@@ -524,14 +572,15 @@ function MenuPage() {
           </div>
         </section>
       ))}
-      {cart.length > 0 && <Button as={Link} to={`/r/${restaurantSlug}/cart${search}`} className="floating-cart">View cart · {formatMoney(cart.reduce((sum, line) => sum + lineUnitPrice(line) * line.quantity, 0), currency)}</Button>}
+      {cart.length > 0 && <Button as={Link} to={`/r/${restaurantSlug}/cart${search}`} className="floating-cart"><Icon name="shopping basket" /><span>View cart · {cart.reduce((sum, line) => sum + line.quantity, 0)} items</span><strong>{formatMoney(cart.reduce((sum, line) => sum + lineUnitPrice(line) * line.quantity, 0), currency)}</strong></Button>}
     </main>
   )
 }
 
 function ItemPage() {
-  const { menu, currency, add } = usePublicOrder()
-  const { restaurantSlug, itemId } = useParams()
+  const { menu, currency, add, loading } = usePublicOrder()
+  const { restaurantSlug, '*': publicPath } = useParams()
+  const itemId = publicPath?.split('/')[1]
   const { search } = useLocation()
   const navigate = useNavigate()
   const item = menu.find((entry) => entry.id === itemId)
@@ -539,6 +588,7 @@ function ItemPage() {
   const [notes, setNotes] = useState('')
   const [selectedByGroup, setSelectedByGroup] = useState<Record<string, string[]>>({})
   const [modError, setModError] = useState<string | null>(null)
+  if (loading) return <main className="public-main" role="status"><div className="public-loading-message"><FoodLoader /><p>Loading menu item…</p></div></main>
   if (!item) return <PublicUnavailable />
 
   const modifierGroups = parseModifierGroups(item)
@@ -587,7 +637,7 @@ function ItemPage() {
   }
 
   return <main className="public-main detail-page"><Button as={Link} to={`/r/${restaurantSlug}${search}`} basic className="back-link"><Icon name="arrow left" /> Back to menu</Button>
-    {item.image_url ? <img className="detail-image" src={item.image_url} alt="" /> : <div className="detail-image menu-image-placeholder" aria-hidden="true">🍽️</div>}
+    <MenuPhoto src={item.image_url} className="detail-image" eager />
     <p className="public-eyebrow">MENU ITEM</p><h1>{item.name}</h1>
     {(item.dietary_tags?.length ?? 0) > 0 && (
       <div className="dietary-badge-row" style={{ marginBottom: 8 }}>
@@ -613,6 +663,7 @@ function ItemPage() {
                   key={opt.id}
                   type="button"
                   className={`item-modifier-option${isSelected ? ' is-selected' : ''}`}
+                  aria-pressed={isSelected}
                   onClick={() => toggleOption(group, opt.name)}
                 >
                   <span>{opt.name}</span>
@@ -634,8 +685,23 @@ function CartPage() {
   const { cart, setQuantity, total, currency } = usePublicOrder()
   const { restaurantSlug } = useParams()
   const { search } = useLocation()
-  return <main className="public-main"><div className="page-heading"><div><p className="public-eyebrow">YOUR ORDER</p><h1>Review your cart</h1></div><Link to={`/r/${restaurantSlug}${search}`}>Add more</Link></div>
-    {cart.length === 0 ? <div className="empty-menu"><h2>Your cart is empty</h2><Button as={Link} to={`/r/${restaurantSlug}${search}`} primary className="primary-button inline-button">Browse menu</Button></div> : <><div className="cart-list">{cart.map((line) => <div className="cart-line" key={line.lineKey}><div><h3>{line.item.name}</h3>{line.modifiers.length > 0 && <p className="cart-line-mods">{line.modifiers.map((m) => `${m.groupName}: ${m.optionName}`).join(' · ')}</p>}<p>{line.notes || 'No special notes'}</p></div><strong>{formatMoney(lineUnitPrice(line) * line.quantity, currency)}</strong><div className="quantity-row compact"><Button basic icon="minus" aria-label={`Decrease ${line.item.name} quantity`} onClick={() => setQuantity(line.lineKey, line.quantity - 1)} /><b>{line.quantity}</b><Button basic icon="plus" aria-label={`Increase ${line.item.name} quantity`} onClick={() => setQuantity(line.lineKey, line.quantity + 1)} /></div></div>)}</div><div className="cart-total"><span>Total</span><strong>{formatMoney(total, currency)}</strong></div><Button as={Link} to={`/r/${restaurantSlug}/checkout${search}`} primary className="primary-button checkout-button">Continue to checkout</Button></>}
+  const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0)
+  return <main className="public-main public-cart-page">
+    <div className="page-heading"><div><h1>Review your cart</h1><p>{itemCount} {itemCount === 1 ? 'item' : 'items'}</p></div><Link to={`/r/${restaurantSlug}${search}`}>Add more</Link></div>
+    {cart.length === 0 ? <div className="empty-menu"><h2>Your cart is empty</h2><Button as={Link} to={`/r/${restaurantSlug}${search}`} primary className="primary-button inline-button">Browse menu</Button></div> :
+      <div className="public-cart-layout">
+        <div className="cart-list">{cart.map((line) => <article className="cart-line" key={line.lineKey}>
+          <MenuPhoto src={line.item.image_url} className="cart-photo" />
+          <div className="cart-line-description"><h3>{line.item.name}</h3>
+            {line.modifiers.length > 0 && <p className="cart-line-mods">{line.modifiers.map((m) => `${m.groupName}: ${m.optionName}`).join(' · ')}</p>}
+            {line.notes && <p>{line.notes}</p>}
+            <small>{formatMoney(lineUnitPrice(line), currency)} each</small>
+          </div>
+          <strong>{formatMoney(lineUnitPrice(line) * line.quantity, currency)}</strong>
+          <div className="quantity-row compact"><Button basic icon="minus" aria-label={`Decrease ${line.item.name} quantity`} onClick={() => setQuantity(line.lineKey, line.quantity - 1)} /><b>{line.quantity}</b><Button basic icon="plus" aria-label={`Increase ${line.item.name} quantity`} onClick={() => setQuantity(line.lineKey, line.quantity + 1)} /></div>
+        </article>)}</div>
+        <aside className="public-cart-summary" aria-label="Order summary"><h2>Order summary</h2><div className="cart-total"><span>Total</span><strong>{formatMoney(total, currency)}</strong></div><Button as={Link} to={`/r/${restaurantSlug}/checkout${search}`} primary className="primary-button checkout-button">Continue to checkout</Button></aside>
+      </div>}
   </main>
 }
 
@@ -732,13 +798,13 @@ function CheckoutPage() {
   }
   if (!restaurant || cart.length === 0) return <CartPage />
   return <main className="public-main checkout-page"><Link to={`/r/${restaurantSlug}/cart${search}`} className="back-link">← Back to cart</Link><p className="public-eyebrow">CHECKOUT</p><h1>How would you like to order?</h1>
-    <form onSubmit={submit}><div className="order-type-toggle"><button type="button" className={`order-choice${orderType === 'DINE_IN' ? ' selected' : ''}`} onClick={() => setOrderType('DINE_IN')}>Dine in<small>Order to your table</small></button><button type="button" className={`order-choice${orderType === 'REMOTE' ? ' selected' : ''}`} onClick={() => setOrderType('REMOTE')}>Remote order<small>Pay before collection</small></button></div>
+    <form onSubmit={submit}><div className="order-type-toggle" role="group" aria-label="Order type"><button type="button" className={`order-choice${orderType === 'DINE_IN' ? ' selected' : ''}`} aria-pressed={orderType === 'DINE_IN'} onClick={() => setOrderType('DINE_IN')}>Dine in<small>Order to your table</small></button><button type="button" className={`order-choice${orderType === 'REMOTE' ? ' selected' : ''}`} aria-pressed={orderType === 'REMOTE'} onClick={() => setOrderType('REMOTE')}>Remote order<small>Pay before collection</small></button></div>
       {orderType === 'REMOTE' && (
         <>
-          <div className="form-grid"><label>Name<input value={name} onChange={(event) => setName(event.target.value)} required /></label><label>Phone<input value={phone} onChange={(event) => setPhone(event.target.value)} required /></label></div>
+          <div className="form-grid"><label>Name<input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required /></label><label>Phone<input type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} required /></label></div>
           <div className="fulfillment-toggle" role="group" aria-label="Remote order fulfillment">
-            <button type="button" className={`order-choice${fulfillment === 'PICKUP' ? ' selected' : ''}`} onClick={() => setFulfillment('PICKUP')}>Pickup<small>Collect at the counter</small></button>
-            <button type="button" className={`order-choice${fulfillment === 'DELIVERY' ? ' selected' : ''}`} onClick={() => setFulfillment('DELIVERY')}>Delivery<small>Drop a pin for your address</small></button>
+            <button type="button" className={`order-choice${fulfillment === 'PICKUP' ? ' selected' : ''}`} aria-pressed={fulfillment === 'PICKUP'} onClick={() => setFulfillment('PICKUP')}>Pickup<small>Collect at the counter</small></button>
+            <button type="button" className={`order-choice${fulfillment === 'DELIVERY' ? ' selected' : ''}`} aria-pressed={fulfillment === 'DELIVERY'} onClick={() => setFulfillment('DELIVERY')}>Delivery<small>Drop a pin for your address</small></button>
           </div>
           {fulfillment === 'DELIVERY' && (
             <div className="delivery-location-box">
@@ -794,9 +860,15 @@ function CheckoutPage() {
       )}
       <label className="field-label" htmlFor="order-notes">Order notes</label><textarea id="order-notes" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Anything we should know?" />
       {orderType === 'DINE_IN' && !qrToken && <p className="checkout-warning">Scan a valid table QR code before placing a dine-in order.</p>}
-      {error && <Message negative className="form-error" role="alert">{error}</Message>}<div className="checkout-summary"><span>Total to pay{loyaltyDiscount > 0 ? ` (saved ${formatMoney(loyaltyDiscount, currency)})` : ''}</span><strong>{formatMoney(finalTotal, currency)}</strong></div><Button primary type="submit" className="primary-button checkout-button" disabled={submitting || (orderType === 'DINE_IN' && !qrToken)} loading={submitting} aria-busy={submitting}>{submitting ? 'Placing order…' : orderType === 'REMOTE' ? `Continue to payment · ${formatMoney(finalTotal, currency)}` : `Place dine-in order · ${formatMoney(finalTotal, currency)}`}</Button>
+      {error && <Message negative className="form-error" role="alert">{error}</Message>}<div className="public-checkout-breakdown"><h2>Order summary</h2><ul>{cart.map((line) => <li key={line.lineKey}><span>{line.quantity} × {line.item.name}</span><strong>{formatMoney(lineUnitPrice(line) * line.quantity, currency)}</strong></li>)}</ul><div className="checkout-summary"><span>Total to pay{loyaltyDiscount > 0 ? ` (saved ${formatMoney(loyaltyDiscount, currency)})` : ''}</span><strong>{formatMoney(finalTotal, currency)}</strong></div></div><Button primary type="submit" className="primary-button checkout-button" disabled={submitting || (orderType === 'DINE_IN' && !qrToken)} loading={submitting} aria-busy={submitting}>{submitting ? 'Placing order…' : orderType === 'REMOTE' ? `Continue to payment · ${formatMoney(finalTotal, currency)}` : `Place dine-in order · ${formatMoney(finalTotal, currency)}`}</Button>
     </form>
   </main>
+}
+
+function usePublicOrderId() {
+  const { '*': publicPath } = useParams()
+  const [section, orderId] = (publicPath ?? '').split('/')
+  return section === 'order' ? (orderId ?? '') : ''
 }
 
 function readStoredOrder(orderId: string | undefined, state: unknown): PublicOrderResponse | null {
@@ -817,7 +889,7 @@ function OrderResultPage() {
   const location = useLocation()
   const { restaurantSlug } = useParams()
   const { currency } = usePublicOrder()
-  const orderId = location.pathname.split('/')[3]
+  const orderId = usePublicOrderId()
   const stored = readStoredOrder(orderId, location.state)
   if (!stored) return <PublicUnavailable />
   return (
@@ -847,7 +919,7 @@ function PaymentPendingPage() {
   const { restaurantSlug } = useParams()
   const [searchParams] = useSearchParams()
   const { currency } = usePublicOrder()
-  const orderId = location.pathname.split('/')[3]
+  const orderId = usePublicOrderId()
   const stored = readStoredOrder(orderId, location.state)
   const orderReference = stored?.orderReference ?? searchParams.get('ref') ?? ''
 
@@ -950,6 +1022,7 @@ function PaymentPendingPage() {
           <button
             type="button"
             className={`payment-method-card ${splitMode === 'FULL' ? 'selected' : ''}`}
+            aria-pressed={splitMode === 'FULL'}
             onClick={() => setSplitMode('FULL')}
           >
             <strong>Pay full balance</strong>
@@ -958,6 +1031,7 @@ function PaymentPendingPage() {
           <button
             type="button"
             className={`payment-method-card ${splitMode === 'SPLIT' ? 'selected' : ''}`}
+            aria-pressed={splitMode === 'SPLIT'}
             onClick={() => setSplitMode('SPLIT')}
           >
             <strong>Split the bill</strong>
@@ -1001,6 +1075,7 @@ function PaymentPendingPage() {
           <button
             type="button"
             className={`payment-method-card ${method === 'MOBILE_MONEY' ? 'selected' : ''}`}
+            aria-pressed={method === 'MOBILE_MONEY'}
             onClick={() => setMethod('MOBILE_MONEY')}
           >
             <strong>Mobile Money</strong>
@@ -1009,6 +1084,7 @@ function PaymentPendingPage() {
           <button
             type="button"
             className={`payment-method-card ${method === 'CARD' ? 'selected' : ''}`}
+            aria-pressed={method === 'CARD'}
             onClick={() => setMethod('CARD')}
           >
             <strong>Card Checkout</strong>
@@ -1064,7 +1140,7 @@ function PaymentPendingPage() {
 function PaymentStatusPage({ status }: { status: 'succeeded' | 'failed' }) {
   const { restaurantSlug } = useParams()
   const location = useLocation()
-  const orderId = location.pathname.split('/')[3]
+  const orderId = usePublicOrderId()
   const succeeded = status === 'succeeded'
   return (
     <main className="public-main public-result">
@@ -1133,7 +1209,7 @@ function TrackingPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const orderId = location.pathname.split('/')[3]
+  const orderId = usePublicOrderId()
   const stored = readStoredOrder(orderId, location.state)
 
   const initialRef = stored?.orderReference ?? searchParams.get('ref') ?? ''
@@ -1201,6 +1277,7 @@ function TrackingPage() {
           }}
         >
           <input
+            aria-label="Order reference"
             placeholder="e.g. FP-20261214-ABCD"
             value={refInput}
             onChange={(event) => setRefInput(event.target.value)}
@@ -1283,6 +1360,7 @@ function TrackingPage() {
               <span
                 key={step.key}
                 className={isCurrent ? 'current' : step.done ? 'done' : ''}
+                aria-current={isCurrent ? 'step' : undefined}
               >
                 {step.label}
               </span>
@@ -1389,7 +1467,8 @@ function TrackingPage() {
 }
 
 export function PublicOrderingRoutes() {
-  return <PublicOrderProvider><PublicLayout><PublicOrderingPage /></PublicLayout></PublicOrderProvider>
+  const { restaurantSlug } = useParams()
+  return <PublicOrderProvider key={restaurantSlug}><PublicLayout><PublicOrderingPage /></PublicLayout></PublicOrderProvider>
 }
 
 function PublicOrderingPage() {
@@ -1405,6 +1484,6 @@ function PublicOrderingPage() {
   if (pathname.endsWith('/not-taking-orders')) return <PublicEdgeState title="Restaurant is not taking orders" message="Ordering is temporarily paused. Please try again later." />
   if (pathname.endsWith('/ordering-unavailable')) return <PublicEdgeState title="Ordering unavailable" message="Online ordering is not available for this restaurant right now." />
   if (pathname.endsWith('/tracking')) return <TrackingPage />
-  if (pathname.includes('/item/')) return <ItemPage />
+  if (pathname.includes('/item/')) return <ItemPage key={pathname} />
   return <MenuPage />
 }
