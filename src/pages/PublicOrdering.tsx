@@ -209,7 +209,8 @@ function MenuPhoto({ src, className = '', eager = false }: { src: string | null 
 function PublicLayout({ children }: { children: ReactNode }) {
   const { restaurant, cart } = usePublicOrder()
   const { restaurantSlug } = useParams()
-  const { search } = useLocation()
+  const { search, pathname } = useLocation()
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }) }, [pathname])
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0)
   return (
     <div className="public-ordering">
@@ -864,6 +865,12 @@ function CheckoutPage() {
   </main>
 }
 
+function usePublicOrderId() {
+  const { '*': publicPath } = useParams()
+  const [section, orderId] = (publicPath ?? '').split('/')
+  return section === 'order' ? (orderId ?? '') : ''
+}
+
 function readStoredOrder(orderId: string | undefined, state: unknown): PublicOrderResponse | null {
   if (state && typeof state === 'object' && 'orderId' in state && 'orderReference' in state) {
     return state as PublicOrderResponse
@@ -882,7 +889,7 @@ function OrderResultPage() {
   const location = useLocation()
   const { restaurantSlug } = useParams()
   const { currency } = usePublicOrder()
-  const orderId = location.pathname.split('/')[3]
+  const orderId = usePublicOrderId()
   const stored = readStoredOrder(orderId, location.state)
   if (!stored) return <PublicUnavailable />
   return (
@@ -912,7 +919,7 @@ function PaymentPendingPage() {
   const { restaurantSlug } = useParams()
   const [searchParams] = useSearchParams()
   const { currency } = usePublicOrder()
-  const orderId = location.pathname.split('/')[3]
+  const orderId = usePublicOrderId()
   const stored = readStoredOrder(orderId, location.state)
   const orderReference = stored?.orderReference ?? searchParams.get('ref') ?? ''
 
@@ -1133,7 +1140,7 @@ function PaymentPendingPage() {
 function PaymentStatusPage({ status }: { status: 'succeeded' | 'failed' }) {
   const { restaurantSlug } = useParams()
   const location = useLocation()
-  const orderId = location.pathname.split('/')[3]
+  const orderId = usePublicOrderId()
   const succeeded = status === 'succeeded'
   return (
     <main className="public-main public-result">
@@ -1202,7 +1209,7 @@ function TrackingPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const orderId = location.pathname.split('/')[3]
+  const orderId = usePublicOrderId()
   const stored = readStoredOrder(orderId, location.state)
 
   const initialRef = stored?.orderReference ?? searchParams.get('ref') ?? ''

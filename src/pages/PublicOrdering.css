@@ -1150,3 +1150,42 @@
 @media (prefers-reduced-motion: reduce) {
   .public-ordering :where(button, a, .menu-card) { transition: none !important; animation: none !important; }
 }
+
+/* Public choices must override the older shared root button selector. */
+.public-ordering button.dietary-filter-pill,
+.public-ordering button.item-modifier-option,
+.public-ordering button.payment-method-card,
+.public-ordering button.split-preset-btn,
+.public-ordering button.public-map-toggle {
+  min-height: 44px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface-soft) !important;
+  color: var(--text-h) !important;
+}
+.public-ordering button.dietary-filter-pill.is-selected,
+.public-ordering button.item-modifier-option.is-selected,
+.public-ordering button.payment-method-card.selected,
+.public-ordering button.split-preset-btn.is-selected {
+  background: var(--accent-strong) !important;
+  border-color: var(--accent-strong) !important;
+  color: #fff !important;
+}
+.public-ordering button.dietary-filter-pill { border-radius: 999px !important; padding: 7px 15px !important; }
+.public-ordering button.item-modifier-option { justify-content: space-between !important; white-space: normal !important; text-align: left; padding: 10px 12px !important; }
+.public-ordering button.payment-method-card,
+.public-ordering button.order-choice {
+  display: grid !important; align-items: start !important; justify-content: stretch !important;
+  min-height: 72px !important; padding: 12px 14px !important; white-space: normal !important;
+}
+.public-ordering button.payment-method-card.selected small { color: #fff !important; }
+.public-ordering button.public-reset-filters { min-height: 44px !important; background: transparent !important; border-color: transparent !important; color: var(--accent-strong) !important; }
+.public-ordering .ui.button.floating-cart { background: var(--accent-gold) !important; color: #38281b !important; border: 1px solid transparent !important; padding: 13px 16px !important; min-height: 54px !important; }
+.public-ordering .ui.button.floating-cart span { min-width: 0; white-space: normal; text-align: left; }
+.public-ordering .ui.button.floating-cart strong { white-space: nowrap; }
+.public-ordering .order-type-toggle .selected,
+.public-ordering .fulfillment-toggle .selected { border-color: var(--accent) !important; box-shadow: 0 0 0 2px var(--accent-bg) !important; }
+.public-ordering .menu-card .ui.button { white-space: normal !important; }
+.public-ordering .quantity-row .ui.button { margin-right: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .public-ordering :where(button, a) { transform: none !important; }
+}

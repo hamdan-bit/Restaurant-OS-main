@@ -113,7 +113,7 @@ def shot(page,name,width=1440,height=980):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),name
     bounds=page.locator(".public-header").bounding_box()
     assert bounds and bounds["x"]>=-1 and bounds["x"]+bounds["width"]<=width+1
-    page.screenshot(path=out/(name+".png"),animations="disabled",full_page=True)
+    page.screenshot(path=out/(name+".png"),animations="disabled")
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),args=["--disable-gpu"])
@@ -129,6 +129,10 @@ with sync_playwright() as pw:
         expect(page.locator(".menu-card")).to_have_count(4)
         expect(page.locator(".menu-card").filter(has_text="Spiced tea").locator(".menu-image-placeholder")).to_be_visible()
         shot(page,"menu-desktop")
+        page.locator(".menu-section").first.scroll_into_view_if_needed()
+        page.evaluate("window.scrollBy(0, -90)")
+        shot(page,"menu-results-desktop")
+        page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
         page.get_by_role("searchbox",name="Search menu").fill("garden")
         expect(page.locator(".menu-card")).to_have_count(1)
         page.get_by_label("Category",exact=True).select_option("drinks")
@@ -136,6 +140,8 @@ with sync_playwright() as pw:
         page.get_by_role("button",name="Clear filters").click()
         page.get_by_role("button",name="Vegan",exact=True).click()
         expect(page.get_by_role("button",name="Vegan",exact=True)).to_have_attribute("aria-pressed","true")
+        colors=page.locator(".dietary-filter-pill").evaluate_all("els => els.map(el => getComputedStyle(el).backgroundColor)")
+        assert colors[0]!=colors[1] and colors[1]!=colors[2],colors
         expect(page.locator(".menu-card")).to_have_count(2)
         page.get_by_label("Category",exact=True).select_option("meals")
         expect(page.locator(".menu-card")).to_have_count(1)
@@ -145,6 +151,9 @@ with sync_playwright() as pw:
         expect(page.locator(".menu-card")).to_have_count(1)
         page.get_by_role("button",name="Clear filters").click()
         shot(page,"menu-mobile",390,844);shot(page,"menu-320",320,720)
+        page.locator(".menu-card").first.scroll_into_view_if_needed()
+        shot(page,"menu-results-mobile",390,844)
+        page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
         page.evaluate("document.documentElement.dataset.theme='dark'")
         shot(page,"menu-dark",1440,980)
         page.evaluate("document.documentElement.dataset.theme='light'")
@@ -189,7 +198,7 @@ with sync_playwright() as pw:
         page.get_by_role("link",name="Track your order").click()
         expect(page.get_by_role("heading",name="Kitchen is preparing your order")).to_be_visible()
         expect(page.locator('[aria-current="step"]')).to_have_text("Preparing")
-        assert status_requests[-1]["requested_order_reference"]=="FP-FIXTURE-DINE"
+        assert status_requests[-1]["requested_order_id"]=="fixture-dine" and status_requests[-1]["requested_order_reference"]=="FP-FIXTURE-DINE"
         shot(page,"tracking-mobile",390,844)
         print("PASS item deep link, required modifiers, quantity, cart reconciliation, rejected and successful fixture QR checkout, reference tracking",flush=True)
         page.goto(root+"?orderType=REMOTE")
@@ -245,7 +254,7 @@ with sync_playwright() as pw:
         assert not errors,errors
         print("PASS QR required, tenant cart reset, empty menu, edge routes, payment failure screen, manual tracking reference; no real requests",flush=True)
     except Exception:
-        print("UI-013 diagnostic:", page.url, page.locator("body").inner_text()[:2200], errors, unexpected,flush=True)
+        print("UI-013 diagnostic:", page.url, page.locator("body").inner_text()[:2200], errors, unexpected, status_requests[-3:],flush=True)
         page.screenshot(path=out/"failed.png",animations="disabled",full_page=True)
         raise
     finally:
