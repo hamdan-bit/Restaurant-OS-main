@@ -24,6 +24,7 @@ import RegistrationPage from './pages/RegistrationPage'
 import OwnerWorkspaceSection from './pages/OwnerWorkspaceSection'
 import Landing from './pages/Landing'
 import './index.css'
+import './internal/theme/glass-motion.css'
 
 const OwnerOverview = lazy(() => import('./pages/OwnerOverview'))
 

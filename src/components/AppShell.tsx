@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom'
 import '../internal/theme/motion.css'
+import useSurfaceEntry from '../internal/hooks/useSurfaceEntry'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import type { User } from '@supabase/supabase-js'
@@ -64,20 +65,7 @@ export default function AppShell({
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  useEffect(() => {
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (motion.matches) return
-    const entry = main.current?.animate(
-      [{ opacity: 0.9, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
-      { duration: 210, easing: 'ease-out' },
-    )
-    const cancel = () => entry?.cancel()
-    motion.addEventListener('change', cancel)
-    return () => {
-      cancel()
-      motion.removeEventListener('change', cancel)
-    }
-  }, [pathname])
+  useSurfaceEntry(main, pathname)
 
   const [profileOpen, setProfileOpen] = useState(false)
   const [profileModalOpen, setProfileModalOpen] = useState(false)

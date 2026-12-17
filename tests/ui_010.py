@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright, expect
 from ui_015_fonts import assert_brand_fonts
+from ui_016_glass import assert_glass
 from workspace_mock import data, mock, user
 
 url='http://127.0.0.1:5175'
@@ -118,6 +119,7 @@ with sync_playwright() as pw:
     page.locator('button.login-submit').click()
     expect(page.get_by_role('heading',name='Platform overview',exact=True)).to_be_visible(timeout=15000)
     assert_brand_fonts(page, 'platform overview')
+    assert_glass(page, "platform overview", '.fp-workspace', '[data-platform-stat]')
     stat('Pending approvals','4')
     stat('Estimated monthly plan value','150,000')
     expect(page.get_by_role('heading',name='Review queue')).to_be_visible()

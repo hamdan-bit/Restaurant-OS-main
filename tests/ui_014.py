@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
 from ui_015_fonts import assert_brand_fonts
+from ui_016_glass import assert_glass
 from workspace_mock import mock, user
 
 url='http://127.0.0.1:5175'
@@ -82,6 +83,7 @@ with sync_playwright() as pw:
         page.goto(url)
         expect(page.get_by_role('heading',name='Run your restaurant. Serve your guests.')).to_be_visible()
         assert_brand_fonts(page, 'landing')
+        assert_glass(page, "landing", '.landing-page', '.landing-feature-card')
         assert page.get_by_text('Built around the work your restaurant already does.',exact=True).count()==0
         expect(page.get_by_text('Illustrative example',exact=True)).to_be_visible()
         assert '$4,284' not in page.locator('body').inner_text() and 'Live service' not in page.locator('body').inner_text()
@@ -113,6 +115,7 @@ with sync_playwright() as pw:
         page.get_by_role('link',name='Register your restaurant').click()
         expect(page.get_by_role('heading',name='Register your restaurant')).to_be_visible()
         assert_brand_fonts(page, 'restaurant registration')
+        assert_glass(page, "restaurant registration", '.fp-workspace', '.fp-onboarding fieldset')
         expect(page.get_by_label('Account email')).to_have_value(user['email'])
         assert page.get_by_label('Account email').get_attribute('readonly') is not None
         page.get_by_role('button',name='Submit for approval').click()

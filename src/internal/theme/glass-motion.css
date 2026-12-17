@@ -1,0 +1,182 @@
+/* UI-016. Material 3-inspired surface and motion roles, with FairPrice colours. */
+:root, .landing-page, .fp-workspace[data-theme='light'] {
+  --fp-motion-fast: 140ms;
+  --fp-motion-standard: 260ms;
+  --fp-motion-hero: 460ms;
+  --fp-motion-ease: cubic-bezier(.2, 0, 0, 1);
+  --fp-glass-canvas: #efe5da;
+  --fp-glass-scene: radial-gradient(ellipse at 4% 9%, #eac8ad 0%, transparent 50%), radial-gradient(ellipse at 98% 17%, #c7d5be 0%, transparent 48%), radial-gradient(ellipse at 67% 87%, #e7c8b4 0%, transparent 52%), linear-gradient(125deg, #f4e9db, #e9eee4 63%, #efe0d3);
+  --fp-glass-fallback: #f8f2e9;
+  --fp-glass-solid: #fbf7f0;
+  --fp-glass-card: rgba(255,252,245,.66);
+  --fp-glass-high: rgba(255,252,246,.86);
+  --fp-glass-edge: rgba(255,255,255,.78);
+  --fp-glass-outline: rgba(87,63,43,.19);
+  --fp-glass-shadow: 0 8px 24px rgba(57,39,26,.09), inset 0 1px 0 rgba(255,255,255,.65);
+  --fp-glass-blur: blur(14px) saturate(125%);
+}
+:root[data-theme='dark'], .fp-workspace[data-theme='dark'] {
+  --fp-glass-canvas: #211b17;
+  --fp-glass-scene: radial-gradient(ellipse at 3% 7%, #533729 0%, transparent 55%), radial-gradient(ellipse at 98% 18%, #303f33 0%, transparent 48%), radial-gradient(ellipse at 64% 88%, #35251e 0%, transparent 60%), linear-gradient(125deg,#211a16,#20271f 64%,#201914);
+  --fp-glass-fallback: #29241f;
+  --fp-glass-solid: #2b2520;
+  --fp-glass-card: rgba(39,32,27,.76);
+  --fp-glass-high: rgba(34,29,25,.91);
+  --fp-glass-edge: rgba(255,255,255,.13);
+  --fp-glass-outline: rgba(247,235,223,.17);
+  --fp-glass-shadow: 0 8px 24px rgba(0,0,0,.27), inset 0 1px 0 rgba(255,255,255,.08);
+}
+#root { background-color: var(--fp-glass-canvas); background-image: var(--fp-glass-scene); }
+/* No filter or transform on page roots: sticky bars and fixed carts stay anchored. */
+#root .fp-workspace, #root .public-ordering, #root .landing-page {
+  min-height: 100svh;
+  background-color: var(--fp-glass-canvas);
+  background-image: var(--fp-glass-scene);
+  background-attachment: fixed;
+}
+@media (max-width:720px) {
+  #root :is(.fp-workspace,.public-ordering,.landing-page) { background-attachment: scroll; }
+}
+/* Select container roles only; tables, inputs, alerts and chips retain readable solid roles. */
+.fp-workspace .shell-content :is(.MuiCard-root,.fp-glass-metric,.ui.segment:not(.inverted):not(.red):not(.green):not(.yellow):not(.orange):not(.blue):not(.teal),.ui.card,.owner-form-card,.owner-manager-list,.owner-report-card,.owner-section-stat,.owner-detail-card,.fp-onboarding-card,.fp-onboarding-submit,.fp-onboarding fieldset,.shared-state),
+.fp-workspace[data-theme='dark'] .shell-content :is(.ui.segment:not(.inverted):not(.red):not(.green):not(.yellow):not(.orange):not(.blue):not(.teal),.ui.card,.owner-form-card,.owner-manager-list,.owner-report-card,.owner-section-stat,.owner-detail-card,.shared-state),
+#root .public-ordering :is(.public-hero,.public-menu-filters,.ui.card.menu-card,.ui.segment.public-state,.empty-menu,.public-result,.public-cart-summary,.public-cart-layout .cart-list,.public-checkout-breakdown,.item-modifier-group,.payment-checkout-box,.public-loading-message),
+#root .landing-page :is(.landing-feature-card,.landing-pricing,.landing-secondary-cta),
+#root > .shared-state {
+  background: var(--fp-glass-fallback);
+  box-shadow: var(--fp-glass-shadow);
+}
+#root .landing-page .landing-steps li { border-top-color: var(--fp-glass-outline); }
+#root .landing-page .landing-header, #root .public-ordering .public-header {
+  background: var(--fp-glass-solid); border-color: var(--fp-glass-outline); box-shadow: var(--fp-glass-shadow);
+}
+.fp-workspace .shell-content :is(.MuiDataGrid-root,.ui.table,.platform-table),
+.fp-workspace :is(.MuiDialog-paper,.MuiMenu-paper,.MuiPopover-paper,.MuiDrawer-paper) {
+  background-color: var(--fp-glass-solid); background-image: none;
+}
+.fp-workspace .shell-content :is(.workspace-skeleton-card,.workspace-skeleton-panel) {
+  background: var(--fp-glass-fallback); border-color: var(--fp-glass-outline);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .fp-workspace .shell-content :is(.MuiCard-root,.fp-glass-metric,.ui.segment:not(.inverted):not(.red):not(.green):not(.yellow):not(.orange):not(.blue):not(.teal),.ui.card,.owner-form-card,.owner-manager-list,.owner-report-card,.owner-section-stat,.owner-detail-card,.fp-onboarding-card,.fp-onboarding-submit,.fp-onboarding fieldset,.shared-state),
+  .fp-workspace[data-theme='dark'] .shell-content :is(.ui.segment:not(.inverted):not(.red):not(.green):not(.yellow):not(.orange):not(.blue):not(.teal),.ui.card,.owner-form-card,.owner-manager-list,.owner-report-card,.owner-section-stat,.owner-detail-card,.shared-state),
+  #root .public-ordering :is(.public-hero,.public-menu-filters,.ui.card.menu-card,.ui.segment.public-state,.empty-menu,.public-result,.public-cart-summary,.public-cart-layout .cart-list,.public-checkout-breakdown,.item-modifier-group,.payment-checkout-box,.public-loading-message),
+  #root .landing-page :is(.landing-feature-card,.landing-pricing,.landing-secondary-cta),
+  #root > .shared-state {
+    background: var(--fp-glass-card);
+    -webkit-backdrop-filter: var(--fp-glass-blur);
+    backdrop-filter: var(--fp-glass-blur);
+  }
+  #root .landing-page .landing-header, #root .public-ordering .public-header {
+    background: var(--fp-glass-high); -webkit-backdrop-filter: var(--fp-glass-blur); backdrop-filter: var(--fp-glass-blur);
+  }
+  #root .landing-page .landing-example {
+    background: rgba(22,53,41,.88); -webkit-backdrop-filter: blur(18px) saturate(125%); backdrop-filter: blur(18px) saturate(125%); border: 1px solid rgba(255,255,255,.22);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root, :root[data-theme='dark'], .fp-workspace[data-theme='light'], .fp-workspace[data-theme='dark'], .landing-page {
+    --fp-glass-scene: none;
+    --fp-glass-card: var(--fp-glass-solid);
+    --fp-glass-high: var(--fp-glass-solid);
+    --fp-glass-edge: var(--fp-glass-outline);
+    --fp-glass-blur: none;
+    --fp-glass-shadow: none;
+  }
+  #root .landing-page .landing-example { background: #1c3b30; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@keyframes fp-enter-016 { from { opacity: .78; } to { opacity: 1; } }
+@keyframes fp-rise-016 { from { opacity: .82; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fp-progress-016 { to { transform: rotate(360deg); } }
+.food-loader { position: relative; width: 44px; height: 44px; padding: 7px; }
+.food-loader::before {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  border: 3px solid var(--accent-bg); border-top-color: var(--accent);
+  border-right-color: var(--accent); pointer-events: none;
+}
+.landing-image-frame { position: relative; min-width: 0; border-radius: 24px; background: var(--fp-glass-fallback); }
+.landing-image-loading {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  border-radius: inherit; background: var(--fp-glass-fallback); pointer-events: none;
+}
+.landing-image-frame[data-loading='true'] img { opacity: .3; }
+@media (prefers-reduced-motion: no-preference) {
+  .food-loader::before { animation: fp-progress-016 1050ms linear infinite; }
+  .landing-page .landing-copy, .landing-page .landing-hero-visual { animation: fp-rise-016 var(--fp-motion-hero) var(--fp-motion-ease); }
+  .landing-page .landing-image-frame img { transition: opacity var(--fp-motion-standard) var(--fp-motion-ease); }
+  .landing-page :is(.landing-primary-cta,.landing-secondary-cta,.landing-feature-card),
+  .fp-workspace :is(button,.ui.button,.fp-links a), .public-ordering :is(button,.ui.button,a) {
+    transition: background-color var(--fp-motion-fast) var(--fp-motion-ease), color var(--fp-motion-fast) var(--fp-motion-ease), border-color var(--fp-motion-fast) var(--fp-motion-ease), box-shadow var(--fp-motion-fast) var(--fp-motion-ease), opacity var(--fp-motion-fast) var(--fp-motion-ease), transform var(--fp-motion-fast) var(--fp-motion-ease);
+  }
+  .public-ordering :is(.public-loading-message,.public-result,.public-state),
+  .fp-workspace :is(.workspace-loading,.shared-state-loading) { animation: fp-enter-016 var(--fp-motion-standard) var(--fp-motion-ease); }
+  @media (hover:hover) {
+    .landing-feature-card:hover { box-shadow: 0 14px 30px rgba(57,39,26,.15); transform: translateY(-3px); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  :is(.landing-page,.public-ordering,.fp-workspace,.auth-loading,.shared-state) *,
+  :is(.landing-page,.public-ordering,.fp-workspace,.auth-loading,.shared-state) *::before,
+  :is(.landing-page,.public-ordering,.fp-workspace,.auth-loading,.shared-state) *::after,
+  .food-loader::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .landing-feature-card:hover { transform: none; }
+}
+
+/* The dark navigation shell also becomes translucent, without changing its foreground colours. */
+.fp-workspace .fp-side {
+  background: linear-gradient(170deg,#34251f,#211a16);
+  box-shadow: inset -1px 0 rgba(255,255,255,.12);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .fp-workspace .fp-side {
+    background: linear-gradient(170deg,rgba(52,37,31,.95),rgba(30,23,20,.92));
+    -webkit-backdrop-filter: var(--fp-glass-blur);
+    backdrop-filter: var(--fp-glass-blur);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .fp-workspace .fp-side { background: #261b16; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* Dark customer ordering pairs the darker glass with light on-surface roles.
+   Accent foreground and filled-action colours deliberately differ. */
+:root[data-theme='dark'] .public-ordering {
+  color-scheme: dark;
+  --bg: #211b17;
+  --surface: #2b2520;
+  --surface-card: #2b2520;
+  --surface-soft: #38312a;
+  --surface-tint: #423930;
+  --text-h: #f8f2ec;
+  --text-primary: #f8f2ec;
+  --text: #d8cdc3;
+  --text-muted: #d8cdc3;
+  --border: rgba(247,235,223,.22);
+  --accent: #f2a38a;
+  --accent-strong: #ffc1aa;
+  --accent-bg: rgba(242,163,138,.15);
+  --herb: #b5cfa3;
+  --public-action-fill: #8c301b;
+  color: var(--text-h);
+}
+:root[data-theme='dark'] .public-ordering :is(.ui.primary.button:not(.floating-cart), .primary-button, .menu-card-actions button:not(.basic), .tracking-steps.four-step span.current) {
+  background: var(--public-action-fill);
+  color: #fff;
+}
+:root[data-theme='dark'] .public-ordering :is(button.dietary-filter-pill.is-selected, button.item-modifier-option.is-selected, button.payment-method-card.selected, button.split-preset-btn.is-selected) {
+  background: var(--public-action-fill) !important;
+  border-color: var(--accent) !important;
+  color: #fff !important;
+}
+:root[data-theme='dark'] .public-ordering :is(.ui.button.basic:not(.primary):not(.floating-cart), .ui.button.cart-link) {
+  color: var(--text-h);
+  border-color: var(--border);
+}
+:root[data-theme='dark'] .public-ordering :is(.public-distance-error, .whatsapp-order-link) { color: var(--accent-strong); }
+:root[data-theme='dark'] .public-ordering .menu-image-placeholder { color: var(--herb); }
+
+/* Semantic UI's card description selector has higher specificity than the generic
+   menu copy rule. Pair every description, including actual restaurant text. */
+:root[data-theme='dark'] .public-ordering .ui.card.menu-card .description,
+:root[data-theme='dark'] .public-ordering .ui.card.menu-card .description p { color: var(--text); }

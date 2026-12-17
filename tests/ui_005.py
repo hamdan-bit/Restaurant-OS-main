@@ -5,6 +5,7 @@ from urllib.parse import urlparse, parse_qs
 from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright, expect
 from ui_015_fonts import assert_brand_fonts
+from ui_016_glass import assert_glass
 from workspace_mock import mock, data, user
 import os
 
@@ -59,6 +60,7 @@ with sync_playwright() as pw:
     expect(page.get_by_role('heading',name='Restaurant overview')).to_be_visible()
     expect(page.get_by_text('Sample overview · 50 loaded orders')).to_be_visible()
     assert_brand_fonts(page, 'owner dashboard')
+    assert_glass(page, "owner dashboard", '.fp-workspace', '.owner-ui005-metric')
     assert 'Values are not complete restaurant totals.' not in page.locator('body').inner_text()
     line=page.locator('.owner-line-chart svg').first
     try:
