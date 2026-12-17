@@ -34,7 +34,8 @@ def handler(r):
     payload=json.loads(r.request.post_data) if r.request.post_data else {}
     if u.path.startswith('/rest/v1/rpc/'):
         if k=='is_platform_user':
-            return r.fulfill(json=bool(payload.get('required_role')=='PLATFORM_ADMIN' and role in ['SUPER_ADMIN','PLATFORM_ADMIN']),headers=headers)
+            return r.fulfill(json=bool(role in ['SUPER_ADMIN','PLATFORM_ADMIN','SUPPORT_STAFF'] if not payload.get('required_role') else payload.get('required_role')=='PLATFORM_ADMIN' and role in ['SUPER_ADMIN','PLATFORM_ADMIN']),headers=headers)
+        if k=='get_my_pending_manager_invitations':return r.fulfill(json=[],headers=headers)
         if k=='has_tenant_permission': return r.fulfill(json=True,headers=headers)
         if k in ['approve_registration_application','reject_registration_application','request_registration_information']:
             assert role in ['SUPER_ADMIN','PLATFORM_ADMIN']
@@ -114,8 +115,7 @@ with sync_playwright() as pw:
     page.locator('input[type=password]').first.fill('LocalOnly123!')
     page.get_by_label('Keep me signed in').check(force=True)
     page.locator('button.login-submit').click()
-    expect(page.locator('.owner-page')).to_be_visible()
-    go('/platform','Platform overview')
+    expect(page.get_by_role('heading',name='Platform overview',exact=True)).to_be_visible(timeout=15000)
     stat('Pending approvals','4')
     stat('Estimated monthly plan value','150,000')
     expect(page.get_by_role('heading',name='Review queue')).to_be_visible()
@@ -249,6 +249,12 @@ with sync_playwright() as pw:
     # Incomplete role access cannot read the privileged directory or invite users.
     before=len(directory_calls)
     role='PLATFORM_ADMIN'
+    button('Refresh').click()
+    expect(page.get_by_text('Only Super Administrators can view',exact=False)).to_be_visible()
+    expect(button('Invite admin')).to_have_count(0)
+    expect(page.get_by_text(long_email,exact=True)).to_have_count(0)
+    expect(page.get_by_text('new@example.invalid',exact=True)).to_have_count(0)
+    assert len(directory_calls)==before
     go('/platform/users','Platform users')
     expect(page.get_by_text('Only Super Administrators can view',exact=False)).to_be_visible()
     expect(button('Invite admin')).to_have_count(0)

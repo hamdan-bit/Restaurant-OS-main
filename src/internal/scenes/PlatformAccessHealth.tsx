@@ -22,7 +22,7 @@ export function PlatformUsers(props:SceneProps){
     return {userId,users:await getPlatformAdminDirectory()}
   },[userId])
   const state=useWorkspaceRead(read)
-  const directory=state.data?.userId===userId?state.data:undefined
+  const directory=!state.error&&state.data?.userId===userId?state.data:undefined
   const canInvite=Boolean(directory&&!state.error&&!state.offline&&!state.refreshing&&!props.stale&&!props.refreshing)
   const [inviteOpen,setInviteOpen]=useState(false)
   const [notice,setNotice]=useState<string|null>(null)
@@ -36,7 +36,7 @@ export function PlatformUsers(props:SceneProps){
   ]
   return <Stack gap={2.5} sx={{minWidth:0}}>
     <PlatformHeader title="Platform users" description="Directory and invitations are restricted to active Super Administrators." refreshing={state.refreshing} onRefresh={()=>void state.refresh()} actions={canInvite&&<ActionButton onClick={()=>setInviteOpen(true)}>Invite admin</ActionButton>}/>
-    <ReadStatus state={state}/>
+    <ReadStatus state={{...state,at:directory?state.at:undefined}}/>
     <SaveNotice message={notice} clear={setNotice}/>
     {state.loading?<Typography role="status">Loading platform user directory.</Typography>:directory?<SearchGrid title="Platform users" rows={rows} columns={columns} searchLabel="Search platform users" searchText={r=>[r.full_name,r.email,r.user_id,r.role].join(' ')} filter={statusOptions(rows.map(r=>r.role))} filterLabel="Role" status={(r,s)=>r.role===s} loading={state.refreshing} renderCard={r=><CardRecord title={r.full_name} status={r.status} fields={[[ 'Email',r.email||'Email unavailable'],['Role',<Badge status={r.role}/>],['User ID',r.user_id],['Last active',dateText(r.last_active_at,true)]]}/>}/>:null}
     {inviteOpen&&directory&&<InviteAdmin close={()=>setInviteOpen(false)} locked={!canInvite} onInvited={async()=>{setNotice('Administrator invitation created.');setInviteOpen(false);await state.refresh()}}/>}
