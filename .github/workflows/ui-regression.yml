@@ -39,6 +39,8 @@ jobs:
         run: node --test tests/ui_010_data.test.mjs
       - name: Build fixture-only application
         run: npm run build
+      - name: Verify scheduling fixture exclusion from production
+        run: node --test tests/ui_011_isolation.test.mjs
       - name: Install isolated Chromium test environment
         run: |
           python3 -m venv "$RUNNER_TEMP/ui-venv"
@@ -55,6 +57,7 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:5175/ >/dev/null
+          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_011.py
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_010.py
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_009.py
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_008.py
@@ -78,6 +81,7 @@ jobs:
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_003.py form
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_001.py after
           "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_005_region.py
+          "$RUNNER_TEMP/ui-venv/bin/python" tests/ui_011_schedule.py
       - name: Upload synthetic UI-005 screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -124,6 +128,14 @@ jobs:
         with:
           name: ui-010-fixture-screenshots
           path: /tmp/ui010/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload synthetic UI-011 screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ui-011-fixture-screenshots
+          path: /tmp/ui011/*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Block critical runtime advisories

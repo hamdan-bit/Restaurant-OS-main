@@ -1,5 +1,5 @@
 .profile-avatar-card {
-  margin-bottom: 1.5rem;
+  margin-bottom: 0;
 }
 
 .profile-avatar-embedded {
@@ -94,14 +94,6 @@
   margin-top: 16px;
   padding-top: 14px;
   border-top: 1px solid var(--border, #e1e8e2);
-}
-
-.profile-name-form label {
-  display: grid;
-  gap: 6px;
-  color: var(--text-muted, #60756b);
-  font-size: 11px;
-  font-weight: 700;
 }
 
 .profile-name-row {

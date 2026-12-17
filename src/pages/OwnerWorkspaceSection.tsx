@@ -6,9 +6,12 @@ import { Button, Header, Table } from 'semantic-ui-react'
 import AppShell from '../components/AppShell'
 import ProfileAvatarManager from '../components/ProfileAvatarManager'
 import GoogleMapPicker from '../components/GoogleMapPicker'
-import { getOwnerWorkspace, getPosConnection, inviteManager, removeManagerAccess, revokeManagerInvitation, savePosConnection, saveRestaurantSettings, syncOrderToPos, testPosConnection, updateManagerInvitation, type OwnerWorkspaceData, type PosConnection, type PosProvider } from '../lib/data-services'
+import { getOwnerWorkspace, getPosConnection, savePosConnection, saveRestaurantSettings, syncOrderToPos, testPosConnection, type OwnerWorkspaceData, type PosConnection, type PosProvider } from '../lib/data-services'
 import { EmptyState, WorkspaceLoadingState } from './StatePage'
 import './OwnerWorkspaceSection.css'
+import { Alert, Button as MuiButton, Card, Checkbox, Chip, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import WorkspaceHelp from '../internal/components/WorkspaceHelp'
+const StaffWorkspace = lazy(() => import('../internal/scenes/StaffWorkspace'))
 
 const OwnerPaymentScreen = lazy(() => import('../internal/scenes/FinanceWorkspace').then(m => ({default:m.OwnerPaymentScreen})))
 const OwnerReportScreen = lazy(() => import('../internal/scenes/FinanceWorkspace').then(m => ({default:m.OwnerReportScreen})))
@@ -66,12 +69,12 @@ function OwnerSectionContent({ data, section, onSaved, refreshing, stale, onRefr
   if (section === 'orders') return <Section title={heading} description="Review recent customer orders, service status, and external POS sync."><OrdersManager data={data} currency={currency} onSaved={onSaved} /></Section>
   if (section === 'menu') return <Section title={heading} description="Create categories and manage every menu item component."><Suspense fallback={<WorkspaceLoadingState message="Loading inventory." /> }><MenuManager key={restaurant.id} data={data} currency={currency} onSaved={onSaved} /></Suspense></Section>
   if (section === 'tables') return <Section title={heading} description="Create tables and add seats for dine-in ordering."><Suspense fallback={<WorkspaceLoadingState message="Loading inventory." /> }><TableManager key={restaurant.id} data={data} onSaved={onSaved} /></Suspense></Section>
-  if (section === 'staff') return <Section title={heading} description="Invite staff by email, edit pending invitations, and remove restaurant access."><StaffManager data={data} onSaved={onSaved} /></Section>
+  if (section === 'staff') return <Suspense fallback={<WorkspaceLoadingState message="Loading staff invitations." />}><StaffWorkspace key={restaurant.id} data={data} onSaved={onSaved} refreshing={refreshing} stale={stale} onRefresh={onRefresh}/></Suspense>
   if (section === 'payments') return <Suspense fallback={<WorkspaceLoadingState message="Loading finance workspace." />}><OwnerPaymentScreen key={restaurant.id} data={data} currency={currency} refreshing={refreshing} stale={stale} onRefresh={onRefresh} onSaved={onSaved} /></Suspense>
   if (section === 'reports') return <Suspense fallback={<WorkspaceLoadingState message="Loading finance workspace." />}><OwnerReportScreen key={restaurant.id} data={data} currency={currency} refreshing={refreshing} stale={stale} onRefresh={onRefresh} onSaved={onSaved} /></Suspense>
   if (section === 'billing') return <Suspense fallback={<WorkspaceLoadingState message="Loading finance workspace." />}><OwnerBillingScreen key={restaurant.id + ':' + (data.subscription?.id ?? 'none')} data={data} currency={currency} refreshing={refreshing} stale={stale} onRefresh={onRefresh} onSaved={onSaved} /></Suspense>
   if (section === 'qr-codes') return <Section title={heading} description="Generate, download, and revoke dine-in QR codes for tables and seats."><Suspense fallback={<WorkspaceLoadingState message="Loading inventory." /> }><QrManager key={restaurant.id} data={data} onSaved={onSaved} /></Suspense></Section>
-  if (section === 'settings') return <Section title={heading} description="Update the restaurant profile used by your workspace and public ordering page."><ProfileAvatarManager /><SettingsManager restaurant={restaurant} onSaved={onSaved} /><PosConnectionManager restaurantId={restaurant.id} /></Section>
+  if (section === 'settings') return <Section title={heading} description="Update the restaurant profile used by your workspace and public ordering page."><Stack spacing={2.5}><Stack direction="row" justifyContent="flex-end"><WorkspaceHelp audience="owner"/></Stack><ProfileAvatarManager /><SettingsManager key={restaurant.id} restaurant={restaurant} onSaved={onSaved} /><PosConnectionManager key={restaurant.id} restaurantId={restaurant.id} /></Stack></Section>
   return <Section title={heading} description="This owner workspace section is ready for its next workflow module." />
 }
 
@@ -129,9 +132,10 @@ function SettingsManager({ restaurant, onSaved }: { restaurant: OwnerWorkspaceDa
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save restaurant settings.') } finally { setSaving(false) }
   }
   return (
-    <form className="owner-form-card owner-settings-form" onSubmit={submit}>
-      {error && <div role="alert" className="owner-form-error">{error}</div>}
-      {message && <div role="status" className="owner-form-success">{message}</div>}
+    <Card component="form" className="owner-settings-form" onSubmit={submit} sx={{p:{xs:2,md:3}}}>
+      <Typography variant="h2" mb={2}>Restaurant profile</Typography>
+      {error && <Alert severity="error" sx={{mb:2}}>{error}</Alert>}
+      {message && <Alert severity="success" sx={{mb:2}}>{message}</Alert>}
       <div className="owner-logo-field">
         <div className="owner-logo-preview">
           {displayedLogo
@@ -170,12 +174,12 @@ function SettingsManager({ restaurant, onSaved }: { restaurant: OwnerWorkspaceDa
         </div>
       </div>
       <div className="owner-form-grid">
-        <label>Restaurant name<input required value={name} onChange={(event) => setName(event.target.value)} /></label>
-        <label>Public URL slug<input required pattern="[a-z0-9-]+" value={slug} onChange={(event) => setSlug(event.target.value.replace(/[^a-z0-9-]/g, '-'))} /></label>
-        <label>Phone<input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
-        <label>Address<input value={address} onChange={(event) => setAddress(event.target.value)} /></label>
-        <label>Timezone<input required value={timezone} onChange={(event) => setTimezone(event.target.value)} /></label>
-        <label>Currency<input required maxLength={3} value={currency} onChange={(event) => setCurrency(event.target.value)} /></label>
+        <TextField label="Restaurant name" required value={name} onChange={event => setName(event.target.value)}/>
+        <TextField label="Public URL slug" required slotProps={{htmlInput:{pattern:"[a-z0-9-]+"}}} value={slug} onChange={event=>setSlug(event.target.value.replace(/[^a-z0-9-]/g,"-"))}/>
+        <TextField label="Phone" type="tel" value={phone} onChange={event=>setPhone(event.target.value)}/>
+        <TextField label="Address"  value={address} onChange={event=>setAddress(event.target.value)}/>
+        <TextField label="Timezone" required value={timezone} onChange={event=>setTimezone(event.target.value)}/>
+        <TextField label="Currency" required slotProps={{htmlInput:{maxLength:3}}} value={currency} onChange={event=>setCurrency(event.target.value)}/>
       </div>
       <GoogleMapPicker
         address={address}
@@ -187,9 +191,9 @@ function SettingsManager({ restaurant, onSaved }: { restaurant: OwnerWorkspaceDa
           setLongitude(next.longitude)
         }}
       />
-      <div className="owner-form-actions"><button type="submit" aria-busy={saving} disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div>
-      <small>Restaurant status: {restaurant.status}. Status and approval are controlled by the platform.</small>
-    </form>
+      <Stack direction="row" gap={1} alignItems="center" my={2}><MuiButton variant="contained" type="submit" aria-busy={saving} disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</MuiButton><Chip label={restaurant.status}/></Stack>
+      <Typography variant="body2" color="text.secondary">Status and approval are controlled by the platform.</Typography>
+    </Card>
   )
 }
 
@@ -283,151 +287,63 @@ function PosConnectionManager({ restaurantId }: { restaurantId: string }) {
   }
 
   return (
-    <form className="owner-form-card owner-settings-form" onSubmit={submit} style={{ marginTop: '1.5rem' }}>
-      <h2>POS Integration (Optional)</h2>
-      <p style={{ marginBottom: '1rem', opacity: 0.8 }}>
+    <Card component="form" className="owner-settings-form" onSubmit={submit} sx={{p:{xs:2,md:3}}}>
+      <Typography variant="h2">POS Integration (Optional)</Typography>
+      <Typography color="text.secondary" mb={2}>
         Restaurant OS runs standalone by default. Enable a POS connector to forward confirmed orders to an external POS system.
-      </p>
-      {error && <div role="alert" className="owner-form-error">{error}</div>}
-      {message && <div role="status" className="owner-form-success">{message}</div>}
+      </Typography>
+      {error && <Alert severity="error" sx={{mb:2}}>{error}</Alert>}
+      {message && <Alert severity="success" sx={{mb:2}}>{message}</Alert>}
       {loading ? (
         <p>Loading POS settings…</p>
       ) : (
         <>
           <div className="owner-form-grid">
-            <label>
-              Provider
-              <select value={provider} onChange={(event) => setProvider(event.target.value as PosProvider)}>
-                <option value="WEBHOOK">Generic Webhook (HMAC-SHA256)</option>
-                <option value="LOYVERSE">Loyverse POS</option>
-                <option value="ODOO">Odoo POS</option>
-              </select>
-            </label>
-            <label>
-              External store / outlet ID
-              <input value={externalStoreId} onChange={(event) => setExternalStoreId(event.target.value)} placeholder="Optional store identifier" />
-            </label>
+            <TextField label="Provider" select value={provider} onChange={event=>setProvider(event.target.value as PosProvider)}><MenuItem value="WEBHOOK">Generic Webhook (HMAC-SHA256)</MenuItem><MenuItem value="LOYVERSE">Loyverse POS</MenuItem><MenuItem value="ODOO">Odoo POS</MenuItem></TextField>
+            <TextField label="External store / outlet ID" value={externalStoreId} onChange={(event) => setExternalStoreId(event.target.value)} placeholder="Optional store identifier"/>
             {provider === 'WEBHOOK' ? (
               <>
-                <label>
-                  Webhook endpoint URL
-                  <input type="url" value={endpointUrl} onChange={(event) => setEndpointUrl(event.target.value)} placeholder="https://pos.example.com/webhooks/orders" />
-                </label>
-                <label>
-                  Signing secret
-                  <input type="password" value={webhookSecret} onChange={(event) => setWebhookSecret(event.target.value)} placeholder="Shared HMAC-SHA256 secret" />
-                </label>
+                <TextField label="Webhook endpoint URL" type="url" value={endpointUrl} onChange={(event) => setEndpointUrl(event.target.value)} placeholder="https://pos.example.com/webhooks/orders"/>
+                <TextField label="Signing secret" type="password" value={webhookSecret} onChange={(event) => setWebhookSecret(event.target.value)} placeholder="Shared HMAC-SHA256 secret"/>
               </>
             ) : (
               <>
-                <label>
-                  API key / token
-                  <input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder={`${provider} API token`} />
-                </label>
-                <label>
-                  API base URL {provider === 'ODOO' ? '(required for Odoo)' : '(optional)'}
-                  <input
+                <TextField label="API key / token" type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder={`${provider} API token`}/>
+                <TextField label={`API base URL ${provider === 'ODOO' ? '(required for Odoo)' : '(optional)'}`}
                     type="url"
                     value={endpointUrl}
                     onChange={(event) => setEndpointUrl(event.target.value)}
                     placeholder={provider === 'ODOO' ? 'https://mycompany.odoo.com' : 'https://api.loyverse.com/v1.0'}
                   />
-                </label>
                 {provider === 'ODOO' && (
                   <>
-                    <label>
-                      Odoo database name
-                      <input value={odooDatabase} onChange={(event) => setOdooDatabase(event.target.value)} placeholder="e.g. mycompany-prod" />
-                    </label>
-                    <label>
-                      Odoo username / login
-                      <input value={odooUsername} onChange={(event) => setOdooUsername(event.target.value)} placeholder="e.g. pos-bot@restaurant.com" />
-                    </label>
+                    <TextField label="Odoo database name" value={odooDatabase} onChange={(event) => setOdooDatabase(event.target.value)} placeholder="e.g. mycompany-prod"/>
+                    <TextField label="Odoo username / login" value={odooUsername} onChange={(event) => setOdooUsername(event.target.value)} placeholder="e.g. pos-bot@restaurant.com"/>
                   </>
                 )}
                 {provider === 'LOYVERSE' && (
-                  <label>
-                    Loyverse payment type ID (optional)
-                    <input value={loyversePaymentTypeId} onChange={(event) => setLoyversePaymentTypeId(event.target.value)} placeholder="Optional payment_type_id UUID" />
-                  </label>
+                  <TextField label="Loyverse payment type ID (optional)" value={loyversePaymentTypeId} onChange={(event) => setLoyversePaymentTypeId(event.target.value)} placeholder="Optional payment_type_id UUID"/>
                 )}
               </>
             )}
           </div>
-          <div className="owner-checkboxes" style={{ marginTop: '0.75rem' }}>
-            <label>
-              <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} /> Enable automatic POS order sync
-            </label>
-          </div>
-          <div className="owner-form-actions">
-            <button type="submit" aria-busy={saving} disabled={saving}>{saving ? 'Saving…' : 'Save POS settings'}</button>
+          <FormControlLabel sx={{my:1}} control={<Checkbox checked={enabled} onChange={event=>setEnabled(event.target.checked)}/>} label="Enable automatic POS order sync"/>
+          <Stack direction="row" gap={1} flexWrap="wrap" mb={1}>
+            <MuiButton variant="contained" type="submit" aria-busy={saving} disabled={saving || testing}>{saving ? 'Saving…' : 'Save POS settings'}</MuiButton>
             {connection && (
-              <button type="button" className="owner-secondary-button" disabled={testing || saving} onClick={runTest}>
+              <MuiButton variant="outlined" type="button" disabled={testing || saving} onClick={runTest}>
                 {testing ? 'Testing…' : 'Test connection'}
-              </button>
+              </MuiButton>
             )}
-          </div>
-          <small>
+          </Stack>
+          <Typography variant="body2" color="text.secondary" sx={{overflowWrap:"anywhere"}}>
             Status: {connection ? `${connection.status}${connection.last_synced_at ? ` · last synced ${new Date(connection.last_synced_at).toLocaleString()}` : ''}` : 'Not configured'}
             {connection?.last_error ? ` · Last error: ${connection.last_error}` : ''}
-          </small>
+          </Typography>
         </>
       )}
-    </form>
+    </Card>
   )
-}
-
-type ManagerPreset = 'FLOOR_MANAGER' | 'SHIFT_LEAD' | 'SENIOR_MANAGER'
-
-function StaffManager({ data, onSaved }: { data: OwnerWorkspaceData; onSaved: (message?: string) => void }) {
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [preset, setPreset] = useState<ManagerPreset>('FLOOR_MANAGER')
-  const [editingId, setEditingId] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    setSaving(true); setMessage(null); setError(null)
-    try {
-      if (editingId) {
-        await updateManagerInvitation(editingId, name.trim(), preset)
-        setMessage('Invitation updated.')
-      } else {
-        const invitedEmail = email.trim()
-        const result = await inviteManager({ restaurantId: data.restaurant.id, email: invitedEmail, fullName: name.trim(), preset })
-        const inviteUrl = result.invitePath ? `${window.location.origin}${result.invitePath}` : ''
-        if (result.emailSent) {
-          setMessage(`Invitation email sent to ${invitedEmail}.`)
-        } else if (result.existingUser) {
-          setMessage(`Invitation created for ${invitedEmail} (existing account). They can sign in and accept it on their dashboard${inviteUrl ? ` or at ${inviteUrl}` : ''}.`)
-        } else {
-          setMessage(`Invitation saved${result.warning ? ` (email delivery skipped: ${result.warning})` : ''}. Share this link with ${invitedEmail}: ${inviteUrl}`)
-        }
-      }
-      setName(''); setEmail(''); setPreset('FLOOR_MANAGER'); setEditingId(''); onSaved()
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save staff member.') } finally { setSaving(false) }
-  }
-  const edit = (invitation: OwnerWorkspaceData['invitations'][number]) => {
-    if (invitation.status !== 'PENDING') return
-    setEditingId(invitation.id); setName(invitation.full_name); setEmail(invitation.email); setPreset(invitation.preset as ManagerPreset)
-  }
-  const revoke = async (id: string) => {
-    setSaving(true); setError(null)
-    try { await revokeManagerInvitation(id); onSaved('Invitation revoked.') } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to revoke invitation.') } finally { setSaving(false) }
-  }
-  const remove = async (userId: string) => {
-    if (!window.confirm('Remove this staff member from the restaurant?')) return
-    setSaving(true); setError(null)
-    try { await removeManagerAccess(userId); onSaved('Manager access removed.') } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to remove staff access.') } finally { setSaving(false) }
-  }
-  return <div className="owner-manager">
-    {error && <div role="alert" className="owner-form-error">{error}</div>}
-    {message && <div role="status" className="owner-form-success">{message}</div>}
-    <form className="owner-form-card" onSubmit={submit}><h2>{editingId ? 'Edit pending invitation' : 'Invite staff member'}</h2><div className="owner-form-grid"><label>Full name<input required value={name} onChange={(event) => setName(event.target.value)} /></label><label>Email<input required disabled={Boolean(editingId)} type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label></div><label>Permission preset<select value={preset} onChange={(event) => setPreset(event.target.value as ManagerPreset)}><option value="FLOOR_MANAGER">Floor manager</option><option value="SHIFT_LEAD">Shift lead</option><option value="SENIOR_MANAGER">Senior manager</option></select></label><div className="owner-form-actions"><button type="submit" aria-busy={saving} disabled={saving}>{saving ? 'Saving…' : editingId ? 'Save invitation' : 'Send email invitation'}</button>{editingId && <button type="button" className="owner-secondary-button" onClick={() => { setEditingId(''); setName(''); setEmail(''); setPreset('FLOOR_MANAGER') }}>Cancel</button>}</div>{!editingId && <small>The staff member receives a secure sign-in invitation by email and completes account setup through Supabase Auth.</small>}</form>
-    <div className="owner-manager-list"><h2>Staff and invitations</h2>{data.invitations.length ? data.invitations.map((invitation) => <div className="owner-list-row" key={invitation.id}><span><strong>{invitation.full_name}</strong><small>{invitation.email} · {invitation.preset} · {invitation.status}{invitation.invited_user_id ? ` · User ${invitation.invited_user_id.slice(0, 8)}` : ''}</small></span><div className="owner-row-actions">{invitation.status === 'PENDING' && <><button type="button" className="owner-secondary-button" onClick={() => edit(invitation)}>Edit</button><button type="button" className="owner-secondary-button" disabled={saving} onClick={() => revoke(invitation.id)}>Revoke</button></>}{invitation.status === 'ACCEPTED' && invitation.invited_user_id && <button type="button" className="owner-secondary-button" disabled={saving} onClick={() => remove(invitation.invited_user_id as string)}>Remove access</button>}</div></div>) : <EmptyState title="No staff yet" message="Invite a manager to start building your restaurant team." />}</div>
-  </div>
 }
 
 function OrdersManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; currency: string; onSaved: (message?: string) => void }) {
@@ -458,8 +374,8 @@ function OrdersManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; 
 
   return (
     <div className="owner-manager">
-      {error && <div role="alert" className="owner-form-error">{error}</div>}
-      {message && <div role="status" className="owner-form-success">{message}</div>}
+      {error && <Alert severity="error" sx={{mb:2}}>{error}</Alert>}
+      {message && <Alert severity="success" sx={{mb:2}}>{message}</Alert>}
       <DataTable
         headers={['Reference', 'Type', 'Customer', 'Status', 'Total', 'POS Sync']}
         rows={data.orders.map((order) => [

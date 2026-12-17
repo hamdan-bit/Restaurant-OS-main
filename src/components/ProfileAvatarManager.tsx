@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { removeUserAvatar, updateUserFullName, uploadUserAvatar } from '../lib/data-services'
 import './ProfileAvatarManager.css'
+import { Alert, Button, Card, Stack, TextField, Typography } from '@mui/material'
 
 function getInitials(name: string) {
   return (
@@ -169,13 +170,13 @@ export default function ProfileAvatarManager({
   }
 
   return (
-    <section
-      className={embedded ? 'profile-avatar-embedded' : 'owner-form-card profile-avatar-card'}
+    <Card component="section" sx={{p:embedded ? 0 : {xs:2,md:3},boxShadow:embedded ? "none" : undefined,minWidth:0}}
+      className={embedded ? 'profile-avatar-embedded' : 'profile-avatar-card'}
       id={embedded ? undefined : 'profile-photo'}
     >
-      {!embedded && <h2>{title}</h2>}
-      {error && <div className="owner-form-error">{error}</div>}
-      {message && <div className="owner-form-success">{message}</div>}
+      {!embedded && <Typography variant="h2" mb={2}>{title}</Typography>}
+      {error && <Alert severity="error">{error}</Alert>}
+      {message && <Alert severity="success">{message}</Alert>}
 
       <div className="profile-avatar-row">
         <div className="profile-avatar-preview">
@@ -189,31 +190,31 @@ export default function ProfileAvatarManager({
             <small>Upload a photo or take one with your camera (PNG, JPG, or WebP, max 5 MB).</small>
           </p>
           <div className="owner-row-actions">
-            <button
+            <Button
               type="button"
-              className="owner-primary-button"
+              variant="contained"
               disabled={saving || cameraOpen}
               onClick={() => fileInputRef.current?.click()}
             >
               {saving ? 'Uploading…' : 'Upload photo'}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="owner-secondary-button"
+              variant="outlined"
               disabled={saving || cameraOpen}
               onClick={startCamera}
             >
               Use camera
-            </button>
+            </Button>
             {avatarUrl && (
-              <button
+              <Button
                 type="button"
-                className="owner-secondary-button"
+                variant="outlined"
                 disabled={saving || cameraOpen}
                 onClick={handleRemove}
               >
                 Remove
-              </button>
+              </Button>
             )}
           </div>
           <input
@@ -246,42 +247,27 @@ export default function ProfileAvatarManager({
         <div className="profile-camera-panel">
           <video ref={videoRef} autoPlay playsInline muted />
           <div className="owner-row-actions">
-            <button
+            <Button
               type="button"
-              className="owner-primary-button"
+              variant="contained"
               disabled={!cameraReady || saving}
               onClick={captureFromCamera}
             >
               Capture photo
-            </button>
-            <button type="button" className="owner-secondary-button" onClick={stopCamera}>
+            </Button>
+            <Button type="button" variant="outlined" onClick={stopCamera}>
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
       <form className="profile-name-form" onSubmit={handleNameSave}>
-        <label>
-          Full name
-          <div className="profile-name-row">
-            <input
-              required
-              type="text"
-              placeholder="Enter your full name"
-              value={fullNameInput}
-              onChange={(event) => setFullNameInput(event.target.value)}
-            />
-            <button
-              type="submit"
-              className="owner-primary-button"
-              disabled={savingName || !fullNameInput.trim()}
-            >
-              {savingName ? 'Saving…' : 'Save name'}
-            </button>
-          </div>
-        </label>
+        <Stack direction={{xs:'column',sm:'row'}} gap={1.5} alignItems={{sm:'center'}}>
+          <TextField fullWidth required label="Full name" placeholder="Enter your full name" value={fullNameInput} onChange={event=>setFullNameInput(event.target.value)}/>
+          <Button type="submit" variant="contained" sx={{flexShrink:0}} disabled={savingName || !fullNameInput.trim()}>{savingName ? 'Saving…' : 'Save name'}</Button>
+        </Stack>
       </form>
-    </section>
+    </Card>
   )
 }

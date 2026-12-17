@@ -19,6 +19,7 @@ import { Alert, Box, Button as MuiButton, Card, Dialog, Stack, Typography } from
 import { ChoiceFilter, SearchFilter } from '../internal/components/WorkspaceKit'
 import AppShell from '../components/AppShell'
 import ProfileAvatarManager from '../components/ProfileAvatarManager'
+import WorkspaceHelp from '../internal/components/WorkspaceHelp'
 import { useAuth } from '../contexts/AuthContext'
 import {
   getManagerWorkspace,
@@ -1164,18 +1165,19 @@ function ManagerAccountView({
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
-      <div className="manager-account-grid">
-        <ProfileAvatarManager />
-        <Segment className="manager-detail-card">
-          <h3 style={{ marginTop: 0 }}>Account details</h3>
-          <p style={{ margin: '0 0 6px' }}>
-            <strong>Email:</strong> {user?.email ?? 'Unknown'}
-          </p>
-          <p style={{ margin: 0, color: '#6b7c74' }}>
-            <strong>Workspace:</strong> {restaurantName}
-          </p>
-        </Segment>
-      </div>
+      <Stack spacing={2}>
+        <Stack direction="row" justifyContent="flex-end"><WorkspaceHelp audience="manager"/></Stack>
+        <Box sx={{display:'grid',gridTemplateColumns:{xs:'minmax(0,1fr)',lg:'minmax(0,1.4fr) minmax(0,1fr)'},gap:2}}>
+          <ProfileAvatarManager />
+          <Card sx={{p:3,minWidth:0,overflowWrap:'anywhere'}}>
+            <Typography variant="h2" mb={2}>Account details</Typography>
+            <Typography color="text.secondary" variant="body2">Sign-in email</Typography>
+            <Typography fontWeight={650} mb={2}>{user?.email ?? 'Unknown'}</Typography>
+            <Typography color="text.secondary" variant="body2">Workspace</Typography>
+            <Typography fontWeight={650}>{restaurantName}</Typography>
+          </Card>
+        </Box>
+      </Stack>
     </SectionFrame>
   )
 }

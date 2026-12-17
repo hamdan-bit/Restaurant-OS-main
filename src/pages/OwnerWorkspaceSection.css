@@ -439,3 +439,11 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* UI-011: retain readable native controls in the restyled settings card. */
+.owner-settings-form .gmap-picker{margin-top:16px}
+.owner-settings-form .gmap-coords-row label,
+.owner-settings-form .owner-logo-controls label{display:grid;gap:6px;min-width:0;color:var(--text-h)}
+.owner-settings-form .gmap-coords-row input,
+.owner-settings-form .owner-logo-controls input[type=file]{width:100%;box-sizing:border-box;min-width:0;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-h)}
+.owner-settings-form .owner-logo-controls small{display:block;overflow-wrap:anywhere;color:var(--text)}
