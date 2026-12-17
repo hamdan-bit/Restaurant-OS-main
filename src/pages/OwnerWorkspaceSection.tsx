@@ -9,7 +9,7 @@ import GoogleMapPicker from '../components/GoogleMapPicker'
 import { getOwnerWorkspace, getPosConnection, savePosConnection, saveRestaurantSettings, syncOrderToPos, testPosConnection, type OwnerWorkspaceData, type PosConnection, type PosProvider } from '../lib/data-services'
 import { EmptyState, WorkspaceLoadingState } from './StatePage'
 import './OwnerWorkspaceSection.css'
-import { Alert, Button as MuiButton, Card, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Button as MuiButton, Card, Checkbox, Chip, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import WorkspaceHelp from '../internal/components/WorkspaceHelp'
 const StaffWorkspace = lazy(() => import('../internal/scenes/StaffWorkspace'))
 
@@ -327,23 +327,19 @@ function PosConnectionManager({ restaurantId }: { restaurantId: string }) {
               </>
             )}
           </div>
-          <div className="owner-checkboxes" style={{ marginTop: '0.75rem' }}>
-            <label>
-              <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} /> Enable automatic POS order sync
-            </label>
-          </div>
-          <div className="owner-form-actions">
+          <FormControlLabel sx={{my:1}} control={<Checkbox checked={enabled} onChange={event=>setEnabled(event.target.checked)}/>} label="Enable automatic POS order sync"/>
+          <Stack direction="row" gap={1} flexWrap="wrap" mb={1}>
             <MuiButton variant="contained" type="submit" aria-busy={saving} disabled={saving || testing}>{saving ? 'Saving…' : 'Save POS settings'}</MuiButton>
             {connection && (
               <MuiButton variant="outlined" type="button" disabled={testing || saving} onClick={runTest}>
                 {testing ? 'Testing…' : 'Test connection'}
               </MuiButton>
             )}
-          </div>
-          <small>
+          </Stack>
+          <Typography variant="body2" color="text.secondary" sx={{overflowWrap:"anywhere"}}>
             Status: {connection ? `${connection.status}${connection.last_synced_at ? ` · last synced ${new Date(connection.last_synced_at).toLocaleString()}` : ''}` : 'Not configured'}
             {connection?.last_error ? ` · Last error: ${connection.last_error}` : ''}
-          </small>
+          </Typography>
         </>
       )}
     </Card>

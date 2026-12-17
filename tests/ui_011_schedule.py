@@ -21,6 +21,7 @@ with sync_playwright() as p:
     page.get_by_role('combobox',name='Event type').click()
     page.get_by_role('option',name='Reservations',exact=True).click()
     expect(page.get_by_text('Overlapping shift',exact=True)).to_have_count(0)
+    page.wait_for_timeout(250)
     page.screenshot(path=out/'scheduling-desktop.png',full_page=True)
     page.get_by_role('button',name='Next',exact=True).click()
     expect(page.get_by_role('status').filter(has_text='No events in this view')).to_be_visible()
