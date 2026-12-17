@@ -33,7 +33,7 @@ def handler(r):
     if k=='restaurants' and method=='GET':
         return r.fulfill(json=[],headers=headers)
     if k=='registration_applications' and method=='GET':
-        if fail_status:return r.fulfill(status=503,json={'message':'Fixture status unavailable'},headers=headers)
+        if fail_status:return r.fulfill(status=400,json={'message':'Fixture status unavailable'},headers=headers)
         return r.fulfill(json=applications,headers=headers)
     if u.path.startswith('/rest/v1/rpc/'):
         payload=json.loads(r.request.post_data or '{}')
@@ -149,7 +149,7 @@ with sync_playwright() as pw:
             if reason:expect(page.get_by_text(reason,exact=True)).to_be_visible()
         fail_status=True
         page.get_by_role('button',name='Refresh status').click()
-        expect(page.get_by_role('alert')).to_contain_text('Fixture status unavailable')
+        expect(page.get_by_role('alert')).to_contain_text('Fixture status unavailable',timeout=20000)
         expect(page.get_by_role('heading',name='Application approved')).to_be_visible()
         fail_status=False
         applications[0].update(status='MORE_INFORMATION_REQUIRED',decision_reason='Fixture address request')

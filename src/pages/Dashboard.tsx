@@ -99,7 +99,7 @@ export default function Dashboard() {
             <button className="fp-onboarding-primary" disabled={refreshing} onClick={() => void resolveDestination()} type="button"><RefreshCw size={17} aria-hidden="true" /> {refreshing ? 'Checking status…' : 'Refresh status'}</button>
             {refreshing && <p role="status" className="fp-onboarding-hint">Checking the latest application status.</p>}
           </section>
-          <section className="fp-onboarding-card"><h2>Application details</h2><dl className="fp-onboarding-summary"><div><dt>Restaurant</dt><dd>{application.business_name}</dd></div><div><dt>Public URL slug</dt><dd><code>/r/{application.public_slug}</code></dd></div><div><dt>Owner</dt><dd>{application.owner_name}</dd></div><div><dt>Submitted record</dt><dd>{formatDate(application.created_at)}</dd></div><div><dt>Last updated</dt><dd>{formatDate(application.updated_at)}</dd></div><div><dt>Reviewed</dt><dd>{formatDate(application.reviewed_at)}</dd></div></dl></section>
+          <section className="fp-onboarding-card"><h2>Application details</h2><dl className="fp-onboarding-summary"><div><dt>Restaurant</dt><dd>{application.business_name}</dd></div><div><dt>Public URL slug</dt><dd><code>/r/{application.public_slug}</code></dd></div><div><dt>Owner</dt><dd>{application.owner_name}</dd></div><div><dt>Created</dt><dd>{formatDate(application.created_at)}</dd></div><div><dt>Last updated</dt><dd>{formatDate(application.updated_at)}</dd></div><div><dt>Reviewed</dt><dd>{formatDate(application.reviewed_at)}</dd></div></dl></section>
         </div>
       </section>
     </AppShell>
