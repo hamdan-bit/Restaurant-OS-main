@@ -51,7 +51,7 @@ function ManagerContent({ data, refreshing, onRefresh }: { data: OwnerDashboardD
   const completed = todayOrders.filter((order) => ['SERVED', 'COLLECTED'].includes(order.status))
   const shiftSales = completed.reduce((sum, order) => sum + order.total, 0)
   return <Stack className="manager-page ui007-overview" gap={2.5} sx={{ minWidth: 0 }}>
-    <PageHeader title="Operations overview" subtitle="Today (UTC) within the latest 50 loaded orders. Open queues for item and payment details." actions={<ActionButton variant="outlined" loading={refreshing} onClick={onRefresh} startIcon={<RefreshCw size={16} />}>Refresh</ActionButton>} />
+    <PageHeader title="Operations overview" subtitle="Today (UTC) · latest 50 orders only." actions={<ActionButton variant="outlined" loading={refreshing} onClick={onRefresh} startIcon={<RefreshCw size={16} />}>Refresh</ActionButton>} />
     {restaurant.status !== 'ACTIVE' && <Alert severity="warning" action={<Button component={Link} to="/not-live" size="small">View status</Button>}>Restaurant is {restaurant.status.toLowerCase()}. Some operational actions may be unavailable.</Alert>}
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2,minmax(0,1fr))', lg: 'repeat(4,minmax(0,1fr))' }, gap: 1.5 }}>
       <Metric label="Incoming orders" value={incoming.length} icon={<Clock3 size={20} />} />

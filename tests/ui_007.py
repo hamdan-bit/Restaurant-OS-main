@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright, expect
+from ui_015_fonts import assert_brand_fonts
 from workspace_mock import data, mock, user
 
 url = 'http://127.0.0.1:5175'
@@ -87,6 +88,7 @@ with sync_playwright() as pw:
     page.locator('button.login-submit').click()
     expect(page.locator('.owner-page')).to_be_visible()
     go('/manager','Operations overview')
+    assert_brand_fonts(page, 'manager overview')
     expect(page.locator('[data-order-id=order-0]')).to_have_count(1)
     expect(page.locator('[data-order-id]')).to_have_count(4)
     expect(page.get_by_role('region',name='Incoming orders').locator('[data-order-id]')).to_have_count(1)
@@ -97,6 +99,7 @@ with sync_playwright() as pw:
     shot('overview-mobile',390)
     page.set_viewport_size({'width':1440,'height':960})
     go('/manager/orders/incoming','Incoming orders')
+    assert page.locator('.manager-eyebrow').count()==0
     ticket=page.get_by_role('article',name='Order FP-7000')
     expect(ticket).to_contain_text('Patio')
     expect(ticket).to_contain_text('2 items')

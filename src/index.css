@@ -1,7 +1,22 @@
+/* Licensed local variable fonts; no external font request is required. */
+@font-face {
+  font-family: 'Manrope';
+  src: url('/fonts/manrope-variable.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fraunces';
+  src: url('/fonts/fraunces-variable.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
 :root {
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-display: 'Fraunces', Georgia, serif;
-  --font-mono: 'JetBrains Mono', Consolas, monospace;
+  --font-mono: ui-monospace, Consolas, monospace;
   --bg-canvas: #FAF7F2;
   --surface-card: #FFFFFF;
   --sidebar-bg: #261B16;
@@ -38,7 +53,7 @@
   color-scheme: light;
   color: var(--text);
   background: var(--bg);
-  font-synthesis: none;
+  font-synthesis: style;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -69,9 +84,9 @@ td,
 }
 
 body {
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-display: 'Fraunces', Georgia, serif;
-  --font-mono: 'JetBrains Mono', Consolas, monospace;
+  --font-mono: ui-monospace, Consolas, monospace;
   font-family: var(--font-sans);
 }
 
@@ -767,3 +782,12 @@ code {
   background: #FAF7F2 !important;
   box-shadow: 0 0 0 3px rgba(163, 59, 36, 0.12) !important;
 }
+
+/* Keep interface copy easy to scan without concealing required instructions. */
+.fp-workspace, .landing-page, .public-ordering { font-optical-sizing: auto; }
+.fp-workspace :is(h1,h2,h3), .public-ordering :is(h1,h2,h3), .landing-page :is(h1,h2,h3) { font-optical-sizing: auto; }
+.fp-workspace :is(input,textarea,select,button), .public-ordering :is(input,textarea,select,button) { font-family: var(--sans); }
+.fp-workspace .MuiDataGrid-root, .fp-workspace .MuiTableCell-root { font-variant-numeric: tabular-nums; }
+
+/* Semantic UI supplies its own heading family; apply FairPrice to all headings. */
+h3,h4,h5,h6 { font-family: var(--heading); }

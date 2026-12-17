@@ -56,17 +56,17 @@ const initialFormData: SignupFormData = {
 const stepContent: Record<SignupStep, { title: string; description: string; caption: string }> = {
   1: {
     title: 'Tell us about your restaurant',
-    description: 'Start with the details guests and your team will recognize.',
+    description: 'Enter your restaurant details.',
     caption: 'Restaurant profile',
   },
   2: {
     title: 'Who should we contact?',
-    description: 'Add the owner details for this restaurant workspace.',
+    description: 'Enter the owner’s contact details.',
     caption: 'Owner & contact',
   },
   3: {
     title: 'Secure your account',
-    description: 'Choose a password and review the terms to get started.',
+    description: 'Set a password and review the terms.',
     caption: 'Security & launch',
   },
 }

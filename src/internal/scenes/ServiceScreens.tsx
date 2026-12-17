@@ -132,7 +132,7 @@ export function KitchenBoard(props: ServiceProps) {
   const counts = stages.map((stage) => boardOrders(props.orders, stage).length)
   const shown = stages.filter((stage) => lane === 'ALL' || lane === stage)
   return <Stack gap={2} className="ui008-service" sx={{ minWidth: 0 }}>
-    <ServiceHeader {...props} title="Kitchen coordination" subtitle="Accepted, preparing and ready tickets from the latest 150 loaded orders. Age is measured from the order time." />
+    <ServiceHeader {...props} title="Kitchen coordination" subtitle="Latest 150 orders · accepted, preparing or ready. Age since order time." />
     <StaleNotice stale={props.stale} />
     <Stack direction="row" flexWrap="wrap" gap={1} aria-label="Kitchen lanes">
       <Button variant={lane === 'ALL' ? 'contained' : 'outlined'} aria-pressed={lane === 'ALL'} onClick={() => setLane('ALL')}>All lanes ({counts.reduce((sum, n) => sum + n, 0)})</Button>
@@ -166,7 +166,7 @@ export function ReadyQueue(props: ServiceProps & { onPayment: (order: Order) => 
   const ready = props.orders.filter((order) => order.status === 'READY')
   const orders = ready.filter((order) => type === 'ALL' || order.order_type === type)
   return <Stack gap={2} className="ui008-service" sx={{ minWidth: 0 }}>
-    <ServiceHeader {...props} title="Ready to serve" subtitle="Ready orders awaiting dine-in service or remote handoff. Based on the latest 150 loaded orders." />
+    <ServiceHeader {...props} title="Ready to serve" subtitle="Ready for table service or collection · latest 150 orders." />
     <StaleNotice stale={props.stale} />
     <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1.5}>
       <ChoiceFilter label="Order type" value={type} onChange={setType} options={[{ value: 'ALL', label: 'All types' }, { value: 'DINE_IN', label: 'Dine-in' }, { value: 'REMOTE', label: 'Remote' }]} />
@@ -193,7 +193,7 @@ export function FloorMonitor({ data, refreshing, onRefresh, stale }: Common & { 
     (!term || table.name.toLowerCase().includes(term) || seats.some((seat) => seat.name.toLowerCase().includes(term))) &&
     (filter === 'ALL' || (filter === 'ACTIVE' && orders.length > 0) || (filter === 'NONE' && orders.length === 0) || (filter === 'INACTIVE' && !table.is_active)))
   return <Stack gap={2} className="ui008-service" sx={{ minWidth: 0 }}>
-    <ServiceHeader title="Table & seat monitor" subtitle="Configured tables and seats with active orders among the latest 150 loaded orders. This is order activity, not live occupancy." refreshing={refreshing} onRefresh={onRefresh} stale={stale} />
+    <ServiceHeader title="Table & seat monitor" subtitle="Order activity from latest 150 orders, not live occupancy." refreshing={refreshing} onRefresh={onRefresh} stale={stale} />
     <StaleNotice stale={stale} />
     <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1.5}>
       <SearchFilter label="Search table or seat" value={query} onChange={setQuery} />

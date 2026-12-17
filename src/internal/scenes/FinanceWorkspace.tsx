@@ -77,21 +77,21 @@ function PhysicalPaymentForm({restaurantId,orders,payments,currency,mode,stale,r
 }
 export function OwnerPaymentScreen(props:SharedProps){
   return <Stack gap={2.5} sx={{minWidth:0}}>
-    <PageHeader title="Payments" subtitle="Restaurant customer transactions, separate from subscription billing." actions={<ActionButton variant="outlined" loading={props.refreshing} startIcon={<RefreshCw size={16}/>} onClick={props.onRefresh}>Refresh</ActionButton>}/>
+    <PageHeader title="Payments" subtitle="Customer payments, excluding subscription invoices." actions={<ActionButton variant="outlined" loading={props.refreshing} startIcon={<RefreshCw size={16}/>} onClick={props.onRefresh}>Refresh</ActionButton>}/>
     <PhysicalPaymentForm restaurantId={props.data.restaurant.id} orders={props.data.orders} payments={props.data.payments} currency={props.currency} mode="owner" stale={props.stale} refreshing={props.refreshing} onRecorded={props.onSaved}/>
     <PaymentLedger orders={props.data.orders} payments={props.data.payments} currency={props.currency} limit={100} refreshing={props.refreshing}/>
   </Stack>
 }
 export function ManagerPaymentScreen({orderItems,onRefresh,...props}:Omit<RecordProps,'mode'>&{orderItems:OrderItem[];onRefresh:()=>void}){
   return <Stack gap={2.5} sx={{minWidth:0}}>
-    <PageHeader title="Payment recording" subtitle="Record customer payments already received and review loaded transaction records." actions={<ActionButton variant="outlined" loading={props.refreshing} startIcon={<RefreshCw size={16}/>} onClick={onRefresh}>Refresh</ActionButton>}/>
+    <PageHeader title="Payment recording" subtitle="Record payments already received." actions={<ActionButton variant="outlined" loading={props.refreshing} startIcon={<RefreshCw size={16}/>} onClick={onRefresh}>Refresh</ActionButton>}/>
     <PhysicalPaymentForm {...props} mode="manager"/>
     <PaymentLedger orders={props.orders} payments={props.payments} currency={props.currency} limit={150} refreshing={props.refreshing} orderItems={orderItems}/>
   </Stack>
 }
 export function OwnerReportScreen(props:SharedProps){
   return <Stack gap={2.5} sx={{minWidth:0}}>
-    <PageHeader title="Sales reports" subtitle="Completed order values and the underlying order ledger." actions={<ActionButton variant="outlined" loading={props.refreshing} startIcon={<RefreshCw size={16}/>} onClick={props.onRefresh}>Refresh</ActionButton>}/>
+    <PageHeader title="Sales reports" actions={<ActionButton variant="outlined" loading={props.refreshing} startIcon={<RefreshCw size={16}/>} onClick={props.onRefresh}>Refresh</ActionButton>}/>
     <OrderReport orders={props.data.orders} payments={props.data.payments} currency={props.currency} restaurantName={props.data.restaurant.name} limit={100} refreshing={props.refreshing}/>
   </Stack>
 }
@@ -121,7 +121,7 @@ export function OwnerBillingScreen({data,currency,stale,onSaved}:SharedProps){
     finally{pending.current=false;setSwitchingPlanId('')}
   }
   return <Stack gap={2.5} sx={{minWidth:0}}>
-    <PageHeader title="Subscription and billing" subtitle="FairPrice plan records and actual subscription invoices; customer transactions are separate." actions={<ActionButton variant="outlined" loading={state.refreshing} onClick={()=>void state.refresh()} startIcon={<RefreshCw size={16}/>}>Refresh billing</ActionButton>}/>
+    <PageHeader title="Subscription and billing" subtitle="FairPrice plans and subscription invoices, excluding customer payments." actions={<ActionButton variant="outlined" loading={state.refreshing} onClick={()=>void state.refresh()} startIcon={<RefreshCw size={16}/>}>Refresh billing</ActionButton>}/>
     <ReadStatus state={state}/>
     <SaveNotice message={notice} clear={setNotice}/>
     {error&&<Alert severity="error">{error}</Alert>}

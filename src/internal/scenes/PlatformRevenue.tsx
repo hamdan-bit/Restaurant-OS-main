@@ -21,7 +21,7 @@ export function Plans(props:SceneProps){
   const [period,setPeriod]=useState<'monthly'|'annual'>('monthly')
   const [editing,setEditing]=useState<Plan|null|undefined>()
   return <Stack gap={2.5} sx={{minWidth:0}}>
-    <PlatformHeader title="Subscription plans" description="Manage existing subscription pricing and available features." refreshing={props.refreshing} onRefresh={props.onRefresh} actions={<ActionButton disabled={props.stale||props.refreshing} onClick={()=>setEditing(null)}>New plan</ActionButton>}/>
+    <PlatformHeader title="Subscription plans" refreshing={props.refreshing} onRefresh={props.onRefresh} actions={<ActionButton disabled={props.stale||props.refreshing} onClick={()=>setEditing(null)}>New plan</ActionButton>}/>
     <Stack direction="row" gap={1} role="group" aria-label="Billing period">{(['monthly','annual'] as const).map(p=><Button key={p} aria-pressed={period===p} variant={period===p?'contained':'outlined'} onClick={()=>setPeriod(p)}>{titleCase(p)}</Button>)}</Stack>
     <Box sx={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,255px),1fr))',gap:2}}>
       {data.plans.map(p=>{
@@ -93,7 +93,7 @@ export function Subscriptions(props:SceneProps){
     {field:'current_period_end',headerName:'Period end',minWidth:135,flex:1,valueFormatter:(v:string)=>dateText(v)},
   ]
   return <Stack gap={2.5} sx={{minWidth:0}}>
-    <PlatformHeader title="Subscriptions" description="Current loaded subscriptions: trial, active, past due and grace period. At most 100 subscriptions are loaded." refreshing={props.refreshing} onRefresh={props.onRefresh}/>
+    <PlatformHeader title="Subscriptions" description="Latest 100 subscriptions · trial, active, past due or grace period." refreshing={props.refreshing} onRefresh={props.onRefresh}/>
     {!rows.length&&<Card sx={{p:2}}><Stack gap={1}><Empty>No current tenant subscriptions returned.</Empty><Button component={Link} to="/platform/plans">View subscription plans</Button></Stack></Card>}
     {rows.length>0&&<SearchGrid title="Current subscriptions" rows={rows} columns={columns} searchLabel="Search subscriptions" searchText={s=>s.restaurant+' '+s.plan} loading={props.refreshing} filter={statusOptions(rows.map(s=>s.status))} status={(s,status)=>s.status===status} renderCard={s=><CardRecord title={s.restaurant} status={s.status} fields={[[ 'Plan',s.plan],['Started',dateText(s.starts_at)],['Period end',dateText(s.current_period_end)]]}/>}/>}
   </Stack>
@@ -117,7 +117,7 @@ export function Billing(props:SceneProps){
     {field:'action',headerName:'Action',width:90,sortable:false,hideable:false,renderCell:({row,tabIndex})=><Button size="small" tabIndex={tabIndex} onClick={()=>setSelectedId(row.id)} aria-label={'View invoice '+row.reference}>View</Button>},
   ],[])
   return <Stack gap={2.5} sx={{minWidth:0}}>
-    <PlatformHeader title="Billing & revenue" description="Estimated monthly plan value and recorded subscription invoice amounts. At most 100 recent invoices." refreshing={props.refreshing} onRefresh={props.onRefresh}/>
+    <PlatformHeader title="Billing & revenue" description="Estimated plan value and latest 100 recorded invoices." refreshing={props.refreshing} onRefresh={props.onRefresh}/>
     <Metrics entries={[
       {label:'Estimated monthly plan value',value:currencyText(summary.estimatedMonthly),note:'Current subscription statuses and UGX monthly list prices.'},
       {label:'Verified collected revenue',value:'Unavailable',note:'Independent provider settlement is not supplied.'},

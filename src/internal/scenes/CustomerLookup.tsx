@@ -70,7 +70,7 @@ export default function CustomerLookup({ orders, currency, refreshing, onRefresh
     { field: 'action', headerName: 'Action', width: 80, hideable: false, sortable: false, renderCell: ({ row, tabIndex }) => <Button size="small" tabIndex={tabIndex} aria-label={'View customer ' + row.name} onClick={() => setSelected(row.id)}>View</Button> },
   ], [currency])
   return <Stack gap={2.5} sx={{ minWidth: 0 }}>
-    <PageHeader title="Customer lookup" subtitle="Groups by name and phone from the latest 150 orders. Order value excludes rejected and cancelled orders; it is not confirmed spending or lifetime history." actions={<ActionButton loading={refreshing} onClick={onRefresh} startIcon={<RefreshCw size={16} />}>Refresh</ActionButton>} />
+    <PageHeader title="Customer lookup" subtitle="Latest 150 orders, grouped by name and phone. Excludes rejected/cancelled orders; not confirmed or lifetime spending." actions={<ActionButton loading={refreshing} onClick={onRefresh} startIcon={<RefreshCw size={16} />}>Refresh</ActionButton>} />
     <RecordGrid<Customer> title="Customer lookup" rows={rows} columns={columns} loading={refreshing} hasRecords={customers.length > 0} clear={() => setQuery('')} filters={<SearchFilter label="Search name, phone or recent reference" value={query} onChange={setQuery} />} renderCard={(row) => <Summary row={row} currency={currency} />} mobileSort={[
       { label: 'Latest order', compare: (a,b) => b.date.getTime()-a.date.getTime() },
       { label: 'Customer name', compare: (a,b) => a.name.localeCompare(b.name) },

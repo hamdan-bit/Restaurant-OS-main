@@ -82,7 +82,7 @@ export default function ForgotPassword() {
           <div className="login-heading">
             <h1>Reset your <i>password.</i></h1>
             <p className="login-subtitle">
-              Enter your account email and we&apos;ll send you a secure reset link.
+              Enter your email for a secure reset link.
             </p>
           </div>
 

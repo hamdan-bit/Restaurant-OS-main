@@ -403,7 +403,7 @@ function MenuPage() {
     <main className={`public-main public-menu-page${cart.length ? ' has-cart' : ''}`}>
       <section className="public-hero">
         <h1>Choose something delicious</h1>
-        <p>{restaurant.address ?? 'Freshly prepared, made for your table.'}</p>
+        {restaurant.address && <p>{restaurant.address}</p>}
         {(restaurant.latitude != null && restaurant.longitude != null) || restaurant.address ? (
           <div className="public-location-actions">
             <button
@@ -543,7 +543,7 @@ function MenuPage() {
                         ))}
                       </div>
                     )}
-                    <Card.Description>{item.description ?? 'Prepared fresh to order.'}</Card.Description>
+                    {item.description && <Card.Description>{item.description}</Card.Description>}
                     {isHappyHourActive(item) && item.happy_hour_price != null ? (
                       <div className="happy-hour-price-row">
                         <span className="happy-hour-badge">⚡ Happy Hour</span>
@@ -638,7 +638,7 @@ function ItemPage() {
 
   return <main className="public-main detail-page"><Button as={Link} to={`/r/${restaurantSlug}${search}`} basic className="back-link"><Icon name="arrow left" /> Back to menu</Button>
     <MenuPhoto src={item.image_url} className="detail-image" eager />
-    <p className="public-eyebrow">MENU ITEM</p><h1>{item.name}</h1>
+    <h1>{item.name}</h1>
     {(item.dietary_tags?.length ?? 0) > 0 && (
       <div className="dietary-badge-row" style={{ marginBottom: 8 }}>
         {item.dietary_tags.map((tag) => (
@@ -646,7 +646,7 @@ function ItemPage() {
         ))}
       </div>
     )}
-    <strong className="detail-price">{formatMoney(unitPrice, currency)}</strong><p>{item.description ?? 'Prepared fresh to order.'}</p>
+    <strong className="detail-price">{formatMoney(unitPrice, currency)}</strong>{item.description && <p>{item.description}</p>}
     {modifierGroups.map((group) => {
       const selected = selectedByGroup[group.name] ?? []
       return (
@@ -797,7 +797,7 @@ function CheckoutPage() {
     } catch (reason: unknown) { setError(reason instanceof Error ? reason.message : 'We could not submit your order.') } finally { setSubmitting(false) }
   }
   if (!restaurant || cart.length === 0) return <CartPage />
-  return <main className="public-main checkout-page"><Link to={`/r/${restaurantSlug}/cart${search}`} className="back-link">← Back to cart</Link><p className="public-eyebrow">CHECKOUT</p><h1>How would you like to order?</h1>
+  return <main className="public-main checkout-page"><Link to={`/r/${restaurantSlug}/cart${search}`} className="back-link">← Back to cart</Link><h1>How would you like to order?</h1>
     <form onSubmit={submit}><div className="order-type-toggle" role="group" aria-label="Order type"><button type="button" className={`order-choice${orderType === 'DINE_IN' ? ' selected' : ''}`} aria-pressed={orderType === 'DINE_IN'} onClick={() => setOrderType('DINE_IN')}>Dine in<small>Order to your table</small></button><button type="button" className={`order-choice${orderType === 'REMOTE' ? ' selected' : ''}`} aria-pressed={orderType === 'REMOTE'} onClick={() => setOrderType('REMOTE')}>Remote order<small>Pay before collection</small></button></div>
       {orderType === 'REMOTE' && (
         <>
@@ -895,9 +895,8 @@ function OrderResultPage() {
   return (
     <main className="public-main public-result">
       <span className="result-check">✓</span>
-      <p className="public-eyebrow">ORDER CONFIRMED</p>
       <h1>Thanks, your order is in</h1>
-      <p>The restaurant has received your order and will begin preparing it shortly.</p>
+      <p>The restaurant has your order.</p>
       <div className="order-reference">
         <small>Order reference</small>
         <strong>{stored.orderReference}</strong>
@@ -997,9 +996,8 @@ function PaymentPendingPage() {
   return (
     <main className="public-main public-result">
       <span className="result-check">…</span>
-      <p className="public-eyebrow">ONLINE PAYMENT</p>
       <h1>Complete your payment</h1>
-      <p>Pay now so the kitchen can confirm and start preparing your remote order.</p>
+      <p>Pay to confirm your remote order.</p>
       <div className="order-reference">
         <small>Order reference</small>
         <strong>{orderReference}</strong>
@@ -1147,7 +1145,6 @@ function PaymentStatusPage({ status }: { status: 'succeeded' | 'failed' }) {
       <span className={`result-check ${succeeded ? '' : 'result-failed'}`}>
         {succeeded ? '✓' : '!'}
       </span>
-      <p className="public-eyebrow">PAYMENT {status.toUpperCase()}</p>
       <h1>{succeeded ? 'Payment confirmed' : 'Payment failed'}</h1>
       <p>
         {succeeded
@@ -1260,9 +1257,8 @@ function TrackingPage() {
     return (
       <main className="public-main public-result">
         <span className="result-check">↗</span>
-        <p className="public-eyebrow">ORDER TRACKING</p>
         <h1>Track your order</h1>
-        <p>Enter your order reference to view live kitchen updates.</p>
+        <p>Enter your order reference for kitchen updates.</p>
         <form
           className="tracking-ref-form"
           onSubmit={(event) => {
@@ -1304,7 +1300,6 @@ function TrackingPage() {
     return (
       <main className="public-main public-result">
         <span className="result-check result-failed">!</span>
-        <p className="public-eyebrow">ORDER TRACKING</p>
         <h1>Order not found</h1>
         <p>{error}</p>
         <Link className="back-link" to={`/r/${restaurantSlug}${location.search}`}>

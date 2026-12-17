@@ -21,7 +21,7 @@ export function Badge({status}:{status:string}) {
   const color=['APPROVED','ACTIVE','PAID','CONFIRMED','TRIAL','CONNECTED'].includes(s)?'success':['REJECTED','SUSPENDED','OVERDUE','FAILED','CLOSED','ERROR'].includes(s)?'error':['PENDING','PENDING_SETUP','PENDING_APPROVAL','PENDING_VERIFICATION','MORE_INFORMATION_REQUIRED','OPEN','PAST_DUE','GRACE_PERIOD'].includes(s)?'warning':'default'
   return <StatusChip color={color} label={titleCase(status)}/>
 }
-export function PlatformHeader({title,description,refreshing,onRefresh,actions}:{title:string;description:string;refreshing?:boolean;onRefresh?:()=>void;actions?:ReactNode}){
+export function PlatformHeader({title,description,refreshing,onRefresh,actions}:{title:string;description?:string;refreshing?:boolean;onRefresh?:()=>void;actions?:ReactNode}){
   return <PageHeader title={title} subtitle={description} actions={<Stack direction="row" gap={1} flexWrap="wrap">{actions}{onRefresh&&<ActionButton variant="outlined" loading={refreshing} startIcon={<RefreshCw size={16}/>} onClick={onRefresh}>Refresh</ActionButton>}</Stack>}/>
 }
 export function Panel({title,children,to}:{title:string;children:ReactNode;to?:string}) {

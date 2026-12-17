@@ -35,7 +35,7 @@ export function PlatformUsers(props:SceneProps){
     {field:'last_active_at',headerName:'Last active',minWidth:165,valueFormatter:(v:string)=>dateText(v,true)},
   ]
   return <Stack gap={2.5} sx={{minWidth:0}}>
-    <PlatformHeader title="Platform users" description="Directory and invitations are restricted to active Super Administrators." refreshing={state.refreshing} onRefresh={()=>void state.refresh()} actions={canInvite&&<ActionButton onClick={()=>setInviteOpen(true)}>Invite admin</ActionButton>}/>
+    <PlatformHeader title="Platform users" description="Active Super Administrators only." refreshing={state.refreshing} onRefresh={()=>void state.refresh()} actions={canInvite&&<ActionButton onClick={()=>setInviteOpen(true)}>Invite admin</ActionButton>}/>
     <ReadStatus state={{...state,at:directory?state.at:undefined}}/>
     <SaveNotice message={notice} clear={setNotice}/>
     {state.loading?<Typography role="status">Loading platform user directory.</Typography>:directory?<SearchGrid title="Platform users" rows={rows} columns={columns} searchLabel="Search platform users" searchText={r=>[r.full_name,r.email,r.user_id,r.role].join(' ')} filter={statusOptions(rows.map(r=>r.role))} filterLabel="Role" status={(r,s)=>r.role===s} loading={state.refreshing} renderCard={r=><CardRecord title={r.full_name} status={r.status} fields={[[ 'Email',r.email||'Email unavailable'],['Role',<Badge status={r.role}/>],['User ID',r.user_id],['Last active',dateText(r.last_active_at,true)]]}/>}/>:null}
@@ -76,7 +76,7 @@ function InviteAdmin({close,locked,onInvited}:{close:()=>void;locked:boolean;onI
 
 export function Support(props:SceneProps){
   return <Stack gap={2.5}>
-    <PlatformHeader title="Support" description="Tenant support requests." refreshing={props.refreshing} onRefresh={props.onRefresh}/>
+    <PlatformHeader title="Support" refreshing={props.refreshing} onRefresh={props.onRefresh}/>
     <Alert severity="info">Support ticket records are unavailable: the current platform service does not provide a ticket contract. Search, triage and ticket actions are not enabled. This is not a statement that no support requests exist.</Alert>
     <Card sx={{p:3}}><Stack alignItems="flex-start" gap={1}><CircleHelp size={28} aria-hidden="true"/><Typography component="h2" variant="h2">Ticket management unavailable</Typography><Typography variant="body2" color="text.secondary">Connect a verified support-ticket API and its permissions before enabling this workspace.</Typography></Stack></Card>
   </Stack>
@@ -95,7 +95,7 @@ export function SystemHealth(props:SceneProps){
     {name:'Payment Webhooks',status:data.paymentsError?'Read unavailable':'Not monitored',detail:data.paymentsError?'Recent payment records could not be read. Webhook delivery is unknown.':data.payments.length?confirmed.length+' of '+data.payments.length+' recent payments confirmed. Webhook delivery is unknown.':'No recent payment records returned. Webhook delivery is unknown.',icon:CircleHelp,problem:Boolean(data.paymentsError)},
   ]
   return <Stack gap={2.5} sx={{minWidth:0}}>
-    <PlatformHeader title="System health" description="Latest loaded records and monitoring coverage; not real-time uptime." refreshing={props.refreshing} onRefresh={props.onRefresh}/>
+    <PlatformHeader title="System health" description="Loaded records, not real-time uptime." refreshing={props.refreshing} onRefresh={props.onRefresh}/>
     <Box sx={{display:'grid',gridTemplateColumns:{xs:'minmax(0,1fr)',sm:'repeat(2,minmax(0,1fr))'},gap:2}}>
       {services.map(s=><Card component="article" key={s.name} sx={{p:2.5,minWidth:0}}><Stack gap={1.25}><Stack direction="row" alignItems="center" gap={1} flexWrap="wrap"><s.icon size={19} aria-hidden="true"/><Typography component="h2" variant="h2">{s.name}</Typography></Stack><Stack direction="row" gap={.8} alignItems="center" sx={{color:s.problem?'error.main':'text.secondary'}}>{s.problem?<AlertCircle size={18} aria-hidden="true"/>:<CircleHelp size={18} aria-hidden="true"/>}<Typography fontWeight={700}>{s.status}</Typography></Stack><Typography variant="body2" color="text.secondary">{s.detail}</Typography></Stack></Card>)}
     </Box>
@@ -116,7 +116,7 @@ export function Audit(props:SceneProps){
     {field:'detail',headerName:'Metadata',width:100,hideable:false,sortable:false,renderCell:({row,tabIndex})=><Button size="small" tabIndex={tabIndex} aria-label={'View audit event '+row.id} onClick={()=>setSelectedId(row.id)}>View</Button>},
   ],[])
   return <Stack gap={2.5} sx={{minWidth:0}}>
-    <PlatformHeader title="Audit log" description="Review the latest 50 loaded administrative and tenant events." refreshing={props.refreshing} onRefresh={props.onRefresh}/>
+    <PlatformHeader title="Audit log" description="Latest 50 admin and tenant events." refreshing={props.refreshing} onRefresh={props.onRefresh}/>
     <ExportActions filename="fairprice-audit-logs.csv" title="Platform Audit Log" subtitle={data.auditLogs.length+' audit event(s) — all loaded records'} headers={['Action','Entity','Actor','Time','Metadata']} rows={data.auditLogs.map(e=>[e.action,e.entity_type,e.actor_user_id??'System',dateText(e.created_at,true),JSON.stringify(e.metadata)])}/>
     <SearchGrid title="Audit log" rows={data.auditLogs} columns={columns} searchLabel="Search audit events" searchText={e=>[e.action,e.entity_type,e.actor_user_id??'System',JSON.stringify(e.metadata)].join(' ')} filter={statusOptions(data.auditLogs.map(e=>e.entity_type))} filterLabel="Entity" status={(e,s)=>e.entity_type===s} loading={props.refreshing} renderCard={e=><CardRecord title={titleCase(e.action)} fields={[[ 'Entity',titleCase(e.entity_type)],['Actor',e.actor_user_id??'System'],['Time',dateText(e.created_at,true)]]} action={<Button variant="outlined" aria-label={'View audit event '+e.id} onClick={()=>setSelectedId(e.id)}>View metadata</Button>}/>}/>
     <DetailDrawer open={Boolean(selected)} title="Audit event" onClose={()=>setSelectedId(null)}>{selected&&<Stack gap={2}><Fields fields={[[ 'Action',selected.action],['Entity',selected.entity_type],['Actor',selected.actor_user_id??'System'],['Time',dateText(selected.created_at,true)]]}/><Typography component="h3" fontWeight={750}>Metadata</Typography><Box component="pre" sx={{m:0,p:1.5,bgcolor:'background.default',whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontSize:13}}>{JSON.stringify(selected.metadata,null,2)}</Box></Stack>}</DetailDrawer>

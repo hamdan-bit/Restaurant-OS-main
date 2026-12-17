@@ -23,10 +23,10 @@ const compact = (n: number) => new Intl.NumberFormat('en', { notation: 'compact'
 const shortDay = (day: string) => day.slice(5)
 const truncate = (label: string) => label.length > 15 ? label.slice(0, 14) + '…' : label
 
-export function AnalyticsPanel({ title, description, children, wide = false }: { title: string; description: string; children: ReactNode; wide?: boolean }) {
+export function AnalyticsPanel({ title, description, children, wide = false }: { title: string; description?: string; children: ReactNode; wide?: boolean }) {
   return <Card component="section" className={`owner-analytics-panel${wide ? ' owner-analytics-wide' : ''}`} sx={{ p: { xs: 2, md: 2.5 }, minWidth: 0, bgcolor: 'background.paper' }}>
     <Typography component="h2" variant="h2" sx={{ fontSize: { xs: 19, md: 21 }, mb: .5 }}>{title}</Typography>
-    <Typography color="text.secondary" variant="body2" sx={{ mb: 2, lineHeight: 1.5 }}>{description}</Typography>
+    {description && <Typography color="text.secondary" variant="body2" sx={{ mb: 1.5, lineHeight: 1.5 }}>{description}</Typography>}
     {children}
   </Card>
 }

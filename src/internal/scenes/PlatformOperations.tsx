@@ -18,14 +18,14 @@ export function Overview(props:SceneProps) {
   const totals=platformSummary(data)
   const queue=data.applications.filter(a=>pendingStatuses.includes(a.status))
   return <Stack gap={2.5} sx={{minWidth:0}}>
-    <PlatformHeader title="Platform overview" description="Review decisions, tenant status and subscription activity in the latest loaded records." refreshing={props.refreshing} onRefresh={props.onRefresh}/>
+    <PlatformHeader title="Platform overview" refreshing={props.refreshing} onRefresh={props.onRefresh}/>
     <Metrics entries={[
       {label:'Pending approvals',value:totals.pending,note:totals.actionable+' can be decided under existing rules'},
       {label:'Active tenants',value:totals.activeTenants,note:data.restaurants.length+' loaded restaurant accounts'},
       {label:'Current subscriptions',value:totals.subscriptions,note:'Includes trials and past-due subscriptions'},
       {label:'Estimated monthly plan value',value:currencyText(totals.estimatedMonthly),note:'UGX plan prices; not collected revenue'},
     ]}/>
-    <Alert severity="info">Latest 100 applications, tenants, subscriptions and invoices at most. Verified collected revenue is unavailable from the supplied invoice records.</Alert>
+    <Alert severity="info">Up to 100 recent records per section. Invoice records do not verify collected revenue.</Alert>
     <Box sx={{display:'grid',gap:2,gridTemplateColumns:{xs:'minmax(0,1fr)',lg:'minmax(0,1.2fr) minmax(0,1fr)'}}}>
       <Panel title="Review queue" to="/platform/registrations">
         {queue.length?<Stack divider={<Divider/>} gap={1}>{queue.slice(0,8).map(a=><Stack key={a.id} direction="row" gap={1} justifyContent="space-between" flexWrap="wrap" alignItems="center"><Box sx={{minWidth:0,flex:'1 1 160px'}}><Typography fontWeight={700} sx={{overflowWrap:'anywhere'}}>{a.business_name}</Typography><Typography variant="body2" color="text.secondary" sx={{overflowWrap:'anywhere'}}>{a.owner_name} · {a.contact_email}</Typography></Box><Badge status={a.status}/><Button component={Link} to={'/platform/registrations?review='+encodeURIComponent(a.id)} size="small" aria-label={'Review '+a.business_name}>Review</Button></Stack>)}</Stack>:<Empty>No loaded applications awaiting review.</Empty>}
@@ -51,7 +51,7 @@ export function Registrations(props:SceneProps) {
   ],[])
   const options=[pendingFilter,...statusOptions(data.applications.map(a=>a.status))]
   return <Stack gap={2.5} sx={{minWidth:0}}>
-    <PlatformHeader title="Registration approvals" description="Inspect restaurant applications and make permitted decisions. At most 100 recent records." refreshing={props.refreshing} onRefresh={props.onRefresh}/>
+    <PlatformHeader title="Registration approvals" description="Latest 100 applications · permitted decisions only." refreshing={props.refreshing} onRefresh={props.onRefresh}/>
     <SearchGrid title="Registration applications" rows={data.applications} columns={columns} loading={props.refreshing} searchLabel="Search applications" searchText={a=>[a.business_name,a.owner_name,a.contact_email,a.public_slug].join(' ')} filter={options} status={(a,status)=>status==='PENDING'?pendingStatuses.includes(a.status):a.status===status} renderCard={a=><CardRecord title={a.business_name} status={a.status} fields={[[ 'Owner',a.owner_name],['Contact',a.contact_email],['Public slug',a.public_slug],['Created',dateText(a.created_at)]]} action={<Button variant="outlined" onClick={()=>setSelectedId(a.id)} aria-label={'Review '+a.business_name}>Review</Button>}/>}/>
     {selected&&<RegistrationReview key={selected.id} {...props} application={selected} close={()=>setSelectedId(null)}/>}
   </Stack>
@@ -114,7 +114,7 @@ export function Tenants(props:SceneProps) {
     {field:'created_at',headerName:'Created',minWidth:125,valueFormatter:(v:string)=>dateText(v)},
   ],[])
   return <Stack gap={2.5} sx={{minWidth:0}}>
-    <PlatformHeader title="Tenant accounts" description="Manage restaurant workspace status and export the selected loaded accounts." refreshing={props.refreshing} onRefresh={props.onRefresh}/>
+    <PlatformHeader title="Tenant accounts" refreshing={props.refreshing} onRefresh={props.onRefresh}/>
     <SearchGrid title="Tenant accounts" rows={data.restaurants} columns={columns} loading={props.refreshing} searchLabel="Search tenants" searchText={r=>[r.name,r.public_slug,r.address??'',r.phone??''].join(' ')} filter={statusOptions(['ACTIVE','PENDING_SETUP','SUSPENDED','CLOSED'])} status={(r,s)=>r.status===s} onVisible={rows=><ExportActions filename="fairprice-tenants.csv" title="Tenant Accounts" subtitle={rows.length+' restaurant workspace(s)'} headers={['Restaurant','Slug','Phone','Location','Status','Currency','Created']} rows={rows.map(r=>[r.name,r.public_slug,r.phone??'',r.address??'',r.status,r.currency,dateText(r.created_at)])}/>} renderCard={r=><CardRecord title={r.name} status={r.status} fields={[[ 'Public slug',r.public_slug],['Phone',r.phone??'Not supplied'],['Location',r.address??'Not supplied'],['Created',dateText(r.created_at)]]} action={<Button variant="outlined" aria-label={'Manage '+r.name} onClick={()=>setSelectedId(r.id)}>Manage</Button>}/>}/>
     {selected&&<TenantDetails key={selected.id} tenant={selected} {...props} close={()=>setSelectedId(null)}/>}
   </Stack>

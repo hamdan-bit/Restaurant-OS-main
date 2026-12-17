@@ -132,7 +132,6 @@ export default function AcceptInvite() {
         style={{ width: '100%', maxWidth: 480, boxSizing: 'border-box' }}
       >
         <span className="state-mark">✓</span>
-        <p className="state-eyebrow">FairPrice Manager Invitation</p>
         <Header as="h1">
           {primaryInvite
             ? `Join ${primaryInvite.restaurant_name}`

@@ -201,7 +201,7 @@ export default function Login() {
             <div className="login-heading">
               <h1>Reset link <i>expired.</i></h1>
               <p className="login-subtitle">
-                This password reset link is invalid or has expired. Request a new one to continue.
+                This reset link is invalid or expired. Request a new one.
               </p>
             </div>
 

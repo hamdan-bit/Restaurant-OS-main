@@ -60,19 +60,19 @@ export default function RegistrationPage() {
         <header className="fp-onboarding-header">
           <Link to="/dashboard" className="fp-onboarding-back">← Back to dashboard</Link>
           <h1>Register your restaurant</h1>
-          <p>Submit your restaurant details for platform review. These details do not activate your workspace automatically.</p>
+          <p>Your restaurant needs approval before it can go live.</p>
         </header>
         <div className="fp-onboarding-grid">
           <form className="fp-onboarding-form" onSubmit={submit} aria-busy={loading}>
             {error && <div className="fp-onboarding-error" role="alert"><strong>Registration could not be submitted</strong><p>{error}</p><Link to="/dashboard">Check your application status before retrying.</Link></div>}
             <fieldset disabled={loading}>
               <legend><Store size={20} aria-hidden="true" /> Restaurant details</legend>
-              <p className="fp-onboarding-hint">Fields marked with * are required.</p>
+              <p className="fp-onboarding-hint">* Required</p>
               <div className="fp-onboarding-fields">
                 <label htmlFor="registration-business">Restaurant name *<input id="registration-business" type="text" autoComplete="organization" value={businessName} onChange={e=>setBusinessName(e.target.value)} required /></label>
                 <label htmlFor="registration-slug">Public URL slug *<input id="registration-slug" type="text" autoCapitalize="none" spellCheck={false} aria-describedby="registration-slug-hint" value={publicSlug} onChange={e=>setPublicSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} required /></label>
               </div>
-              <div id="registration-slug-hint" className="fp-onboarding-hint">Proposed menu address: <code>{publicPath}</code>. This is a preview, not a published menu.</div>
+              <div id="registration-slug-hint" className="fp-onboarding-hint">Proposed menu address: <code>{publicPath}</code>. Not live yet.</div>
             </fieldset>
             <fieldset disabled={loading}>
               <legend><UserRound size={20} aria-hidden="true" /> Owner and contact</legend>
@@ -96,10 +96,10 @@ export default function RegistrationPage() {
               </div>
             </fieldset>
             <div className="fp-onboarding-submit">
-              <p>Review the details before submitting. The platform makes the approval decision.</p>
+              <p>Review your details before submitting.</p>
               <button className="fp-onboarding-primary" type="submit" disabled={loading}>{loading ? 'Submitting…' : 'Submit for approval'} <ArrowRight size={17} aria-hidden="true" /></button>
             </div>
-            {loading && <p role="status" className="fp-onboarding-hint">Submitting your application. Please wait.</p>}
+            {loading && <p role="status" className="fp-onboarding-hint">Submitting…</p>}
           </form>
           <aside className="fp-onboarding-aside" aria-label="Application summary">
             <section className="fp-onboarding-card">
@@ -113,8 +113,8 @@ export default function RegistrationPage() {
               <p className="fp-onboarding-readiness"><CheckCircle2 size={18} aria-hidden="true" /> {requiredComplete ? 'Required details entered' : 'Required details still missing'}</p>
             </section>
             <section className="fp-onboarding-card fp-onboarding-next">
-              <ClipboardList size={24} aria-hidden="true" /><h2>What happens next?</h2>
-              <ol><li>Submit the restaurant application.</li><li>Platform team reviews the details.</li><li>Check the application status in your dashboard.</li></ol>
+              <ClipboardList size={24} aria-hidden="true" /><h2>Next steps</h2>
+              <ol><li>Submit for review.</li><li>Check your dashboard for the decision.</li></ol>
             </section>
           </aside>
         </div>
