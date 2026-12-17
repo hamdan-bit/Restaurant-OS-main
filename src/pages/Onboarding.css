@@ -62,3 +62,10 @@
 @media(prefers-reduced-motion:reduce){.fp-onboarding *{transition:none!important;animation:none!important}}
 
 .fp-onboarding a.fp-onboarding-primary{text-decoration:none;color:#fff}.fp-onboarding a.fp-onboarding-primary:hover{color:#fff}
+
+/* Keep scoped form controls legible in both workspace themes. */
+.fp-onboarding code {color:var(--ob-ink)!important;background:var(--ob-soft)!important;white-space:normal}
+.fp-onboarding button.fp-onboarding-secondary {min-height:44px!important;border-color:var(--ob-border)!important;background:var(--ob-soft)!important;color:var(--ob-ink)!important}
+.fp-onboarding button.fp-onboarding-primary {min-height:44px!important;background:#8c301b!important;color:#fff!important;border-color:#8c301b!important}
+.fp-onboarding button.fp-onboarding-primary:hover:not(:disabled){background:#a33b24!important}
+.fp-onboarding fieldset legend svg,.fp-onboarding-next>svg,.fp-onboarding-readiness svg{color:var(--accent,#a33b24)}
