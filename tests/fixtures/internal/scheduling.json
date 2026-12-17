@@ -1,0 +1,41 @@
+[
+  {
+    "id": "demo-res-1",
+    "title": "Table 4 reservation",
+    "kind": "reservation",
+    "start": "2026-12-17T12:00:00Z",
+    "end": "2026-12-17T13:00:00Z"
+  },
+  {
+    "id": "demo-shift-1",
+    "title": "Floor shift · Staff A",
+    "kind": "shift",
+    "staffId": "fixture-a",
+    "start": "2026-12-17T08:00:00Z",
+    "end": "2026-12-17T14:00:00Z"
+  },
+  {
+    "id": "demo-shift-2",
+    "title": "Training · Staff A",
+    "kind": "shift",
+    "staffId": "fixture-a",
+    "start": "2026-12-17T13:30:00Z",
+    "end": "2026-12-17T15:00:00Z"
+  },
+  {
+    "id": "demo-shift-3",
+    "title": "Kitchen shift · Staff B",
+    "kind": "shift",
+    "staffId": "fixture-b",
+    "start": "2026-12-18T09:00:00Z",
+    "end": "2026-12-18T15:00:00Z"
+  },
+  {
+    "id": "demo-res-2",
+    "title": "Private event · all day",
+    "kind": "reservation",
+    "allDay": true,
+    "start": "2026-12-19",
+    "end": "2026-12-20"
+  }
+]
