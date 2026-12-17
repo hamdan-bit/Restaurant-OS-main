@@ -180,3 +180,29 @@
    menu copy rule. Pair every description, including actual restaurant text. */
 :root[data-theme='dark'] .public-ordering .ui.card.menu-card .description,
 :root[data-theme='dark'] .public-ordering .ui.card.menu-card .description p { color: var(--text); }
+
+/* Scope the Semantic UI button cascade to the dark client surface. The legacy
+   root button rules have higher specificity, and Semantic basic buttons use
+   !important; override only these controls rather than changing other roles. */
+:root[data-theme='dark'] #root .public-ordering .ui.primary.button:not(.floating-cart),
+:root[data-theme='dark'] #root .public-ordering .primary-button:not(.floating-cart) {
+  background: var(--public-action-fill) !important;
+  color: #fff !important;
+  border-color: #c66a4d !important;
+}
+:root[data-theme='dark'] #root .public-ordering .ui.primary.button:not(.floating-cart):is(:hover,:focus-visible):not(:disabled):not(.disabled),
+:root[data-theme='dark'] #root .public-ordering .primary-button:not(.floating-cart):is(:hover,:focus-visible):not(:disabled):not(.disabled) {
+  background: #a23c24 !important;
+  color: #fff !important;
+}
+:root[data-theme='dark'] #root .public-ordering .ui.basic.button:not(.primary):not(.floating-cart):not(.inverted) {
+  color: var(--text-h) !important;
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  box-shadow: 0 0 0 1px var(--border) inset !important;
+}
+:root[data-theme='dark'] #root .public-ordering .ui.basic.button:not(.primary):not(.floating-cart):not(.inverted):is(:hover,:focus-visible) {
+  color: var(--text-h) !important;
+  background: var(--surface-soft) !important;
+}
+:root[data-theme='dark'] #root .public-ordering .cart-link .icon { color: var(--text-h) !important; }

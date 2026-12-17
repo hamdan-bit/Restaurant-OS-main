@@ -165,6 +165,19 @@ with sync_playwright() as pw:
         assert page.locator('.menu-card .header').first.evaluate("e=>getComputedStyle(e).color") == 'rgb(248, 242, 236)'
         assert page.locator('.menu-card .description').first.evaluate("e=>getComputedStyle(e).color") == 'rgb(216, 205, 195)'
         assert page.locator('.dietary-filter-pill.is-selected').evaluate("e=>getComputedStyle(e).backgroundColor") == 'rgb(140, 48, 27)'
+        # The actual menu actions and cart inherit Semantic UI's generic root cascade.
+        def control_colors(locator):
+            return locator.evaluate("e=>{const s=getComputedStyle(e);return [s.color,s.backgroundColor]}")
+        primary=page.locator('.menu-card-actions .ui.primary.button')
+        assert primary.count()>=2
+        for button in primary.all():
+            assert control_colors(button)==['rgb(255, 255, 255)','rgb(140, 48, 27)'], control_colors(button)
+        cart_link=page.locator('.ui.button.cart-link')
+        assert control_colors(cart_link)==['rgb(248, 242, 236)','rgb(43, 37, 32)'], control_colors(cart_link)
+        page.set_viewport_size({'width':1440,'height':980})
+        primary.first.hover()
+        assert control_colors(primary.first)==['rgb(255, 255, 255)','rgb(162, 60, 36)'], control_colors(primary.first)
+        page.mouse.move(0,0)
         shot(page,"menu-dark",1440,980)
         page.evaluate("document.documentElement.dataset.theme='light'")
         print("PASS public menu search, combined category and dietary filters, reset, broken image, responsive states",flush=True)
