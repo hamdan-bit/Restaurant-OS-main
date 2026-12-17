@@ -90,7 +90,7 @@ with sync_playwright() as pw:
     expect(page.locator('.owner-page')).to_be_visible()
     go('/manager','Operations overview')
     assert_brand_fonts(page, 'manager overview')
-    assert_glass(page, "manager overview", '.fp-workspace', '.manager-metric')
+    assert_glass(page, "manager overview", '.fp-workspace', '.fp-glass-metric')
     expect(page.locator('[data-order-id=order-0]')).to_have_count(1)
     expect(page.locator('[data-order-id]')).to_have_count(4)
     expect(page.get_by_role('region',name='Incoming orders').locator('[data-order-id]')).to_have_count(1)

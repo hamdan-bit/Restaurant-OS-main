@@ -38,13 +38,12 @@
   #root :is(.fp-workspace,.public-ordering,.landing-page) { background-attachment: scroll; }
 }
 /* Select container roles only; tables, inputs, alerts and chips retain readable solid roles. */
-.fp-workspace .shell-content :is(.MuiCard-root,.ui.segment:not(.inverted):not(.red):not(.green):not(.yellow):not(.orange):not(.blue):not(.teal),.ui.card,.owner-form-card,.owner-manager-list,.owner-report-card,.owner-section-stat,.owner-detail-card,.fp-onboarding-card,.fp-onboarding-submit,.fp-onboarding fieldset,.shared-state),
+.fp-workspace .shell-content :is(.MuiCard-root,.fp-glass-metric,.ui.segment:not(.inverted):not(.red):not(.green):not(.yellow):not(.orange):not(.blue):not(.teal),.ui.card,.owner-form-card,.owner-manager-list,.owner-report-card,.owner-section-stat,.owner-detail-card,.fp-onboarding-card,.fp-onboarding-submit,.fp-onboarding fieldset,.shared-state),
 .fp-workspace[data-theme='dark'] .shell-content :is(.ui.segment:not(.inverted):not(.red):not(.green):not(.yellow):not(.orange):not(.blue):not(.teal),.ui.card,.owner-form-card,.owner-manager-list,.owner-report-card,.owner-section-stat,.owner-detail-card,.shared-state),
 #root .public-ordering :is(.public-hero,.public-menu-filters,.ui.card.menu-card,.ui.segment.public-state,.empty-menu,.public-result,.public-cart-summary,.public-cart-layout .cart-list,.public-checkout-breakdown,.item-modifier-group,.payment-checkout-box,.public-loading-message),
 #root .landing-page :is(.landing-feature-card,.landing-pricing,.landing-secondary-cta),
 #root > .shared-state {
   background: var(--fp-glass-fallback);
-  border-color: var(--fp-glass-outline);
   box-shadow: var(--fp-glass-shadow);
 }
 #root .landing-page .landing-steps li { border-top-color: var(--fp-glass-outline); }
@@ -59,7 +58,7 @@
   background: var(--fp-glass-fallback); border-color: var(--fp-glass-outline);
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .fp-workspace .shell-content :is(.MuiCard-root,.ui.segment:not(.inverted):not(.red):not(.green):not(.yellow):not(.orange):not(.blue):not(.teal),.ui.card,.owner-form-card,.owner-manager-list,.owner-report-card,.owner-section-stat,.owner-detail-card,.fp-onboarding-card,.fp-onboarding-submit,.fp-onboarding fieldset,.shared-state),
+  .fp-workspace .shell-content :is(.MuiCard-root,.fp-glass-metric,.ui.segment:not(.inverted):not(.red):not(.green):not(.yellow):not(.orange):not(.blue):not(.teal),.ui.card,.owner-form-card,.owner-manager-list,.owner-report-card,.owner-section-stat,.owner-detail-card,.fp-onboarding-card,.fp-onboarding-submit,.fp-onboarding fieldset,.shared-state),
   .fp-workspace[data-theme='dark'] .shell-content :is(.ui.segment:not(.inverted):not(.red):not(.green):not(.yellow):not(.orange):not(.blue):not(.teal),.ui.card,.owner-form-card,.owner-manager-list,.owner-report-card,.owner-section-stat,.owner-detail-card,.shared-state),
   #root .public-ordering :is(.public-hero,.public-menu-filters,.ui.card.menu-card,.ui.segment.public-state,.empty-menu,.public-result,.public-cart-summary,.public-cart-layout .cart-list,.public-checkout-breakdown,.item-modifier-group,.payment-checkout-box,.public-loading-message),
   #root .landing-page :is(.landing-feature-card,.landing-pricing,.landing-secondary-cta),
@@ -67,7 +66,6 @@
     background: var(--fp-glass-card);
     -webkit-backdrop-filter: var(--fp-glass-blur);
     backdrop-filter: var(--fp-glass-blur);
-    border-color: var(--fp-glass-edge);
   }
   #root .landing-page .landing-header, #root .public-ordering .public-header {
     background: var(--fp-glass-high); -webkit-backdrop-filter: var(--fp-glass-blur); backdrop-filter: var(--fp-glass-blur);

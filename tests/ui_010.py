@@ -119,7 +119,7 @@ with sync_playwright() as pw:
     page.locator('button.login-submit').click()
     expect(page.get_by_role('heading',name='Platform overview',exact=True)).to_be_visible(timeout=15000)
     assert_brand_fonts(page, 'platform overview')
-    assert_glass(page, "platform overview", '.fp-workspace', '.platform-metric')
+    assert_glass(page, "platform overview", '.fp-workspace', '[data-platform-stat]')
     stat('Pending approvals','4')
     stat('Estimated monthly plan value','150,000')
     expect(page.get_by_role('heading',name='Review queue')).to_be_visible()

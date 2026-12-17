@@ -60,7 +60,7 @@ with sync_playwright() as pw:
     expect(page.get_by_role('heading',name='Restaurant overview')).to_be_visible()
     expect(page.get_by_text('Sample overview · 50 loaded orders')).to_be_visible()
     assert_brand_fonts(page, 'owner dashboard')
-    assert_glass(page, "owner dashboard", '.fp-workspace', '.owner-metric')
+    assert_glass(page, "owner dashboard", '.fp-workspace', '.owner-ui005-metric')
     assert 'Values are not complete restaurant totals.' not in page.locator('body').inner_text()
     line=page.locator('.owner-line-chart svg').first
     try:

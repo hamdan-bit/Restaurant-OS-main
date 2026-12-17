@@ -43,7 +43,7 @@ export function PageHeader({
 
 export function Metric({ label, value, icon }: { label: string; value: ReactNode; icon: ReactNode }) {
   return (
-    <Stack
+    <Stack className="fp-glass-metric"
       direction="row"
       gap={1.5}
       alignItems="center"
