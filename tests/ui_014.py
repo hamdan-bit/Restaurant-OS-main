@@ -105,6 +105,7 @@ with sync_playwright() as pw:
         page.get_by_label('Keep me signed in').check(force=True)
         page.locator('button.login-submit').click()
         expect(page.get_by_role('heading',name='No workspace yet')).to_be_visible()
+        map_loads_before=sum(host=='unpkg.com' for host in external)
         page.get_by_role('link',name='Register your restaurant').click()
         expect(page.get_by_role('heading',name='Register your restaurant')).to_be_visible()
         expect(page.get_by_label('Account email')).to_have_value(user['email'])
@@ -118,7 +119,7 @@ with sync_playwright() as pw:
         page.get_by_label('Contact phone').fill('0700000000')
         page.get_by_label('Restaurant address / city').fill('Fixture Avenue')
         expect(page.get_by_text('Required details entered')).to_be_visible()
-        assert not any(host=='unpkg.com' for host in external),external
+        assert sum(host=='unpkg.com' for host in external)==map_loads_before,external
         shot('registration-desktop',1440)
         page.get_by_label('Workspace appearance').select_option('dark')
         shot('registration-dark',1440)

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import AppShell from '../components/AppShell'
 import { CheckCircle2, Clock3, Info, AlertCircle, RefreshCw } from 'lucide-react'
 import './Onboarding.css'
@@ -10,7 +10,7 @@ import {
   type AccountDestination,
   type PendingManagerInvitation,
 } from '../lib/data-services'
-import { ErrorState, LoadingState, StatePage } from './StatePage'
+import { ErrorState, LoadingState } from './StatePage'
 
 export default function Dashboard() {
   const { user } = useAuth()
@@ -105,7 +105,7 @@ export default function Dashboard() {
     </AppShell>
   }
   if (destination.kind === 'empty') {
-    return <StatePage title="No workspace yet" message="Your account is ready, but it is not linked to a restaurant workspace or application." action={{ label: 'Register your restaurant', to: '/register' }} />
+    return <AppShell><section className="fp-onboarding"><header className="fp-onboarding-header"><h1>No workspace yet</h1><p>Your account is ready, but it is not linked to a restaurant workspace or application.</p></header><section className="fp-onboarding-card fp-application-result"><h2>Register your restaurant</h2><p>Enter your restaurant details and submit them for platform review.</p><Link className="fp-onboarding-primary" to="/register">Register your restaurant</Link></section></section></AppShell>
   }
   return <Navigate to={destination.path} replace />
 }
