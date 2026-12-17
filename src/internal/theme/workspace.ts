@@ -35,7 +35,10 @@ export function workspaceTheme(mode: PaletteMode, container: () => HTMLElement |
     components: {
       MuiModal: { defaultProps: { container } },
       MuiPopover: { defaultProps: { container, transitionDuration: 180 } },
-      MuiDialog: { defaultProps: { transitionDuration: 260 } },
+      MuiTooltip: { defaultProps: { enterDelay: 250, leaveDelay: 80 } },
+      MuiCollapse: { defaultProps: { timeout: 220 } },
+      MuiDialog: { defaultProps: { transitionDuration: { enter: 260, exit: 180 } } },
+      MuiDrawer: { defaultProps: { transitionDuration: { enter: 260, exit: 180 } } },
       MuiPopper: { defaultProps: { container } },
       MuiButtonBase: { styleOverrides: { root: { '&.Mui-focusVisible': focus } } },
       MuiButton: {
