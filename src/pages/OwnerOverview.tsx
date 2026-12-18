@@ -26,14 +26,13 @@ export default function OwnerOverview() {
   </AppShell>
 }
 
-function OwnerMetric({ title, value, note, icon: Icon, warning = false }: { title: string; value: string; note: string; icon: LucideIcon; warning?: boolean }) {
+function OwnerMetric({ title, value, icon: Icon, warning = false }: { title: string; value: string; icon: LucideIcon; warning?: boolean }) {
   return <Card className="owner-ui005-metric" sx={{ p: { xs: 1.75, md: 2.25 }, minWidth: 0, borderColor: warning ? 'warning.main' : 'divider' }}>
     <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
       <Typography component="h2" variant="body2" fontWeight={700} color="text.secondary">{title}</Typography>
       <Box aria-hidden sx={{ color: warning ? 'warning.main' : 'primary.main', flexShrink: 0, display: 'grid', placeItems: 'center', width: 34, height: 34, bgcolor: 'background.default', borderRadius: 1.5 }}><Icon size={18} /></Box>
     </Stack>
     <Typography className="owner-metric-value" component="p" sx={{ color: warning ? 'warning.main' : 'text.primary', fontWeight: 750, mt: 1.25, fontSize: 'clamp(19px, 3.3vw, 29px)', lineHeight: 1.15, overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
-    <Typography variant="body2" color="text.secondary" sx={{ mt: .8, lineHeight: 1.45, fontSize: 12 }}>{note}</Typography>
   </Card>
 }
 
@@ -86,13 +85,13 @@ function OwnerOverviewContent({ data }: { data: OwnerDashboardData }) {
       <div><Stack direction="row" alignItems="center" gap={1} flexWrap="wrap" sx={{ mb: .75 }}><Chip size="small" label={readable(restaurant.status)} color={restaurant.status === 'ACTIVE' ? 'success' : 'default'} variant="outlined" /><Typography variant="body2" color="text.secondary">{planName ? planName + ' plan' : 'Subscription not configured'}</Typography></Stack><Typography component="h1" variant="h1">Restaurant overview</Typography></div>
       <Stack direction="row" flexWrap="wrap" gap={1}><Button component={Link} to="/owner/reports" variant="outlined" endIcon={<ArrowUpRight size={15} />}>Reports</Button><Button component={Link} to="/owner/menu" variant="contained" startIcon={<Utensils size={16} />}>Add menu item</Button></Stack>
     </div>
-    <div className="owner-scope" role="note"><strong>Sample overview · {snapshotLabel}</strong><span>Latest 50 orders only. Date filters do not cover earlier records; totals are incomplete.</span></div>
+    <div className="owner-scope" role="note"><strong>Sample overview · {snapshotLabel}</strong><span>Latest 50 orders only. Date filters do not cover earlier records; totals are incomplete.</span><span>Gross excludes cancelled/rejected orders; not collected revenue. Payment and table counts are not date-filtered; active tables do not represent occupancy.</span></div>
     <PeriodFilter today={today} zone={zone} range={range} onChange={setRange} />
-    <section className="owner-analytics-metrics" aria-label="Key performance indicators">
-      <OwnerMetric title="Gross order value" value={summary.selected.length === 0 ? 'No records' : summary.missing ? 'Unavailable' : formatMoney(summary.gross, currency)} icon={Wallet} note="Excludes cancelled/rejected orders. Not collected revenue." />
-      <OwnerMetric title="Orders in range" value={String(summary.selected.length)} icon={ReceiptText} note={summary.completed + ' completed · ' + summary.active + ' active · ' + summary.cancelled + ' cancelled/rejected'} />
-      <OwnerMetric title="Pending payment records" value={String(pendingPayments)} icon={CreditCard} warning={pendingPayments > 0} note="Record count · not date-filtered." />
-      <OwnerMetric title="Active tables" value={String(activeTables)} icon={Table2} note={activeSeats + ' active seats · not occupancy.'} />
+    <section className="owner-analytics-metrics fp-metric-grid" aria-label="Key performance indicators">
+      <OwnerMetric title="Gross order value" value={summary.selected.length === 0 ? 'No records' : summary.missing ? 'Unavailable' : formatMoney(summary.gross, currency)} icon={Wallet} />
+      <OwnerMetric title="Orders in range" value={String(summary.selected.length)} icon={ReceiptText} />
+      <OwnerMetric title="Pending payment records" value={String(pendingPayments)} icon={CreditCard} warning={pendingPayments > 0} />
+      <OwnerMetric title="Active tables" value={String(activeTables)} icon={Table2} />
     </section>
     <div className="owner-analytics-grid">
       <AnalyticsPanel title="Order value by business day" description={'Gross value (' + currency + '). Gaps mean missing records, not zero sales.'} wide>
@@ -119,6 +118,7 @@ function OwnerOverviewContent({ data }: { data: OwnerDashboardData }) {
     {details !== undefined && (!itemsReady || !paymentReady) && <Button variant="outlined" onClick={() => { setDetailSnapshot(null); setRetry(n => n + 1) }}>Retry analytics details</Button>}
     <div className="owner-analytics-grid owner-service-grid">
       <AnalyticsPanel title="Service pipeline">
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{summary.completed} completed · {summary.active} active · {summary.cancelled} cancelled/rejected</Typography>
         <div className="owner-service-pipeline">{activeStates.map(([status, label]) => <div key={status}><strong>{summary.selected.filter(o => o.status === status).length}</strong><span>{label}</span></div>)}</div>
         <Typography component="h3" fontWeight={700} sx={{ mt: 2, mb: 1 }}>Recent orders in range</Typography>
         {selectedRecent.length === 0 ? <AnalyticsEmpty>No loaded orders in this range.</AnalyticsEmpty> : <ul className="owner-recent-orders">{selectedRecent.map(order => <li key={order.id}><Link to={'/owner/orders/' + order.id}><span><strong>{order.order_reference}</strong><small>{order.order_type === 'DINE_IN' ? 'Dine-in' : 'Remote'} · {businessDay(order.created_at, zone)}</small></span><strong>{Number.isFinite(order.total) ? formatMoney(order.total, currency) : 'Unavailable'}</strong><Chip size="small" variant="outlined" label={readable(order.status)} /></Link></li>)}</ul>}

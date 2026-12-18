@@ -1,6 +1,4 @@
-import { useLocation } from 'react-router-dom'
 import '../internal/theme/motion.css'
-import useSurfaceEntry from '../internal/hooks/useSurfaceEntry'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import type { User } from '@supabase/supabase-js'
@@ -55,7 +53,6 @@ export default function AppShell({
   workspaceLocation?: string
   children: ReactNode
 }) {
-  const { pathname } = useLocation()
   const main = useRef<HTMLElement>(null)
   useEffect(() => {
     const bar = main.current?.parentElement?.querySelector('.shell-topbar')
@@ -64,8 +61,6 @@ export default function AppShell({
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
-
-  useSurfaceEntry(main, pathname)
 
   const [profileOpen, setProfileOpen] = useState(false)
   const [profileModalOpen, setProfileModalOpen] = useState(false)

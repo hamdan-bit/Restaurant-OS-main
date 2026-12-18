@@ -1,5 +1,4 @@
-/* UI-017: a shared interaction language. Motion drives viewport/group staging and
-   fragment navigation; CSS handles high-frequency control feedback cheaply. */
+/* UI-019: feedback for real interactions. No mounted-surface or viewport staging. */
 :root {
   --motion-ui-fast: 150ms;
   --motion-ui-standard: 240ms;
@@ -63,20 +62,11 @@
       border-color var(--motion-ui-fast) var(--motion-ui-ease),
       box-shadow var(--motion-ui-fast) var(--motion-ui-ease);
   }
-  .fp-workspace :is(.profile-menu,.fp-notice,.fp-stock-panel),
-  .public-ordering :is(.public-loading-message,.public-result,.public-state),
-  :is(.login-page,.signup-page) :is(.login-recovery-notice,.signup-notice,.signup-success),
-  .shared-state-loading {
+  .fp-workspace :is(.profile-menu,.fp-notice,.fp-stock-panel) {
     animation-duration: var(--motion-ui-standard);
     animation-timing-function: var(--motion-ui-ease);
   }
-  /* A card only lifts visually when it contains an actual interactive target.
-     Avoid scale/position changes on charts, table rows and dense read-only cards. */
   @media (hover: hover) and (pointer: fine) {
-    :is(.fp-workspace,.public-ordering,.landing-page) :is(.MuiCard-root,.fp-glass-metric,.ui.card,.menu-card,.landing-feature-card):is(:hover,:focus-within) {
-      box-shadow: var(--fp-glass-shadow), 0 4px 16px rgba(57,39,26,.12);
-    }
-    .landing-feature-card:hover { transform: translateY(-3px); }
     :is(.fp-workspace,.public-ordering,.landing-page) :is(button:not(:disabled):not([aria-disabled='true']),.ui.button:not(.disabled),.fp-links a):hover { opacity: .96; }
   }
 }

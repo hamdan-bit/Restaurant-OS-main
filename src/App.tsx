@@ -27,14 +27,12 @@ import Landing from './pages/Landing'
 import './index.css'
 import './internal/theme/glass-motion.css'
 import './internal/theme/system-motion.css'
-import { useSystemMotion } from './internal/hooks/useSystemMotion'
 
 const Documentation = lazy(() => import('./pages/Documentation'))
 
 const OwnerOverview = lazy(() => import('./pages/OwnerOverview'))
 
 function App() {
-  useSystemMotion()
   return (
     <BrowserRouter>
       <AuthProvider>

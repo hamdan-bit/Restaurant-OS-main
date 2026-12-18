@@ -55,13 +55,13 @@ const initialFormData: SignupFormData = {
 
 const stepContent: Record<SignupStep, { title: string; description: string; caption: string }> = {
   1: {
-    title: 'Tell us about your restaurant',
-    description: 'Enter your restaurant details.',
+    title: 'Restaurant details',
+    description: '',
     caption: 'Restaurant profile',
   },
   2: {
-    title: 'Who should we contact?',
-    description: 'Enter the owner’s contact details.',
+    title: 'Owner and contact details',
+    description: '',
     caption: 'Owner & contact',
   },
   3: {
@@ -389,7 +389,7 @@ export default function Signup() {
                 <section className={`signup-step-panel signup-step-panel--${direction}`} aria-labelledby="signup-step-title">
                   <div className="signup-step-heading">
                     <h1 id="signup-step-title">{title}</h1>
-                    <p>{description}</p>
+                    {description && <p>{description}</p>}
                   </div>
 
                   {step === 1 && (

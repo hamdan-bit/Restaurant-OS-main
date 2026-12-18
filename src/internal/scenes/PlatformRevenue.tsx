@@ -119,15 +119,16 @@ export function Billing(props:SceneProps){
   return <Stack gap={2.5} sx={{minWidth:0}}>
     <PlatformHeader title="Billing & revenue" description="Estimated plan value and latest 100 recorded invoices." refreshing={props.refreshing} onRefresh={props.onRefresh}/>
     <Metrics entries={[
-      {label:'Estimated monthly plan value',value:currencyText(summary.estimatedMonthly),note:'Current subscription statuses and UGX monthly list prices.'},
-      {label:'Verified collected revenue',value:'Unavailable',note:'Independent provider settlement is not supplied.'},
-      {label:'Loaded invoice records',value:rows.length,note:'No currency conversion or cross-currency total.'},
+      {label:'Estimated monthly plan value',value:currencyText(summary.estimatedMonthly)},
+      {label:'Verified collected revenue',value:'Unavailable'},
+      {label:'Loaded invoice records',value:rows.length},
     ]}/>
+    <Typography component="p" role="note" color="text.secondary" variant="body2">Estimates use current subscriptions and UGX monthly list prices. Provider settlement is unavailable. Currency totals are separate; no conversion is applied.</Typography>
     {summary.missingPrices>0&&<Alert severity="warning">{summary.missingPrices} current subscription(s) have unavailable plan prices. No complete estimated monthly value can be calculated.</Alert>}
-    <Alert severity="warning">Recorded PAID/CONFIRMED status or paid date is not settlement evidence. The existing self-service plan-change workflow can create a PAID invoice without independent verification. Pending amounts are recorded invoice values, not verified balances.</Alert>
+    <Alert severity="warning">Recorded PAID/CONFIRMED status or paid date is not settlement evidence. The existing self-service plan-change workflow can create a PAID invoice without independent verification. Pending amounts exclude paid, cancelled and void records and are not verified balances.</Alert>
     {groups.map(g=><Metrics key={g.currency} entries={[
-      {label:g.currency+' recorded paid amount',value:currencyText(g.paid,g.currency),note:'Paid date or PAID/CONFIRMED status'},
-      {label:g.currency+' recorded pending amount',value:currencyText(g.pending,g.currency),note:'Excludes paid, cancelled and void records'},
+      {label:g.currency+' recorded paid amount',value:currencyText(g.paid,g.currency)},
+      {label:g.currency+' recorded pending amount',value:currencyText(g.pending,g.currency)},
       {label:g.currency+' invoice count',value:g.count},
     ]}/>)}
     <ExportActions filename="fairprice-billing-invoices.csv" title="Billing & Revenue Invoices" subtitle={rows.length+' invoice(s) — all loaded records'} headers={['Invoice Ref','Restaurant','Amount','Currency','Status','Issued','Due']} rows={rows.map(i=>[i.reference,i.restaurant,i.amount,i.currency,i.status,dateText(i.created_at),dateText(i.due_at)])}/>

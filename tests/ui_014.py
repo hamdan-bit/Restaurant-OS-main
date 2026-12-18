@@ -85,7 +85,8 @@ with sync_playwright() as pw:
         assert_brand_fonts(page, 'landing')
         assert_glass(page, "landing", '.landing-page', '.landing-feature-card')
         assert page.get_by_text('Built around the work your restaurant already does.',exact=True).count()==0
-        expect(page.get_by_text('Illustrative example',exact=True)).to_be_visible()
+        expect(page.locator('.landing-example')).to_have_count(0)
+        expect(page.locator('.landing-feature-card')).to_have_count(4)
         assert '$4,284' not in page.locator('body').inner_text() and 'Live service' not in page.locator('body').inner_text()
         assert page.locator('.landing-hero-visual img').evaluate('(img)=>img.complete && img.naturalWidth>0')
         shot('landing-desktop',1440)
@@ -104,7 +105,7 @@ with sync_playwright() as pw:
         page.get_by_role('link',name='Sign in',exact=True).click()
         expect(page).to_have_url(url+'/login')
         assert_brand_fonts(page, 'login')
-        print('PASS landing mobile and desktop, image, illustrative workflow, anchors, pricing disclosure and original auth links',flush=True)
+        print('PASS landing mobile and desktop, image, four feature rows without illustrative widget, anchors, pricing disclosure and original auth links',flush=True)
         page.set_viewport_size({'width':1440,'height':960})
         page.locator('input[type=email]').first.fill(user['email'])
         page.locator('input[type=password]').first.fill('LocalOnly123!')

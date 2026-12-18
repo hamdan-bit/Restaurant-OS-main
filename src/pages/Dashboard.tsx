@@ -105,7 +105,7 @@ export default function Dashboard() {
     </AppShell>
   }
   if (destination.kind === 'empty') {
-    return <AppShell><section className="fp-onboarding"><header className="fp-onboarding-header"><h1>No workspace yet</h1><p>Your account isn’t linked to a restaurant or application yet.</p></header><section className="fp-onboarding-card fp-application-result"><h2>Register your restaurant</h2><p>Register your restaurant to request access.</p><Link className="fp-onboarding-primary" to="/register">Register your restaurant</Link></section></section></AppShell>
+    return <AppShell><section className="fp-onboarding"><header className="fp-onboarding-header"><h1>No workspace yet</h1><p>Your account isn’t linked to a restaurant or application yet.</p></header><section className="fp-onboarding-card fp-application-result"><Link className="fp-onboarding-primary" to="/register">Register your restaurant</Link></section></section></AppShell>
   }
   return <Navigate to={destination.path} replace />
 }

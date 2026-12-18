@@ -1,9 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button, Card, Icon, Message, Segment } from 'semantic-ui-react'
 import { Search, UtensilsCrossed } from 'lucide-react'
 import FoodLoader from '../components/FoodLoader'
-import useSurfaceEntry from '../internal/hooks/useSurfaceEntry'
 import GoogleMapPicker from '../components/GoogleMapPicker'
 import {
   DIETARY_TAG_OPTIONS,
@@ -212,11 +211,9 @@ function PublicLayout({ children }: { children: ReactNode }) {
   const { restaurantSlug } = useParams()
   const { search, pathname } = useLocation()
   useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }) }, [pathname])
-  const root = useRef<HTMLDivElement>(null)
-  useSurfaceEntry(root, pathname, '.public-main, .public-state')
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0)
   return (
-    <div className="public-ordering" ref={root}>
+    <div className="public-ordering">
       <header className="public-header">
         <Link to={`/r/${restaurantSlug}${search}`} className="public-brand">
           {restaurant?.logo_url
@@ -405,7 +402,7 @@ function MenuPage() {
   return (
     <main className={`public-main public-menu-page${cart.length ? ' has-cart' : ''}`}>
       <section className="public-hero">
-        <h1>Choose something delicious</h1>
+        <h1>Menu</h1>
         {restaurant.address && <p>{restaurant.address}</p>}
         {(restaurant.latitude != null && restaurant.longitude != null) || restaurant.address ? (
           <div className="public-location-actions">
@@ -466,8 +463,8 @@ function MenuPage() {
       {recentOrders.length > 0 && menu.length > 0 && (
         <section className="recent-reorder-bar" aria-label="Recent orders">
           <div>
-            <strong>Ordered before?</strong>
-            <small>Tap to load your previous order into the cart</small>
+            <strong>Order again</strong>
+            <small>Adds items to your cart.</small>
           </div>
           <div className="recent-reorder-chips">
             {recentOrders.map((recent) => (
@@ -899,7 +896,6 @@ function OrderResultPage() {
     <main className="public-main public-result">
       <span className="result-check">✓</span>
       <h1>Thanks, your order is in</h1>
-      <p>The restaurant has your order.</p>
       <div className="order-reference">
         <small>Order reference</small>
         <strong>{stored.orderReference}</strong>

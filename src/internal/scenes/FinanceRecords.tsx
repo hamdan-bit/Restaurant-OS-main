@@ -29,7 +29,7 @@ function Fields({ fields }: { fields: Array<[string, ReactNode]> }) {
   </Stack>
 }
 function Stats({ entries }: { entries: Array<[string, ReactNode]> }) {
-  return <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', sm: 'repeat(2,minmax(0,1fr))', lg: 'repeat(3,minmax(0,1fr))' }, gap: 1.5 }}>
+  return <Box className="fp-metric-grid" sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', sm: 'repeat(2,minmax(0,1fr))', lg: 'repeat(3,minmax(0,1fr))' } }}>
     {entries.map(([label,value]) => <Card key={label} data-finance-stat={label} sx={{ p: 2, minWidth: 0 }}><Typography color="text.secondary" variant="body2">{label}</Typography><Typography fontSize={22} fontWeight={750} sx={{ overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>{value}</Typography></Card>)}
   </Box>
 }

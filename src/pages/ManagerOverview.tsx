@@ -53,7 +53,7 @@ function ManagerContent({ data, refreshing, onRefresh }: { data: OwnerDashboardD
   return <Stack className="manager-page ui007-overview" gap={2.5} sx={{ minWidth: 0 }}>
     <PageHeader title="Operations overview" subtitle="Today (UTC) · latest 50 orders only." actions={<ActionButton variant="outlined" loading={refreshing} onClick={onRefresh} startIcon={<RefreshCw size={16} />}>Refresh</ActionButton>} />
     {restaurant.status !== 'ACTIVE' && <Alert severity="warning" action={<Button component={Link} to="/not-live" size="small">View status</Button>}>Restaurant is {restaurant.status.toLowerCase()}. Some operational actions may be unavailable.</Alert>}
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2,minmax(0,1fr))', lg: 'repeat(4,minmax(0,1fr))' }, gap: 1.5 }}>
+    <Box className="fp-metric-grid" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2,minmax(0,1fr))', lg: 'repeat(4,minmax(0,1fr))' } }}>
       <Metric label="Incoming orders" value={incoming.length} icon={<Clock3 size={20} />} />
       <Metric label="Active orders (incl. incoming)" value={active.length} icon={<ListChecks size={20} />} />
       <Metric label="Completed today" value={completed.length} icon={<CheckCheck size={20} />} />
@@ -75,7 +75,7 @@ function ManagerContent({ data, refreshing, onRefresh }: { data: OwnerDashboardD
         <Stack direction="row" flexWrap="wrap" gap={1} mt={2}><Button component={Link} to="/manager/ready" variant="outlined">Ready to serve ({ready.length})</Button><Button component={Link} to="/manager/tables" variant="outlined">Table monitor</Button></Stack>
       </Card>
       <Card sx={{ p: 2.5 }}>
-        <Typography component="h2" variant="h6" mb={2}>Today at a glance</Typography>
+        <Typography component="h2" variant="h6" mb={2}>Shift summary</Typography>
         <Stack gap={1.5} divider={<Divider />}>
           <Summary label="Orders in today's snapshot" value={todayOrders.length} />
           <Summary label="Completed order value (not payment receipts)" value={money(shiftSales, restaurant.currency)} />
@@ -95,7 +95,7 @@ function Queue({ title, orders, path, currency, empty }: { title: string; orders
       <Typography component="h2" variant="h6">{title} ({orders.length})</Typography>
       <Button component={Link} to={path} endIcon={<ArrowUpRight size={15} />}>View queue</Button>
     </Stack>
-    {orders.length === 0 ? <EmptyState title={empty} message="New tickets will appear as the workspace updates." /> : <Stack divider={<Divider />} gap={0.5}>
+    {orders.length === 0 ? <EmptyState title={empty} /> : <Stack divider={<Divider />} gap={0.5}>
       {orders.slice(0, 5).map((order) => {
         const status = order.status as keyof typeof labels
         return <Stack key={order.id} data-order-id={order.id} gap={0.75} py={1.25}>

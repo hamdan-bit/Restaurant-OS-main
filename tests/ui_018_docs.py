@@ -3,6 +3,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
 from workspace_mock import mock, user
+from ui_019_motion_helpers import monitor_surface_motion, assert_stable
 
 url='http://127.0.0.1:5175'
 out=Path('/tmp/ui014')
@@ -31,7 +32,8 @@ def guide_path(slug):
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(args=['--disable-gpu'])
-    page=browser.new_page(viewport={'width':1440,'height':960},reduced_motion='reduce')
+    page=browser.new_page(viewport={'width':1440,'height':960},reduced_motion='no-preference')
+    monitor_surface_motion(page)
     errors=[]
     unexpected=[]
     def route(r):
@@ -69,6 +71,7 @@ with sync_playwright() as pw:
         assert abs(side['y']-main['y'])<3,(width,side,main)
         assert page.locator('.docs-guide-card').first.bounding_box()['width']>=220
     assert_desktop_grid(1440)
+    assert_stable(page,'.docs-article')
     page.evaluate('document.fonts.ready')
     page.screenshot(path=out/'ui018-docs-desktop.png',animations='disabled')
     for width in [1280,1024,820]:
@@ -87,6 +90,7 @@ with sync_playwright() as pw:
     search.press('Enter')
     expect(page).to_have_url(url+'/docs/tables-and-qr')
     expect(page.get_by_role('heading',name=guides['tables-and-qr'],level=1)).to_be_visible()
+    assert_stable(page,'.docs-article')
     expect(page.get_by_role('heading',name='Generate a QR code',level=2)).to_be_visible()
     toc=page.get_by_role('navigation',name='On this page')
     toc.get_by_role('link',name='Generate a QR code',exact=True).click()

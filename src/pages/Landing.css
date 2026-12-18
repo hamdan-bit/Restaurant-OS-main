@@ -66,3 +66,30 @@ html:has(.landing-page), body:has(.landing-page) { overflow-x: clip; scroll-beha
 
 /* Four public links remain on one line at narrow phone widths. */
 @media(max-width:520px){.landing-nav-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(98px,1.45fr);gap:2px}.landing-nav-links a{justify-content:center;white-space:nowrap;min-width:0;padding:8px 2px;font-size:clamp(11px,3.2vw,13px);min-height:44px}}
+
+/* UI-019: editorial content, no floating demo panel and no elevated feature cards. */
+#root .landing-page .landing-hero-visual img { border-radius: 12px; box-shadow: none; }
+#root .landing-page .landing-image-frame { border-radius: 12px; }
+#root .landing-page .landing-nav-links a { border-radius: 5px; }
+#root .landing-page :is(.landing-primary-cta,.landing-secondary-cta) { border-radius: 7px; box-shadow: none; }
+#root .landing-page .landing-primary-cta:hover { transform: none; }
+#root .landing-page .landing-feature-grid {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 1px; padding: 1px; background: var(--lp-border); border-radius: 10px; overflow: hidden;
+}
+#root .landing-page .landing-feature-card {
+  display: grid; grid-template-columns: 32px minmax(0,1fr); column-gap: 16px; row-gap: 5px;
+  align-content: start; align-items: start; background: var(--fp-glass-solid); padding: 23px;
+  border: 0; border-radius: 0; box-shadow: none; transform: none;
+}
+#root .landing-page .landing-feature-card .landing-feature-icon {
+  grid-column: 1; grid-row: 1 / 3; width: 32px; height: 32px; margin: 0;
+  border-radius: 5px; background: transparent; color: var(--lp-accent);
+}
+#root .landing-page .landing-feature-card h3 { grid-column: 2; margin: 0; font: 700 17px/1.35 var(--sans); }
+#root .landing-page .landing-feature-card p { grid-column: 2; margin: 0; }
+#root .landing-page .landing-pricing { border-radius: 10px; }
+@media(max-width:520px) {
+  #root .landing-page .landing-feature-grid { grid-template-columns: minmax(0,1fr); }
+  #root .landing-page .landing-feature-card { padding: 17px; column-gap: 10px; }
+}

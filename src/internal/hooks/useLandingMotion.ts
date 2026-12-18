@@ -72,15 +72,6 @@ export function useLandingMotion() {
     settled.current = null
     let disposed = false
     let scrollControl: { stop: () => void } | undefined
-    let accentControl: { stop: () => void } | undefined
-    let originalOpacity = ''
-    let originalTransform = ''
-    const restoreHeading = () => {
-      if (!heading || !accentControl) return
-      heading.style.opacity = originalOpacity
-      heading.style.transform = originalTransform
-      accentControl = undefined
-    }
     const removeListeners = () => {
       window.removeEventListener('wheel', interrupt)
       window.removeEventListener('touchstart', interrupt)
@@ -92,8 +83,6 @@ export function useLandingMotion() {
       if (disposed) return
       disposed = true
       scrollControl?.stop()
-      accentControl?.stop()
-      restoreHeading()
       scrolling.current = false
       landing?.removeAttribute('data-motion-scrolling')
       removeListeners()
@@ -109,18 +98,7 @@ export function useLandingMotion() {
       landing?.removeAttribute('data-motion-scrolling')
       setActive(id)
       if (focus) heading?.focus({ preventScroll: true })
-      if (heading && !media.matches) {
-        originalOpacity = heading.style.opacity
-        originalTransform = heading.style.transform
-        const animation = animate(heading, { opacity: [.72, 1], transform: ['translateY(10px)', 'none'] }, { duration: .34, ease: easing })
-        accentControl = animation
-        void animation.then(() => {
-          if (!disposed) restoreHeading()
-          removeListeners()
-        })
-      } else {
-        removeListeners()
-      }
+      removeListeners()
     }
 
     setActive(id)
