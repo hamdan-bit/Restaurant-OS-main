@@ -61,7 +61,7 @@ function InviteAdmin({close,locked,onInvited}:{close:()=>void;locked:boolean;onI
   return <>
     <DetailDrawer open title="Invite an administrator" onClose={close} busy={sending}>
       <Stack component="form" onSubmit={prepare} gap={1.75}>
-        <Typography variant="body2" color="text.secondary">The existing invitation service sends a secure email invitation to the supplied address.</Typography>
+
         <TextField required label="Full name" autoComplete="name" disabled={disabled} value={fullName} onChange={e=>setFullName(e.target.value)} slotProps={{htmlInput:{maxLength:120}}}/>
         <TextField required label="Email" type="email" autoComplete="email" disabled={disabled} value={email} onChange={e=>setEmail(e.target.value)}/>
         <TextField select label="Role" value={role} disabled={disabled} onChange={e=>setRole(e.target.value as typeof role)}><MenuItem value="PLATFORM_ADMIN">Platform admin</MenuItem><MenuItem value="SUPPORT_STAFF">Support staff</MenuItem></TextField>

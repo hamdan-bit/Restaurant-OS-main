@@ -129,7 +129,6 @@ export default function ForgotPassword() {
             <button className="login-submit" type="submit" disabled={loading} aria-busy={loading}>
               {loading ? (
                 <>
-                  <span className="login-spinner" aria-hidden="true" />
                   <span>Sending reset link...</span>
                 </>
               ) : (

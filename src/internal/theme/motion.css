@@ -13,26 +13,9 @@
   box-shadow: 0 6px 18px rgba(37, 24, 17, 0.12);
 }
 
-.fp-workspace .fp-loading-rows {
-  display: grid;
-  gap: 10px;
-}
-.fp-workspace .fp-loading-rows .workspace-skeleton-card {
-  min-height: 58px;
-  background: var(--surface-soft);
-}
-@media (max-width: 1100px) {
-  .fp-workspace .fp-loading-rows .workspace-skeleton-card {
-    min-height: 154px;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .fp-workspace .profile-menu {
     animation: fp-reveal 140ms ease-out;
-  }
-  .fp-workspace :is(.fp-notice, .fp-stock-panel) {
-    animation: fp-reveal 200ms ease-out;
   }
   .fp-workspace .shell-topbar {
     transition: box-shadow 180ms ease;
@@ -57,17 +40,6 @@
     transform: none !important;
   }
 }
-@keyframes fp-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .fp-workspace .fp-spinning {
-    animation: fp-spin 850ms linear infinite;
-  }
-}
-
 .fp-workspace .fp-read-slot {
   margin-right: auto;
   align-self: center;

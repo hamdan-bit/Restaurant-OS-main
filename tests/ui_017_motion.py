@@ -110,10 +110,11 @@ with sync_playwright() as pw:
         assert grid.evaluate("e=>getComputedStyle(e).gap")=='1px'
         if role=='owner':
             assert page.locator('.owner-ui005-metric').evaluate_all("els=>els.every(el=>el.children.length===2)")
-            expect(page.get_by_text('Gross excludes cancelled/rejected orders; not collected revenue.',exact=False)).to_be_visible()
+            expect(page.get_by_text('Latest 50 orders',exact=False)).to_be_visible()
         elif role=='platform':
             assert page.locator('[data-platform-stat]').evaluate_all("els=>els.every(el=>el.children.length===2)")
-            expect(page.get_by_text('Estimated plan value uses UGX prices; not collected revenue.',exact=False)).to_be_visible()
+            expect(grid.get_by_text('Estimated monthly plan value',exact=True)).to_be_visible()
+            expect(page.get_by_text('Estimated plan value uses UGX prices;',exact=False)).to_have_count(0)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
         page.set_viewport_size({'width':390,'height':844})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')

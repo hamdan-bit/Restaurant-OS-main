@@ -96,7 +96,7 @@ export default function RegistrationPage() {
               </div>
             </fieldset>
             <div className="fp-onboarding-submit">
-              <p>Review your details before submitting.</p>
+
               <button className="fp-onboarding-primary" type="submit" disabled={loading}>{loading ? 'Submitting…' : 'Submit for approval'} <ArrowRight size={17} aria-hidden="true" /></button>
             </div>
             {loading && <p role="status" className="fp-onboarding-hint">Submitting…</p>}

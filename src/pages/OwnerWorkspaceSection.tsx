@@ -192,7 +192,7 @@ function SettingsManager({ restaurant, onSaved }: { restaurant: OwnerWorkspaceDa
         }}
       />
       <Stack direction="row" gap={1} alignItems="center" my={2}><MuiButton variant="contained" type="submit" aria-busy={saving} disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</MuiButton><Chip label={restaurant.status}/></Stack>
-      <Typography variant="body2" color="text.secondary">Status and approval are controlled by the platform.</Typography>
+
     </Card>
   )
 }

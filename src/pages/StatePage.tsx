@@ -1,7 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { Button, Header, Segment } from 'semantic-ui-react'
 import AppShell, { type AppRole } from '../components/AppShell'
-import FoodLoader from '../components/FoodLoader'
 import './StatePage.css'
 
 type StatePageProps = {
@@ -12,30 +11,11 @@ type StatePageProps = {
 }
 
 export function LoadingState({ message = 'Loading…' }: { message?: string }) {
-  return <div className="shared-state shared-state-loading" role="status" aria-live="polite"><FoodLoader /><p>{message}</p></div>
+  return <div className="fp-pending" role="status" aria-live="polite"><p>{message}</p></div>
 }
 
 export function WorkspaceLoadingState({ message }: { message: string }) {
-  const { pathname } = useLocation()
-  const list = /^\/(manager|owner)\/(orders|customers|payments|staff|tables|menu|qr-codes)/.test(pathname)
-  const history = pathname === '/manager/orders/history'
-  return (
-    <section className="workspace-loading" role="status" aria-live="polite">
-      <div className="workspace-loading-heading">
-        <FoodLoader />
-        <p>{message}</p>
-      </div>
-      {(!list || history) && <div className="workspace-skeleton-metrics" style={history ? { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' } : undefined} aria-hidden="true">
-        {Array.from({ length: history ? 3 : 4 }, (_, index) => <span className="workspace-skeleton-card" key={index} />)}
-      </div>}
-      {list ? <div className="fp-loading-rows" aria-hidden="true">
-        {Array.from({ length: 6 }, (_, index) => <span className="workspace-skeleton-card" key={index} />)}
-      </div> : <div className="workspace-skeleton-panels" aria-hidden="true">
-        <span className="workspace-skeleton-panel" />
-        <span className="workspace-skeleton-panel" />
-      </div>}
-    </section>
-  )
+  return <div className="fp-pending" role="status" aria-live="polite">{message}</div>
 }
 
 export function ErrorState({ title = 'Something went wrong', message, action }: StatePageProps) {

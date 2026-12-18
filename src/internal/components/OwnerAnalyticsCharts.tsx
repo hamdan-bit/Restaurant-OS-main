@@ -23,16 +23,15 @@ const compact = (n: number) => new Intl.NumberFormat('en', { notation: 'compact'
 const shortDay = (day: string) => day.slice(5)
 const truncate = (label: string) => label.length > 15 ? label.slice(0, 14) + '…' : label
 
-export function AnalyticsPanel({ title, description, children, wide = false }: { title: string; description?: string; children: ReactNode; wide?: boolean }) {
+export function AnalyticsPanel({ title, children, wide = false }: { title: string; children: ReactNode; wide?: boolean }) {
   return <Card component="section" className={`owner-analytics-panel${wide ? ' owner-analytics-wide' : ''}`} sx={{ p: { xs: 2, md: 2.5 }, minWidth: 0, bgcolor: 'background.paper' }}>
     <Typography component="h2" variant="h2" sx={{ fontSize: { xs: 19, md: 21 }, mb: .5 }}>{title}</Typography>
-    {description && <Typography color="text.secondary" variant="body2" sx={{ mb: 1.5, lineHeight: 1.5 }}>{description}</Typography>}
     {children}
   </Card>
 }
 
 export function AnalyticsEmpty({ children }: { children: ReactNode }) {
-  return <Box role="status" sx={{ minHeight: 110, display: 'grid', placeItems: 'center', textAlign: 'center', color: 'text.secondary', bgcolor: 'background.default', border: '1px dashed', borderColor: 'divider', borderRadius: 2, p: 2 }}>{children}</Box>
+  return <Box role="status" sx={{ py: 2, color: 'text.secondary' }}>{children}</Box>
 }
 
 export function AnalyticsTable({ columns, rows, label }: { columns: string[]; rows: Array<Array<string | number>>; label: string }) {
@@ -47,7 +46,7 @@ export function RevenueLine({ days, range, currency }: { days: Array<{ day: stri
     const day = new Date(time).toISOString().slice(0, 10), row = map.get(day)
     data.push({ x: day, y: row && !row.missing ? row.gross : null })
   }
-  if (!days.length || !data.some((row) => row.y !== null)) return <AnalyticsEmpty>No complete order values in this selected sample.</AnalyticsEmpty>
+  if (!days.length || !data.some((row) => row.y !== null)) return <AnalyticsEmpty>No data</AnalyticsEmpty>
   const tickValues = data.filter((_, i) => i % Math.max(1, Math.ceil(data.length / 5)) === 0 || i === data.length - 1).map(d => d.x)
   return <>
     <Box className="owner-chart owner-line-chart" aria-hidden="true">
@@ -59,7 +58,7 @@ export function RevenueLine({ days, range, currency }: { days: Array<{ day: stri
 
 export function CategoryBars({ rows, currency }: { rows: NamedValue[]; currency: string }) {
   const theme = useTheme()
-  if (!rows.length) return <AnalyticsEmpty>No qualifying menu line records in this sample.</AnalyticsEmpty>
+  if (!rows.length) return <AnalyticsEmpty>No data</AnalyticsEmpty>
   const top = rows.slice(0, 7)
   const displayed = rows.length > 7 ? [...top, { label: 'Other categories', value: rows.slice(7).reduce((s, r) => s + r.value, 0) }] : top
   return <>
@@ -72,7 +71,7 @@ export function CategoryBars({ rows, currency }: { rows: NamedValue[]; currency:
 
 export function PaymentDonut({ rows }: { rows: NamedValue[] }) {
   const theme = useTheme()
-  if (!rows.length) return <AnalyticsEmpty>No qualifying orders in this selected sample.</AnalyticsEmpty>
+  if (!rows.length) return <AnalyticsEmpty>No data</AnalyticsEmpty>
   const colors = [theme.palette.primary.main, theme.palette.success.main, theme.palette.info.main, theme.palette.warning.main, theme.palette.error.main, theme.palette.text.secondary, '#8976a8']
   return <>
     <Box className="owner-chart owner-donut-chart" aria-hidden="true"><ResponsivePie data={rows.map(r => ({ id: r.label, label: r.label, value: r.value }))} margin={{ top: 12, right: 15, bottom: 12, left: 15 }} colors={colors} innerRadius={.66} padAngle={1} cornerRadius={3} activeOuterRadiusOffset={5} enableArcLinkLabels={false} enableArcLabels={false} theme={chartTheme(theme)} animate={false} /></Box>

@@ -25,7 +25,6 @@ export function Overview(props:SceneProps) {
       {label:'Current subscriptions',value:totals.subscriptions},
       {label:'Estimated monthly plan value',value:currencyText(totals.estimatedMonthly)},
     ]}/>
-    <Typography component="p" role="note" variant="body2" color="text.secondary">Up to 100 recent records per section. {totals.actionable} actionable approvals · {data.restaurants.length} loaded tenants. Current subscriptions include trials and past due. Estimated plan value uses UGX prices; not collected revenue.</Typography>
     <Box sx={{display:'grid',gap:2,gridTemplateColumns:{xs:'minmax(0,1fr)',lg:'minmax(0,1.2fr) minmax(0,1fr)'}}}>
       <Panel title="Review queue" to="/platform/registrations">
         {queue.length?<Stack divider={<Divider/>} gap={1}>{queue.slice(0,8).map(a=><Stack key={a.id} direction="row" gap={1} justifyContent="space-between" flexWrap="wrap" alignItems="center"><Box sx={{minWidth:0,flex:'1 1 160px'}}><Typography fontWeight={700} sx={{overflowWrap:'anywhere'}}>{a.business_name}</Typography><Typography variant="body2" color="text.secondary" sx={{overflowWrap:'anywhere'}}>{a.owner_name} · {a.contact_email}</Typography></Box><Badge status={a.status}/><Button component={Link} to={'/platform/registrations?review='+encodeURIComponent(a.id)} size="small" aria-label={'Review '+a.business_name}>Review</Button></Stack>)}</Stack>:<Empty>No loaded applications awaiting review.</Empty>}

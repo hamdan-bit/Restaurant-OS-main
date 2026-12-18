@@ -65,7 +65,9 @@ def check():
     hold = True
     p.goto(url + "/manager/orders/history")
     wait_for(lambda: reads)
-    expect(p.locator(".fp-loading-rows")).to_be_visible()
+    expect(p.locator(".fp-pending").first).to_be_visible()
+    expect(p.locator(".fp-loading-rows,.food-loader,.workspace-skeleton-card")).to_have_count(0)
+    assert p.locator(".fp-pending").first.evaluate("el => el.getAnimations({subtree:true}).length") == 0
     expect(p.locator("main time")).to_have_count(0)
     shot("loading")
     reads.pop().fulfill(status=400, headers=headers, json={"message": "Read unavailable"})
@@ -85,7 +87,8 @@ def check():
     refresh.click()
     wait_for(lambda: reads)
     expect(refresh).to_be_disabled()
-    expect(p.get_by_role("progressbar")).to_be_visible()
+    expect(p.locator(".fp-grid-pending")).to_have_count(1)
+    expect(p.locator(".MuiLinearProgress-root,.food-loader")).to_have_count(0)
     assert row.bounding_box() == before
     search = p.get_by_role("searchbox")
     search.focus()
