@@ -1,6 +1,6 @@
 import { useEffect, useState, type ChangeEventHandler, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import AuthVideoBackdrop from '../components/AuthVideoBackdrop'
+import AuthLayout from '../components/AuthLayout'
 import GoogleMapPicker from '../components/GoogleMapPicker'
 import PasswordVisibilityToggle from '../components/PasswordVisibilityToggle'
 import { useAuth } from '../contexts/AuthContext'
@@ -53,21 +53,15 @@ const initialFormData: SignupFormData = {
   acceptedTerms: false,
 }
 
-const stepContent: Record<SignupStep, { title: string; description: string; caption: string }> = {
+const stepContent: Record<SignupStep, { title: string }> = {
   1: {
     title: 'Restaurant details',
-    description: '',
-    caption: 'Restaurant profile',
   },
   2: {
     title: 'Owner and contact details',
-    description: '',
-    caption: 'Owner & contact',
   },
   3: {
     title: 'Secure your account',
-    description: 'Set a password and review the terms.',
-    caption: 'Security & launch',
   },
 }
 
@@ -162,7 +156,7 @@ export default function Signup() {
   const [success, setSuccess] = useState(false)
   const { signUp, signInWithGoogle } = useAuth()
   const passwordStrength = getPasswordStrength(formData.password)
-  const { title, description, caption } = stepContent[step]
+  const { title } = stepContent[step]
 
   useEffect(() => {
     if (success) {
@@ -345,13 +339,7 @@ export default function Signup() {
   }
 
   return (
-    <main className="signup-page">
-      <AuthVideoBackdrop />
-      <section className="signup-card" aria-label="Create a restaurant account">
-        <Link className="signup-brand" to="/" aria-label="FairPrice Restaurant OS home">
-          <span className="signup-brand-mark" aria-hidden="true">F</span>
-          <span className="signup-brand-name">FairPrice <small>Restaurant OS</small></span>
-        </Link>
+    <AuthLayout signup label="Create a restaurant account">
 
         {success ? (
           <div className="signup-success">
@@ -370,7 +358,6 @@ export default function Signup() {
             <div className="signup-progress">
               <div className="signup-progress-heading">
                 <span key={`step-${step}`} className="signup-step-label">Step {step} of 3</span>
-                <span key={`caption-${step}`} className="signup-progress-caption">{caption}</span>
               </div>
               <div className="signup-progress-track" role="progressbar" aria-label="Signup progress" aria-valuemin={0} aria-valuemax={3} aria-valuenow={step}>
                 {[1, 2, 3].map((segment) => (
@@ -389,7 +376,6 @@ export default function Signup() {
                 <section className={`signup-step-panel signup-step-panel--${direction}`} aria-labelledby="signup-step-title">
                   <div className="signup-step-heading">
                     <h1 id="signup-step-title">{title}</h1>
-                    {description && <p>{description}</p>}
                   </div>
 
                   {step === 1 && (
@@ -631,7 +617,6 @@ export default function Signup() {
             </p>
           </>
         )}
-      </section>
-    </main>
+      </AuthLayout>
   )
 }
