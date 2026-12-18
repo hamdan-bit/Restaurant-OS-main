@@ -803,3 +803,30 @@ h3,h4,h5,h6 { font-family: var(--heading); }
 #root .ui.loading.button { color: inherit !important; }
 #root .MuiButton-loading { color: inherit !important; }
 #root .fp-spinning { animation: none !important; }
+
+/* Outlined fields own their focus border; the nested control must not draw another. */
+#root .MuiOutlinedInput-root.Mui-focused,
+#root .MuiOutlinedInput-root :is(.MuiInputBase-input, .MuiSelect-select):focus,
+#root :is(.docs-search-field, .public-search-input) input:focus {
+  outline: none;
+  box-shadow: none;
+}
+#root :is(.docs-search-field, .public-search-input) input:focus {
+  border: 0;
+}
+#root :is(.docs-search-field, .public-search-input):focus-within,
+#root :is(.fp-tools input, .platform-search input, .owner-period-inputs input,
+  .public-category-field select, .gmap-search-input,
+  .fp-workspace input[type="search"], .fp-workspace input[type="date"],
+  .fp-workspace select):not(.MuiInputBase-input):focus {
+  --field-focus: var(--docs-accent, var(--accent));
+  border-color: var(--field-focus);
+  box-shadow: none;
+  outline: 2px solid var(--field-focus);
+  outline-offset: -2px;
+}
+@media (forced-colors: active) {
+  #root .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+    border-color: Highlight;
+  }
+}

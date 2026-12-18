@@ -53,7 +53,8 @@ export function workspaceTheme(mode: PaletteMode, container: () => HTMLElement |
         styleOverrides: {
           root: {
             backgroundColor: c.paper,
-            '&.Mui-focused': focus,
+            // The notched fieldset alone draws focus, including keyboard focus.
+            '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderWidth: 2 },
           },
         },
       },
