@@ -1,10 +1,9 @@
 import { useState, type FormEvent, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import AuthVideoBackdrop from '../components/AuthVideoBackdrop'
+import AuthLayout from '../components/AuthLayout'
 import PasswordVisibilityToggle from '../components/PasswordVisibilityToggle'
 import { useAuth } from '../contexts/AuthContext'
 import { createAndSubmitRegistrationApplication } from '../lib/data-services'
-import './Auth.css'
 
 function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
@@ -190,16 +189,11 @@ export default function Login() {
 
   if (recoveryMode && !authLoading && !session) {
     return (
-      <main className="login-page" key={pageKey}>
-        <section className="login-surface" aria-label="Password reset link expired">
-          <Link className="login-brand" to="/" aria-label="FairPrice Restaurant OS home">
-            <span className="login-brand-mark" aria-hidden="true">F</span>
-            <span className="login-brand-name">FairPrice <small>Restaurant OS</small></span>
-          </Link>
+      <AuthLayout key={pageKey} label="Password reset link expired">
 
           <div className="login-content">
             <div className="login-heading">
-              <h1>Reset link <i>expired.</i></h1>
+              <h1>Reset link expired</h1>
               <p className="login-subtitle">
                 This reset link is invalid or expired. Request a new one.
               </p>
@@ -214,23 +208,16 @@ export default function Login() {
               <a href="/login" onClick={handleExitRecovery}>Back to sign in</a>
             </p>
           </div>
-        </section>
-      </main>
+        </AuthLayout>
     )
   }
 
   return (
-    <main className="login-page" key={pageKey}>
-      <AuthVideoBackdrop />
-      <section className="login-surface" aria-label="Sign in to FairPrice Restaurant OS">
-        <Link className="login-brand" to="/" aria-label="FairPrice Restaurant OS home">
-          <span className="login-brand-mark" aria-hidden="true">F</span>
-          <span className="login-brand-name">FairPrice <small>Restaurant OS</small></span>
-        </Link>
+    <AuthLayout key={pageKey} label="Sign in to FairPrice Restaurant OS">
 
         <div className={`login-content${isShaking ? ' login-content--invalid' : ''}`}>
           <div className="login-heading">
-            <h1>{recoveryMode ? <>Choose a new <i>password.</i></> : <>Sign in</>}</h1>
+            <h1>{recoveryMode ? <>New password</> : <>Sign in</>}</h1>
           </div>
 
           {(emailVerified || passwordReset) && !recoveryMode && !error && !validationError && (
@@ -443,11 +430,10 @@ export default function Login() {
             {recoveryMode ? (
               <a href="/login" onClick={handleExitRecovery}>Back to sign in</a>
             ) : (
-              <>New to FairPrice? <Link to="/signup">Start your restaurant</Link></>
+              <>New to FairPrice? <Link to="/signup">Create an account</Link></>
             )}
           </p>
         </div>
-      </section>
-    </main>
+      </AuthLayout>
   )
 }

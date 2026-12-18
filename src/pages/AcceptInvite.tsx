@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Button, Header, Segment } from 'semantic-ui-react'
-import AppShell from '../components/AppShell'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import AuthLayout from '../components/AuthLayout'
 import { useAuth } from '../contexts/AuthContext'
 import {
   acceptManagerInvitation,
@@ -9,8 +8,7 @@ import {
   type PendingManagerInvitation,
 } from '../lib/data-services'
 import { supabase } from '../lib/supabase'
-import { LoadingState, StatePage } from './StatePage'
-import './StatePage.css'
+import { LoadingState } from './StatePage'
 
 function formatPreset(preset: string) {
   if (preset === 'SENIOR_MANAGER') return 'Senior Manager'
@@ -114,34 +112,27 @@ export default function AcceptInvite() {
 
   if (!invitations.length && !targetInvitationId) {
     return (
-      <StatePage
-        role="manager"
-        title="No pending invitations"
-        message="There are no active manager invitations for your email address. Ask the restaurant owner to send a new invitation if needed."
-        action={{ label: 'Go to dashboard', to: '/dashboard' }}
-      />
+      <AuthLayout invitation label="Manager invitations">
+        <div className="login-content">
+          <div className="login-heading"><h1>No pending invitations</h1></div>
+          {error && <p className="login-error" role="alert">{error}</p>}
+          <Link className="login-submit" to="/dashboard">Go to dashboard</Link>
+        </div>
+      </AuthLayout>
     )
   }
 
   const primaryInvite = invitations[0]
 
   return (
-    <AppShell role="manager">
-      <Segment
-        className="state-page"
-        style={{ width: '100%', maxWidth: 480, boxSizing: 'border-box' }}
-      >
-        <span className="state-mark">✓</span>
-        <Header as="h1">
+    <AuthLayout invitation label="Manager invitation">
+      <div className="login-content invite-content">
+        <div className="login-heading"><h1>
           {primaryInvite
             ? `Join ${primaryInvite.restaurant_name}`
             : 'Accept manager invitation'}
-        </Header>
-        <p>
-          {primaryInvite
-            ? `You've been invited as ${formatPreset(primaryInvite.preset)} for ${primaryInvite.restaurant_name}${primaryInvite.restaurant_address ? ` (${primaryInvite.restaurant_address})` : ''}.`
-            : 'Set your password and confirm below to activate your manager access.'}
-        </p>
+        </h1></div>
+        {primaryInvite && <p>{`${formatPreset(primaryInvite.preset)}${primaryInvite.restaurant_address ? ` · ${primaryInvite.restaurant_address}` : ''}`}</p>}
         {primaryInvite && (
           <p style={{ fontSize: 13, opacity: 0.85, marginTop: 6 }}>
             <strong>Role permissions:</strong> {presetPermissionsSummary(primaryInvite.preset)}
@@ -149,7 +140,7 @@ export default function AcceptInvite() {
         )}
 
         {error && (
-          <p style={{ color: '#b42318', fontWeight: 600, marginTop: 10 }}>{error}</p>
+          <p role="alert" className="login-error">{error}</p>
         )}
 
         <form
@@ -168,7 +159,7 @@ export default function AcceptInvite() {
               <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600, minWidth: 0 }}>
                 Create password
                 <input
-                  type="password"
+                  type="password" autoComplete="new-password"
                   required
                   minLength={8}
                   value={password}
@@ -187,7 +178,7 @@ export default function AcceptInvite() {
               <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600, minWidth: 0 }}>
                 Confirm password
                 <input
-                  type="password"
+                  type="password" autoComplete="new-password"
                   required
                   minLength={8}
                   value={confirmPassword}
@@ -206,11 +197,7 @@ export default function AcceptInvite() {
             </>
           )}
 
-          <Button
-            type="submit"
-            primary
-            fluid
-            className="state-action state-button"
+          <button type="submit" className="login-submit"
             disabled={Boolean(acceptingId)}
             style={{ width: '100%', whiteSpace: 'normal' }}
           >
@@ -219,7 +206,7 @@ export default function AcceptInvite() {
               : skipPassword
                 ? `Accept & Enter ${primaryInvite?.restaurant_name ?? 'Workspace'}`
                 : `Set Password & Enter ${primaryInvite?.restaurant_name ?? 'Workspace'}`}
-          </Button>
+          </button>
 
           <button
             type="button"
@@ -243,7 +230,8 @@ export default function AcceptInvite() {
               : (skipPassword ? 'Set or update my password first' : 'Skip password setup')}
           </button>
         </form>
-      </Segment>
-    </AppShell>
+        <Link className="login-footer" to="/dashboard">Back to dashboard</Link>
+      </div>
+    </AuthLayout>
   )
 }

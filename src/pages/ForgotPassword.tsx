@@ -1,8 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import AuthVideoBackdrop from '../components/AuthVideoBackdrop'
+import AuthLayout from '../components/AuthLayout'
 import { useAuth } from '../contexts/AuthContext'
-import './Auth.css'
 
 function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
@@ -70,20 +69,12 @@ export default function ForgotPassword() {
   }
 
   return (
-    <main className="login-page" key={location.key}>
-      <AuthVideoBackdrop />
-      <section className="login-surface" aria-label="Reset your FairPrice Restaurant OS password">
-        <Link className="login-brand" to="/" aria-label="FairPrice Restaurant OS home">
-          <span className="login-brand-mark" aria-hidden="true">F</span>
-          <span className="login-brand-name">FairPrice <small>Restaurant OS</small></span>
-        </Link>
+    <AuthLayout key={location.key} label="Reset your FairPrice Restaurant OS password">
 
         <div className={`login-content${isShaking ? ' login-content--invalid' : ''}`}>
           <div className="login-heading">
-            <h1>Reset your <i>password.</i></h1>
-            <p className="login-subtitle">
-              Enter your email for a secure reset link.
-            </p>
+            <h1>Reset password</h1>
+
           </div>
 
           {error && (
@@ -141,10 +132,9 @@ export default function ForgotPassword() {
           </form>
 
           <p className="login-footer">
-            Remembered it? <Link to="/login">Back to sign in</Link>
+            <Link to="/login">Back to sign in</Link>
           </p>
         </div>
-      </section>
-    </main>
+      </AuthLayout>
   )
 }
