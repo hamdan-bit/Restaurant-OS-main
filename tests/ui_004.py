@@ -154,15 +154,15 @@ def check():
     go("orders/history")
     expect(row).to_be_visible()
     p.wait_for_timeout(300)
-    assert p.evaluate("entries") == [210] * 3, p.evaluate("entries")
+    assert p.evaluate("entries") == [], p.evaluate("entries")
     event("online")
     p.wait_for_timeout(350)
-    assert len(p.evaluate("entries")) == 3
+    assert p.evaluate("entries") == [], p.evaluate("entries")
     p.emulate_media(reduced_motion="reduce")
     go("orders/incoming")
     go("orders/history")
     expect(row).to_be_visible()
-    assert len(p.evaluate("entries")) == 3
+    assert p.evaluate("entries") == [], p.evaluate("entries")
     p.get_by_label("Workspace appearance").select_option("dark")
     p.set_viewport_size({"width": 390, "height": 844})
     p.wait_for_timeout(350)
@@ -175,7 +175,7 @@ def check():
     p.goto(url + "/platform/health")
     expect(p.get_by_text("Not monitored", exact=True)).to_have_count(2)
     expect(p.get_by_text("Operational", exact=True)).to_have_count(0)
-    print("PASS rapid navigation, page motion only on navigation, reduced motion, mobile width, health labels")
+    print("PASS rapid navigation without page transitions, reconnect without replay, reduced motion, mobile width, health labels")
 
 
 with sync_playwright() as pw:

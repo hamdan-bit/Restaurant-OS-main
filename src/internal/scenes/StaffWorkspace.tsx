@@ -104,7 +104,7 @@ export default function StaffWorkspace({ data, onSaved, refreshing, stale, onRef
     {stale && <Alert severity="warning">Invitation records may be outdated. Refresh before changing access.</Alert>}
     {error && !open && <Alert severity="error">{error}</Alert>}
     {message && <Alert severity="success" sx={{overflowWrap:'anywhere'}}>{message}</Alert>}
-    <Box sx={{display:'grid', gridTemplateColumns:{xs:'repeat(2,minmax(0,1fr))',md:'repeat(4,minmax(0,1fr))'}, gap:1.5}}>
+    <Box className="fp-metric-grid" sx={{display:'grid', gridTemplateColumns:{xs:'repeat(2,minmax(0,1fr))',md:'repeat(4,minmax(0,1fr))'}}}>
       <Metric label="Loaded invitations" value={invitations.length} icon={<Users size={20}/>} />
       <Metric label="Pending" value={invitations.filter(r => r.status === 'PENDING').length} icon={<Mail size={20}/>} />
       <Metric label="Accepted" value={invitations.filter(r => r.status === 'ACCEPTED').length} icon={<ShieldCheck size={20}/>} />

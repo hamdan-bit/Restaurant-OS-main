@@ -6,7 +6,7 @@ export function workspaceTheme(mode: PaletteMode, container: () => HTMLElement |
   const focus = { outline: '3px solid ' + c.accent, outlineOffset: 3 }
   return createTheme({
     spacing: 8,
-    shape: { borderRadius: 12 },
+    shape: { borderRadius: 8 },
     palette: {
       mode,
       background: { default: c.canvas, paper: c.paper },
@@ -47,7 +47,7 @@ export function workspaceTheme(mode: PaletteMode, container: () => HTMLElement |
       },
       MuiCard: {
         defaultProps: { variant: 'outlined' },
-        styleOverrides: { root: { borderRadius: 18, backgroundImage: 'none' } },
+        styleOverrides: { root: { borderRadius: 10, backgroundImage: 'none' } },
       },
       MuiOutlinedInput: {
         styleOverrides: {

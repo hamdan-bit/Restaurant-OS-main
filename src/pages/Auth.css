@@ -924,9 +924,6 @@
 }
 
 @media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
-  .login-preview-card { animation: login-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both; }
-  .login-showcase-note { animation: login-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both; }
-  .login-live-status i { animation: login-live-pulse 2.2s ease-in-out infinite; }
 }
 
 @media (max-width: 899.98px) {
@@ -1023,14 +1020,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .login-brand { animation: login-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both; }
-  .login-heading { animation: login-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both; }
-  .login-form { animation: login-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both; }
-  .login-footer { animation: login-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 220ms both; }
-  .login-field:nth-child(1) { animation: login-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 190ms both; }
-  .login-field:nth-child(2) { animation: login-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both; }
-  .login-remember { animation: login-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 280ms both; }
-  .login-submit { animation: login-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 320ms both; }
 
   .login-content--invalid .login-form {
     animation: login-validation-shake 220ms ease-in-out;
@@ -1054,11 +1043,6 @@
     transform: scale(1.05);
   }
 
-  @keyframes login-enter {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
   @keyframes login-validation-shake {
     0%, 100% { transform: translateX(0); }
     25% { transform: translateX(-4px); }
@@ -1069,11 +1053,6 @@
   @keyframes login-message-in {
     from { opacity: 0; transform: translateY(-4px); }
     to { opacity: 1; transform: translateY(0); }
-  }
-
-  @keyframes login-live-pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.68; transform: scale(0.88); }
   }
 
   @keyframes login-spin {

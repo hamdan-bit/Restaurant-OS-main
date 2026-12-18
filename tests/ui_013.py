@@ -5,6 +5,7 @@ from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright, expect
 from ui_015_fonts import assert_brand_fonts
 from ui_016_glass import assert_glass
+from ui_019_motion_helpers import monitor_surface_motion, assert_stable
 
 url = "http://127.0.0.1:5175"
 out = Path(os.getenv("TMPDIR", "/tmp")) / "ui013"
@@ -120,6 +121,7 @@ def shot(page,name,width=1440,height=980):
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),args=["--disable-gpu"])
     page=browser.new_page(viewport=dict(width=1440,height=980),reduced_motion="reduce")
+    monitor_surface_motion(page)
     page.set_default_timeout(15000)
     page.on("pageerror",lambda e: errors.append(str(e)))
     page.route("**/*",handler); page.route_web_socket("**/*",lambda ws:None)
@@ -181,8 +183,10 @@ with sync_playwright() as pw:
         shot(page,"menu-dark",1440,980)
         page.evaluate("document.documentElement.dataset.theme='light'")
         print("PASS public menu search, combined category and dietary filters, reset, broken image, responsive states",flush=True)
+        page.emulate_media(reduced_motion="no-preference")
         page.goto(root+"/item/bowl"+query)
         expect(page.get_by_role("heading",name="Garden bowl")).to_be_visible()
+        assert_stable(page,".public-main")
         assert page.get_by_text("MENU ITEM",exact=True).count()==0
         page.get_by_role("button",name=re.compile("Add to order")).click()
         expect(page.get_by_role("alert")).to_contain_text('Please choose an option')
@@ -197,6 +201,7 @@ with sync_playwright() as pw:
         page.get_by_role("button",name="Add Spiced tea to cart").click()
         page.locator(".floating-cart").click()
         expect(page.get_by_role("heading",name="Review your cart")).to_be_visible()
+        assert_stable(page,".public-main")
         expect(page.locator(".cart-line").filter(has_text="Garden bowl")).to_contain_text("Portion: Large")
         expect(page.locator(".cart-line").filter(has_text="Garden bowl")).to_contain_text("Fixture no sauce")
         expect(page.locator(".cart-total")).to_contain_text(re.compile(r"21[,\s]000"))
@@ -206,6 +211,8 @@ with sync_playwright() as pw:
         expect(page.locator(".cart-total")).to_contain_text(re.compile(r"18[,\s]000"))
         page.locator(".public-cart-summary .checkout-button").click()
         expect(page.get_by_role("heading",name="How would you like to order?")).to_be_visible()
+        assert_stable(page,".public-main")
+        page.emulate_media(reduced_motion="reduce")
         expect(page.locator(".public-checkout-breakdown")).to_contain_text(re.compile(r"18[,\s]000"))
         shot(page,"checkout-mobile",390,844)
         place=page.get_by_role("button",name=re.compile("Place dine-in order"))
@@ -224,7 +231,7 @@ with sync_playwright() as pw:
         expect(page.locator('[aria-current="step"]')).to_have_text("Preparing")
         assert status_requests[-1]["requested_order_id"]=="fixture-dine" and status_requests[-1]["requested_order_reference"]=="FP-FIXTURE-DINE"
         shot(page,"tracking-mobile",390,844)
-        print("PASS item deep link, required modifiers, quantity, cart reconciliation, rejected and successful fixture QR checkout, reference tracking",flush=True)
+        print("PASS UI-019 customer route stability, item deep link, required modifiers, quantity, cart reconciliation, rejected and successful fixture QR checkout, reference tracking",flush=True)
         page.goto(root+"?orderType=REMOTE")
         page.get_by_role("button",name="Add Spiced tea to cart").click();page.locator(".floating-cart").click()
         page.locator(".public-cart-summary .checkout-button").click()

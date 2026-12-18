@@ -586,7 +586,7 @@ function SectionFrame({
       <section className="manager-section-header">
         <div>
           <h1>{title}</h1>
-          <p>{description}</p>
+          {description && <p>{description}</p>}
         </div>
         <div className="manager-section-controls">
           <Button size="small" basic loading={refreshing} disabled={refreshing} aria-busy={refreshing} onClick={onRefresh} icon="refresh" content="Refresh" />
@@ -610,7 +610,7 @@ function OrderQueue({ orders, locationFor, empty, render }: { orders: Order[]; l
       <Typography variant="body2" color="text.secondary" role="status">{filtered.length} of {orders.length} orders</Typography>
     </Stack>
     <Typography variant="caption" color="text.secondary">Paid = confirmed record, not necessarily full payment.</Typography>
-    {!filtered.length ? <EmptyState title={orders.length ? 'No matching orders' : empty} message={orders.length ? 'Change the search or type filter.' : 'Orders will appear as the workspace updates.'} /> : <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'repeat(2,minmax(0,1fr))' }, gap: 2 }}>{filtered.map(render)}</Box>}
+    {!filtered.length ? <EmptyState title={orders.length ? 'No matching orders' : empty} message={orders.length ? 'Change the search or type filter.' : undefined} /> : <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'repeat(2,minmax(0,1fr))' }, gap: 2 }}>{filtered.map(render)}</Box>}
   </Stack>
 }
 
@@ -1151,7 +1151,7 @@ function ManagerAccountView({
   return (
     <SectionFrame
       title="Manager account"
-      description={`Signed in to ${restaurantName} operations workspace.`}
+      description={restaurantName}
       refreshing={refreshing}
       onRefresh={onRefresh}
     >

@@ -1,8 +1,9 @@
-"""Exercise real animated scroll, history, interruption and shared surface motion."""
+"""Exercise in-page scroll and verify normal preference has no route entrances."""
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
 from workspace_mock import mock, user
+from ui_019_motion_helpers import monitor_surface_motion, assert_stable
 
 url = 'http://127.0.0.1:5175'
 out = Path('/tmp/ui014')
@@ -14,6 +15,7 @@ with sync_playwright() as pw:
     page = browser.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='no-preference')
     page.route('**/*', lambda r: r.continue_() if urlparse(r.request.url).netloc == '127.0.0.1:5175' else r.abort())
     page.route_web_socket('**/*', lambda ws: None)
+    monitor_surface_motion(page)
     errors=[]
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.add_init_script("""window.__scrollSamples=[];window.__motionStarts=[];
@@ -48,7 +50,7 @@ with sync_playwright() as pw:
     except:
         print('Motion diagnostics',page.evaluate("({y:scrollY,doc:document.documentElement.scrollHeight,view:innerHeight,starts:window.__motionStarts,samples:window.__scrollSamples,focus:document.activeElement?.id,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,feature:document.getElementById('features')?.getBoundingClientRect().top})"),errors,flush=True)
         raise
-    expect(page.locator('.landing-feature-card').first).to_have_attribute('data-fp-motion-state','entered')
+    assert_stable(page,'.landing-feature-card')
     page.screenshot(path=out/'ui017-features-mobile.png',animations='disabled')
     go('Pricing')
     page.screenshot(path=out/'ui017-pricing-mobile.png',animations='disabled')
@@ -74,12 +76,19 @@ with sync_playwright() as pw:
     assert page.evaluate('getComputedStyle(document.documentElement).scrollBehavior')=='auto'
     assert page.locator('.landing-feature-card').first.evaluate("e=>getComputedStyle(e).animationName")=='none'
     print('PASS UI-017 real intermediate scroll positions, active links, focus, repeated links, history, interruption and reduced motion',flush=True)
+    page.emulate_media(reduced_motion='no-preference')
+    page.goto(url+'/signup')
+    assert_stable(page,'.signup-card')
+    assert_stable(page,'.signup-step-panel')
     page.close()
 
     page=browser.new_page(viewport={'width':1440,'height':960}, reduced_motion='no-preference')
+    monitor_surface_motion(page)
     page.route('**/*', lambda r: mock(r,url))
     page.route_web_socket('**/*',lambda ws:None)
     page.goto(url+'/login')
+    assert_stable(page,'.login-heading')
+    assert_stable(page,'.login-form')
     page.locator('input[type=email]').first.fill(user['email'])
     page.locator('input[type=password]').first.fill('LocalOnly123!')
     page.get_by_label('Keep me signed in').check(force=True)
@@ -89,14 +98,36 @@ with sync_playwright() as pw:
         if role != 'owner':
             page.goto(url+'/'+role)
         expect(page.locator('.'+role+'-page')).to_be_visible(timeout=15000)
-        # Some cards contain metrics; the group animates once rather than nesting effects.
+        # Real values render immediately. No route fade or stagger on any role.
         metric=page.locator(selector).first
         expect(metric).to_be_visible(timeout=15000)
         metric.scroll_into_view_if_needed()
         expect(metric).to_be_in_viewport()
-        page.wait_for_function("(s)=>{const e=document.querySelector(s);return e && !!e.closest('[data-fp-motion-state=entered]')}",arg=selector)
+        assert_stable(page,'.shell-content')
+        assert_stable(page,selector)
+        grid=page.locator('.fp-metric-grid').first
+        expect(grid).to_be_visible()
+        assert grid.evaluate("e=>getComputedStyle(e).gap")=='1px'
+        if role=='owner':
+            assert page.locator('.owner-ui005-metric').evaluate_all("els=>els.every(el=>el.children.length===2)")
+            expect(page.get_by_text('Gross excludes cancelled/rejected orders; not collected revenue.',exact=False)).to_be_visible()
+        elif role=='platform':
+            assert page.locator('[data-platform-stat]').evaluate_all("els=>els.every(el=>el.children.length===2)")
+            expect(page.get_by_text('Estimated plan value uses UGX prices; not collected revenue.',exact=False)).to_be_visible()
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        page.set_viewport_size({'width':390,'height':844})
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+        page.screenshot(path=out/('ui019-'+role+'-mobile.png'),animations='disabled')
+        page.set_viewport_size({'width':1440,'height':960})
+        page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
         page.screenshot(path=out/('ui017-'+role+'.png'),animations='disabled')
+        path={'owner':'/owner/orders','manager':'/manager/orders/incoming','platform':'/platform/registrations'}[role]
+        # Follow the actual in-app route rather than only reloading it.
+        page.locator('.fp-links a[href="'+path+'"]').first.click()
+        expect(page).to_have_url(url+path)
+        assert_stable(page,'.shell-content')
     page.emulate_media(reduced_motion='reduce')
     assert page.locator('.fp-workspace button').first.evaluate("e=>getComputedStyle(e).transitionDuration")=='0s'
-    print('PASS UI-017 owner, manager and platform shared component motion; preference disables decoration',flush=True)
+    print('PASS UI-019 owner, manager and platform stable routes, compact counters with retained scope, responsive metrics, reduced motion',flush=True)
     browser.close()

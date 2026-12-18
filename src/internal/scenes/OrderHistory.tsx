@@ -194,11 +194,10 @@ export default function OrderHistory({
           </ActionButton>
         }
       />
-      <Box
+      <Box className="fp-metric-grid"
         sx={{
           display: 'grid',
           gridTemplateColumns: { xs: 'repeat(3,minmax(0,1fr))' },
-          gap: { xs: 0.75, sm: 1.5 },
         }}
       >
         <Metric icon={<ListChecks size={20} />} label="History" value={history.length} />

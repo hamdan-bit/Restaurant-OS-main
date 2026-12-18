@@ -1176,27 +1176,12 @@
     transition: transform 180ms ease, background-color 160ms ease, box-shadow 180ms ease;
   }
 
-  .platform-row:hover,
-  .service-card:hover,
-  .plan-card:hover {
-    transform: translateY(-2px);
-  }
-
   .platform-page .ui.button:not(:disabled):active {
     transform: scale(0.98);
   }
 
   .skeleton {
     animation: skeleton-shimmer 1.4s infinite;
-  }
-
-  .service-dot.is-healthy {
-    animation: service-pulse 1.8s ease-in-out infinite;
-  }
-
-  @keyframes platform-page-enter {
-    from { opacity: 0; }
-    to { opacity: 1; }
   }
 
   @keyframes platform-spin {
@@ -1207,9 +1192,6 @@
     to { background-position: -200% 0; }
   }
 
-  @keyframes service-pulse {
-    50% { box-shadow: 0 0 0 7px rgba(22, 163, 74, 0.06); }
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -230,7 +230,7 @@ export default function Login() {
 
         <div className={`login-content${isShaking ? ' login-content--invalid' : ''}`}>
           <div className="login-heading">
-            <h1>{recoveryMode ? <>Choose a new <i>password.</i></> : <>Welcome <i>back.</i></>}</h1>
+            <h1>{recoveryMode ? <>Choose a new <i>password.</i></> : <>Sign in</>}</h1>
           </div>
 
           {(emailVerified || passwordReset) && !recoveryMode && !error && !validationError && (

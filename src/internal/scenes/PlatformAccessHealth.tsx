@@ -77,8 +77,7 @@ function InviteAdmin({close,locked,onInvited}:{close:()=>void;locked:boolean;onI
 export function Support(props:SceneProps){
   return <Stack gap={2.5}>
     <PlatformHeader title="Support" refreshing={props.refreshing} onRefresh={props.onRefresh}/>
-    <Alert severity="info">Support ticket records are unavailable: the current platform service does not provide a ticket contract. Search, triage and ticket actions are not enabled. This is not a statement that no support requests exist.</Alert>
-    <Card sx={{p:3}}><Stack alignItems="flex-start" gap={1}><CircleHelp size={28} aria-hidden="true"/><Typography component="h2" variant="h2">Ticket management unavailable</Typography><Typography variant="body2" color="text.secondary">Connect a verified support-ticket API and its permissions before enabling this workspace.</Typography></Stack></Card>
+    <Alert severity="info">Support ticket records are unavailable. Ticket management is not connected; existing support requests cannot be verified.</Alert>
   </Stack>
 }
 

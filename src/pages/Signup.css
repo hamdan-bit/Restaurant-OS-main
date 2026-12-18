@@ -727,25 +727,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .signup-card {
-    animation: signup-card-enter 350ms ease-out both;
-  }
-
-  .signup-step-panel--forward {
-    animation: signup-step-forward 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .signup-step-panel--backward {
-    animation: signup-step-backward 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
   .signup-step--invalid {
     animation: signup-validation-shake 220ms ease-in-out both;
-  }
-
-  .signup-step-label,
-  .signup-progress-caption {
-    animation: signup-label-in 180ms ease-out both;
   }
 
   .signup-field-error,
@@ -825,31 +808,11 @@
     animation: signup-spinner-turn 750ms linear infinite;
   }
 
-  @keyframes signup-card-enter {
-    from { opacity: 0; transform: translateY(10px) scale(0.99); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-  }
-
-  @keyframes signup-step-forward {
-    from { opacity: 0; transform: translateX(20px); }
-    to { opacity: 1; transform: translateX(0); }
-  }
-
-  @keyframes signup-step-backward {
-    from { opacity: 0; transform: translateX(-20px); }
-    to { opacity: 1; transform: translateX(0); }
-  }
-
   @keyframes signup-validation-shake {
     0%, 100% { transform: translateX(0); }
     25% { transform: translateX(-4px); }
     50% { transform: translateX(4px); }
     75% { transform: translateX(-2px); }
-  }
-
-  @keyframes signup-label-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
   }
 
   @keyframes signup-error-in {

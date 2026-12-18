@@ -66,7 +66,7 @@ function OwnerSectionContent({ data, section, onSaved, refreshing, stale, onRefr
   const { restaurant } = data
   const currency = restaurant.currency
   const heading = titleFromPath(`/owner/${section}`)
-  if (section === 'orders') return <Section title={heading} description="Recent orders and POS sync."><OrdersManager data={data} currency={currency} onSaved={onSaved} /></Section>
+  if (section === 'orders') return <Section title={heading}><OrdersManager data={data} currency={currency} onSaved={onSaved} /></Section>
   if (section === 'menu') return <Section title={heading}><Suspense fallback={<WorkspaceLoadingState message="Loading inventory." /> }><MenuManager key={restaurant.id} data={data} currency={currency} onSaved={onSaved} /></Suspense></Section>
   if (section === 'tables') return <Section title={heading}><Suspense fallback={<WorkspaceLoadingState message="Loading inventory." /> }><TableManager key={restaurant.id} data={data} onSaved={onSaved} /></Suspense></Section>
   if (section === 'staff') return <Suspense fallback={<WorkspaceLoadingState message="Loading staff invitations." />}><StaffWorkspace key={restaurant.id} data={data} onSaved={onSaved} refreshing={refreshing} stale={stale} onRefresh={onRefresh}/></Suspense>
@@ -404,7 +404,7 @@ function OrdersManager({ data, currency, onSaved }: { data: OwnerWorkspaceData; 
 }
 
 function Section({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
-  return <main className="owner-section"><div className="owner-section-heading"><div><Header as="h1">{title}</Header>{description && <span>{description}</span>}</div><Button as={Link} to="/owner" basic>← Overview</Button></div>{children ?? <EmptyState title="No data to display" message="This section has no records yet." />}</main>
+  return <main className="owner-section"><div className="owner-section-heading"><div><Header as="h1">{title}</Header>{description && <span>{description}</span>}</div><Button as={Link} to="/owner" basic>← Overview</Button></div>{children ?? <EmptyState title="No records" />}</main>
 }
 
 function DataTable({ headers, rows, empty }: { headers: string[]; rows: ReactNode[][]; empty: string }) {

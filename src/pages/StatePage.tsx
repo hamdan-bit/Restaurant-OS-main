@@ -42,8 +42,8 @@ export function ErrorState({ title = 'Something went wrong', message, action }: 
   return <StatePage title={title} message={message} action={action} />
 }
 
-export function EmptyState({ title, message, action }: StatePageProps) {
-  return <Segment className="shared-state shared-state-empty"><span className="empty-mark">—</span><h2>{title}</h2><p>{message}</p>{action && <Button as={Link} to={action.to} primary className="state-action">{action.label}</Button>}</Segment>
+export function EmptyState({ title, message, action }: Omit<StatePageProps, 'message'> & { message?: string }) {
+  return <Segment className="shared-state shared-state-empty"><h2>{title}</h2>{message && <p>{message}</p>}{action && <Button as={Link} to={action.to} primary className="state-action">{action.label}</Button>}</Segment>
 }
 
 export function StatePage({ title, message, action, role = 'owner' }: StatePageProps) {
