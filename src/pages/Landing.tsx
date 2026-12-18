@@ -15,8 +15,6 @@ const features = [
 export default function Landing() {
   const [imagePending, setImagePending] = useState(true)
   const { active, anchor } = useLandingMotion()
-  return () => { cancel(); motion.removeEventListener('change', cancel) }
-  }, [])
   return (
     <div className="landing-page">
       <a className="landing-skip" href="#landing-main">Skip to content</a>
