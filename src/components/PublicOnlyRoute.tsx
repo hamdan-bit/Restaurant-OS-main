@@ -1,13 +1,12 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import FoodLoader from './FoodLoader'
 
 export default function PublicOnlyRoute() {
   const { user, loading, isPasswordRecovery: authRecovery } = useAuth()
   const location = useLocation()
 
   if (loading) {
-    return <div className="auth-loading" role="status" aria-live="polite"><FoodLoader /><p>Loading…</p></div>
+    return <div className="fp-pending" role="status" aria-live="polite"><p>Loading…</p></div>
   }
 
   const hasRecoveryParam = location.pathname === '/login'

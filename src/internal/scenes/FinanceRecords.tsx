@@ -92,7 +92,6 @@ export function PaymentLedger({ payments, orders, currency, limit, refreshing, o
   const summary = (row:PaymentRow) => <Stack gap={1.5}><Stack direction="row" justifyContent="space-between" gap={1} flexWrap="wrap"><Typography fontWeight={750}>{row.orderRef}</Typography>{statusBadge(row.status)}</Stack><Fields fields={[[ 'Reference',row.reference],['Method',row.method],['Amount',<Amount value={row.amount} currency={currency}/>],['Recorded',dateText(row.date)]]}/><Button variant="outlined" onClick={()=>setSelected(row.id)}>View payment</Button></Stack>
   return <Stack className="ui009-finance" gap={2}>
     <Typography component="h2" variant="h2">Customer payment ledger</Typography>
-    <Typography variant="body2" color="text.secondary">Restaurant transactions only. Currency follows the current restaurant setting ({currency}); individual payments do not store historical currency.</Typography>
     <PeriodControls period={period} setPeriod={setPeriod} rows={periodRows} limit={limit}/>
     {validPeriod(period)&&<Stats entries={[
       ['Confirmed records',confirmed.length],['Loaded confirmed amount',moneyText(sumAmounts(confirmed.map(p=>p.amount)),currency)],['Loaded pending amount',moneyText(sumAmounts(pending.map(p=>p.amount)),currency)],
@@ -147,14 +146,13 @@ export function OrderReport({ orders, payments, currency, restaurantName, limit,
   }
   const statusCounts=Object.entries(periodRows.reduce<Record<string,number>>((counts,o)=>{counts[o.status]=(counts[o.status]??0)+1;return counts},{}))
   return <Stack className="ui009-finance" gap={2.5}>
-    <Typography variant="body2" color="text.secondary">Completed order totals retain the existing served/collected definition. They are not collected revenue. Currency: current restaurant setting ({currency}); payment coverage uses all loaded matching payment records, independently of the order date filter.</Typography>
     <PeriodControls period={period} setPeriod={setPeriod} rows={periodRows} limit={limit}/>
     {validPeriod(period)&&<Stats entries={[[ 'Completed orders',completed.length],['Completed order value',moneyText(total,currency)],['Average completed order',moneyText(total===null?null:completed.length?total/completed.length:0,currency)]]}/>}
     <Box sx={{display:'grid',gridTemplateColumns:{xs:'minmax(0,1fr)',lg:'minmax(0,2fr) minmax(0,1fr)'},gap:2}}>
-      <AnalyticsPanel title="Daily completed order value" description={chartStart&&chartEnd?'Most recent 14 calendar days ending '+chartEnd+' (UTC, within selected loaded orders). Missing dates are unavailable.':'No completed dated orders in this selection.'}>
-        {chartStart&&chartEnd?<RevenueLine days={chartDays} range={{start:chartStart,end:chartEnd}} currency={currency}/>:<AnalyticsEmpty>No completed orders to chart.</AnalyticsEmpty>}
+      <AnalyticsPanel title="Daily completed order value">
+        {chartStart&&chartEnd?<RevenueLine days={chartDays} range={{start:chartStart,end:chartEnd}} currency={currency}/>:<AnalyticsEmpty>No data</AnalyticsEmpty>}
       </AnalyticsPanel>
-      <AnalyticsPanel title="Order status breakdown" description="All loaded orders in the selected date period.">
+      <AnalyticsPanel title="Order status breakdown">
         {statusCounts.length?<Stack divider={<Divider/>} gap={1.25}>{statusCounts.map(([name,count])=><Stack key={name} direction="row" justifyContent="space-between" alignItems="center">{statusBadge(name)}<Typography fontWeight={700}>{count}</Typography></Stack>)}</Stack>:<AnalyticsEmpty>No orders in this selection.</AnalyticsEmpty>}
       </AnalyticsPanel>
     </Box>
@@ -192,7 +190,6 @@ export function InvoiceLedger({ invoices, refreshing }: { invoices:Invoice[];ref
     <Alert severity="warning">Invoices are subscription records only. Recorded PAID status and paid date do not establish provider settlement. Existing self-service plan changes create a PAID invoice without independent provider verification.</Alert>
     <PeriodControls period={period} setPeriod={setPeriod} rows={periodRows} limit={20}/>
     {validPeriod(period)&&invoiceGroups(periodRows).map(group=><Stats key={group.currency} entries={[[group.currency+' invoice records',group.count],[group.currency+' recorded invoice amount',moneyText(group.recordedAmount,group.currency)],[group.currency+' marked PAID amount',moneyText(group.markedPaid,group.currency)]]}/>)}
-    <Typography variant="body2" color="text.secondary">Amounts retain each invoice's supplied currency. Select a currency to sort by amount; no cross-currency totals or conversion.</Typography>
     <RecordGrid<InvoiceRow> title="Subscription invoices" rows={rows} columns={columns} loading={refreshing} hasRecords={invoices.length>0} clear={()=>{setQuery('');setStatus('ALL');setCurrency('ALL');setPeriod(emptyPeriod)}} filters={<><SearchFilter label="Search invoice reference" value={query} onChange={setQuery}/><ChoiceFilter label="Invoice status" value={status} onChange={setStatus} options={options(invoices.map(i=>i.status))}/><ChoiceFilter label="Currency" value={currency} onChange={setCurrency} options={[{value:'ALL',label:'All currencies'},...currencies.map(c=>({value:c,label:c}))]}/></>} renderCard={row=><Stack gap={1.5}><Typography fontWeight={750}>{row.reference}</Typography><Fields fields={fields(row).slice(1)}/><Button variant="outlined" onClick={()=>setSelected(row.id)}>View invoice</Button></Stack>} mobileSort={[{label:'Newest first',compare:(a,b)=>dateSort(a.issued,b.issued)},{label:'Currency then highest amount',compare:(a,b)=>a.currency.localeCompare(b.currency)||amountSort(a.amount,b.amount)}]}/>
     <DetailDrawer title="Subscription invoice record" open={!!current} onClose={()=>setSelected(null)}>{current&&<Stack gap={2}><Fields fields={fields(current)}/><Alert severity="info">This is the supplied billing record, not a receipt or independent proof of settlement. Invoice line items and paid amount are not supplied by this contract.</Alert></Stack>}</DetailDrawer>
   </Stack>

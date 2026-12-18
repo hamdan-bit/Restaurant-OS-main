@@ -72,8 +72,8 @@ with sync_playwright() as pw:
         raise
     expect(page.locator('.owner-bar-chart svg').first).to_be_visible()
     expect(page.locator('.owner-donut-chart svg').first).to_be_visible()
-    expect(page.get_by_text('Regional analytics unavailable.',exact=False)).to_be_visible()
-    expect(page.get_by_text('Live occupancy is unavailable;',exact=False)).to_be_visible()
+    expect(page.get_by_role('heading',name='Customer distribution by region').locator('..').get_by_text('Unavailable',exact=True)).to_be_visible()
+    expect(page.get_by_text('Live occupancy unavailable',exact=False)).to_be_visible()
     payment_panel=page.get_by_role('heading',name='Orders by payment method').locator('..')
     expect(payment_panel.get_by_label('Payment method distribution').get_by_text('Multiple methods',exact=True)).to_be_visible()
     chart_panel=page.get_by_role('heading',name='Order value by business day').locator('..')
@@ -93,8 +93,11 @@ with sync_playwright() as pw:
     empty=(local_today-timedelta(days=60)).isoformat()
     page.get_by_label('Start date').fill(empty); page.get_by_label('End date').fill(empty)
     page.get_by_role('button',name='Apply',exact=True).click()
-    expect(page.get_by_text('No complete order values in this selected sample.')).to_be_visible()
-    expect(page.get_by_text('No loaded orders in this range.')).to_be_visible()
+    for title in ['Order value by business day','Menu category line value','Orders by payment method']:
+        panel=page.get_by_role('heading',name=title,exact=True).locator('..')
+        expect(panel.get_by_text('No data',exact=True)).to_be_visible()
+        expect(panel.locator('p')).to_have_count(0)
+    expect(page.get_by_text('No orders',exact=True)).to_be_visible()
     assert not writes, writes
     assert not errors, errors
     browser.close()

@@ -1,6 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import FoodLoader from './FoodLoader'
 
 /**
  * Wraps routes that require authentication.
@@ -11,7 +10,7 @@ export default function ProtectedRoute() {
   const { user, loading } = useAuth()
 
   if (loading) {
-    return <div className="auth-loading" role="status" aria-live="polite"><FoodLoader /><p>Loading your workspace…</p></div>
+    return <div className="fp-pending" role="status" aria-live="polite"><p>Loading your workspace…</p></div>
   }
 
   if (!user) {

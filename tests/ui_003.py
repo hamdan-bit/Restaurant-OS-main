@@ -179,7 +179,8 @@ def grid():
         search.fill("")
     records.clear()
     button("Refresh").click()
-    expect(p.get_by_role("progressbar")).to_be_visible()
+    expect(p.locator(".fp-grid-pending")).to_have_count(1)
+    expect(p.locator(".MuiLinearProgress-root,.food-loader")).to_have_count(0)
     expect(p.get_by_text("No records yet")).to_be_visible()
     print(
         "PASS grid, sort, pagination, filters, visibility, drawer, focus, mobile cards, loading and empty"

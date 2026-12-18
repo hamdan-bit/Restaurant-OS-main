@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import FoodLoader from '../components/FoodLoader'
 import { useLandingMotion } from '../internal/hooks/useLandingMotion'
 import { Link } from 'react-router-dom'
 import { ArrowRight, BookOpen, BarChart3, Check, ChefHat, CircleCheck, ClipboardList, QrCode, Users } from 'lucide-react'
@@ -39,7 +38,7 @@ export default function Landing() {
       <main id="landing-main" className="landing-main">
         <section className="landing-hero" aria-labelledby="landing-hero-title">
           <div className="landing-copy">
-            
+
             <h1 id="landing-hero-title">Run your restaurant.<br /><em>Serve your guests.</em></h1>
             <p className="landing-intro">Menus, orders, kitchen service, staff and reports — in one place.</p>
             <div className="landing-hero-actions">
@@ -51,7 +50,6 @@ export default function Landing() {
           <figure className="landing-hero-visual">
             <div className="landing-image-frame" data-loading={imagePending} aria-busy={imagePending}>
               <img src="/images/auth-table-service.jpg" alt="Restaurant staff preparing a table for service" width={1000} height={790} fetchPriority="high" onLoad={() => setImagePending(false)} onError={() => setImagePending(false)} />
-              {imagePending && <span className="landing-image-loading" role="status" aria-label="Loading restaurant image"><FoodLoader /></span>}
             </div>
           </figure>
         </section>

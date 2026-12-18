@@ -244,7 +244,6 @@ export default function AppShell({
                         disabled={signingOut}
                         aria-busy={signingOut}
                       >
-                        {signingOut && <span className="shell-inline-spinner" aria-hidden="true" />}
                         {signingOut ? 'Signing out…' : 'Sign out'}
                       </button>
                     </GlassSurface>

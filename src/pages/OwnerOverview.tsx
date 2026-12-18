@@ -85,7 +85,7 @@ function OwnerOverviewContent({ data }: { data: OwnerDashboardData }) {
       <div><Stack direction="row" alignItems="center" gap={1} flexWrap="wrap" sx={{ mb: .75 }}><Chip size="small" label={readable(restaurant.status)} color={restaurant.status === 'ACTIVE' ? 'success' : 'default'} variant="outlined" /><Typography variant="body2" color="text.secondary">{planName ? planName + ' plan' : 'Subscription not configured'}</Typography></Stack><Typography component="h1" variant="h1">Restaurant overview</Typography></div>
       <Stack direction="row" flexWrap="wrap" gap={1}><Button component={Link} to="/owner/reports" variant="outlined" endIcon={<ArrowUpRight size={15} />}>Reports</Button><Button component={Link} to="/owner/menu" variant="contained" startIcon={<Utensils size={16} />}>Add menu item</Button></Stack>
     </div>
-    <div className="owner-scope" role="note"><strong>Sample overview · {snapshotLabel}</strong><span>Latest 50 orders only. Date filters do not cover earlier records; totals are incomplete.</span><span>Gross excludes cancelled/rejected orders; not collected revenue. Payment and table counts are not date-filtered; active tables do not represent occupancy.</span></div>
+    <div className="owner-scope" role="note"><strong>Sample overview · {snapshotLabel}</strong><span>{currency} · Latest 50 orders</span></div>
     <PeriodFilter today={today} zone={zone} range={range} onChange={setRange} />
     <section className="owner-analytics-metrics fp-metric-grid" aria-label="Key performance indicators">
       <OwnerMetric title="Gross order value" value={summary.selected.length === 0 ? 'No records' : summary.missing ? 'Unavailable' : formatMoney(summary.gross, currency)} icon={Wallet} />
@@ -94,25 +94,25 @@ function OwnerOverviewContent({ data }: { data: OwnerDashboardData }) {
       <OwnerMetric title="Active tables" value={String(activeTables)} icon={Table2} />
     </section>
     <div className="owner-analytics-grid">
-      <AnalyticsPanel title="Order value by business day" description={'Gross value (' + currency + '). Gaps mean missing records, not zero sales.'} wide>
+      <AnalyticsPanel title="Order value by business day" wide>
         <RevenueLine days={summary.days} range={range} currency={currency} />
       </AnalyticsPanel>
-      <AnalyticsPanel title="Menu category line value" description="Sample line values, before discounts and refunds.">
-        {details === undefined ? <AnalyticsEmpty>Loading category details…</AnalyticsEmpty> : !items ? <AnalyticsEmpty>Complete category and order-item records are unavailable.</AnalyticsEmpty> : items.invalid ? <AnalyticsEmpty>Some menu line values are incomplete; a category total cannot be verified.</AnalyticsEmpty> : <CategoryBars rows={items.categories} currency={currency} />}
+      <AnalyticsPanel title="Menu category line value">
+        {details === undefined ? <AnalyticsEmpty>Loading…</AnalyticsEmpty> : !items ? <AnalyticsEmpty>Unavailable</AnalyticsEmpty> : items.invalid ? <AnalyticsEmpty>Unavailable</AnalyticsEmpty> : <CategoryBars rows={items.categories} currency={currency} />}
       </AnalyticsPanel>
-      <AnalyticsPanel title="Orders by payment method" description="Confirmed records; split methods count once per order. Refunds separate; not proof of full payment.">
-        {details === undefined ? <AnalyticsEmpty>Loading payment details…</AnalyticsEmpty> : !paymentMix ? <AnalyticsEmpty>Complete payment records are unavailable.</AnalyticsEmpty> : <PaymentDonut rows={paymentMix} />}
+      <AnalyticsPanel title="Orders by payment method">
+        {details === undefined ? <AnalyticsEmpty>Loading…</AnalyticsEmpty> : !paymentMix ? <AnalyticsEmpty>Unavailable</AnalyticsEmpty> : <PaymentDonut rows={paymentMix} />}
       </AnalyticsPanel>
-      <AnalyticsPanel title="Best-selling menu items" description="Quantities from served or collected orders.">
-        {details === undefined ? <AnalyticsEmpty>Loading menu item details…</AnalyticsEmpty> : !items || items.invalid ? <AnalyticsEmpty>Complete item quantities are unavailable.</AnalyticsEmpty> : items.bestSellers.length === 0 ? <AnalyticsEmpty>No completed item records in this sample.</AnalyticsEmpty> : <><ol className="owner-best-list">{items.bestSellers.slice(0, 5).map((item, i) => <li key={i}><span>{item.label}</span><strong>{item.value} sold</strong></li>)}</ol><AnalyticsTable label="Completed menu item quantities" columns={['Item', 'Quantity']} rows={items.bestSellers.map(item => [item.label, item.value])} /></>}
+      <AnalyticsPanel title="Best-selling menu items">
+        {details === undefined ? <AnalyticsEmpty>Loading…</AnalyticsEmpty> : !items || items.invalid ? <AnalyticsEmpty>Unavailable</AnalyticsEmpty> : items.bestSellers.length === 0 ? <AnalyticsEmpty>No data</AnalyticsEmpty> : <><ol className="owner-best-list">{items.bestSellers.slice(0, 5).map((item, i) => <li key={i}><span>{item.label}</span><strong>{item.value} sold</strong></li>)}</ol><AnalyticsTable label="Completed menu item quantities" columns={['Item', 'Quantity']} rows={items.bestSellers.map(item => [item.label, item.value])} /></>}
       </AnalyticsPanel>
       <AnalyticsPanel title="Table activity">
-        <div className="owner-table-stats"><div><strong>{activeTables}</strong><span>Active tables</span></div><div><strong>{summary.linkedTables}</strong><span>Tables with sampled active orders</span></div></div>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>Live occupancy is unavailable; linked orders do not prove occupancy.</Typography>
+        <div className="owner-table-stats"><div><strong>{activeTables}</strong><span>Active tables</span></div><div><strong>{summary.linkedTables}</strong><span>Tables with active orders</span></div></div>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>Live occupancy unavailable</Typography>
         <Button component={Link} to="/owner/tables" sx={{ mt: 1 }} endIcon={<ArrowUpRight size={15} />}>Tables & seats</Button>
       </AnalyticsPanel>
       <AnalyticsPanel title="Customer distribution by region" wide>
-        <AnalyticsEmpty><Stack alignItems="center" gap={1}><MapPin size={25} aria-hidden="true" /><span>Regional analytics unavailable. No approved regional dataset.</span></Stack></AnalyticsEmpty>
+        <AnalyticsEmpty><Stack alignItems="center" gap={1}><MapPin size={25} aria-hidden="true" /><span>Unavailable</span></Stack></AnalyticsEmpty>
       </AnalyticsPanel>
     </div>
     {details !== undefined && (!itemsReady || !paymentReady) && <Button variant="outlined" onClick={() => { setDetailSnapshot(null); setRetry(n => n + 1) }}>Retry analytics details</Button>}
@@ -121,7 +121,7 @@ function OwnerOverviewContent({ data }: { data: OwnerDashboardData }) {
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{summary.completed} completed · {summary.active} active · {summary.cancelled} cancelled/rejected</Typography>
         <div className="owner-service-pipeline">{activeStates.map(([status, label]) => <div key={status}><strong>{summary.selected.filter(o => o.status === status).length}</strong><span>{label}</span></div>)}</div>
         <Typography component="h3" fontWeight={700} sx={{ mt: 2, mb: 1 }}>Recent orders in range</Typography>
-        {selectedRecent.length === 0 ? <AnalyticsEmpty>No loaded orders in this range.</AnalyticsEmpty> : <ul className="owner-recent-orders">{selectedRecent.map(order => <li key={order.id}><Link to={'/owner/orders/' + order.id}><span><strong>{order.order_reference}</strong><small>{order.order_type === 'DINE_IN' ? 'Dine-in' : 'Remote'} · {businessDay(order.created_at, zone)}</small></span><strong>{Number.isFinite(order.total) ? formatMoney(order.total, currency) : 'Unavailable'}</strong><Chip size="small" variant="outlined" label={readable(order.status)} /></Link></li>)}</ul>}
+        {selectedRecent.length === 0 ? <AnalyticsEmpty>No orders</AnalyticsEmpty> : <ul className="owner-recent-orders">{selectedRecent.map(order => <li key={order.id}><Link to={'/owner/orders/' + order.id}><span><strong>{order.order_reference}</strong><small>{order.order_type === 'DINE_IN' ? 'Dine-in' : 'Remote'} · {businessDay(order.created_at, zone)}</small></span><strong>{Number.isFinite(order.total) ? formatMoney(order.total, currency) : 'Unavailable'}</strong><Chip size="small" variant="outlined" label={readable(order.status)} /></Link></li>)}</ul>}
         <Button component={Link} to="/owner/orders" sx={{ mt: 1 }} endIcon={<ArrowUpRight size={15} />}>Open orders</Button>
       </AnalyticsPanel>
       <AnalyticsPanel title="Restaurant readiness">

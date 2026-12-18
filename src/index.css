@@ -791,3 +791,15 @@ code {
 
 /* Semantic UI supplies its own heading family; apply FairPrice to all headings. */
 h3,h4,h5,h6 { font-family: var(--heading); }
+
+/* Use a static, accessible status instead of route splash screens. */
+#root .fp-pending {
+  padding: 1rem;
+  color: inherit;
+  font-size: .875rem;
+}
+#root .ui.loading.button::before, #root .ui.loading.button::after,
+#root .button-spinner, #root .MuiCircularProgress-root { display: none !important; animation: none !important; }
+#root .ui.loading.button { color: inherit !important; }
+#root .MuiButton-loading { color: inherit !important; }
+#root .fp-spinning { animation: none !important; }

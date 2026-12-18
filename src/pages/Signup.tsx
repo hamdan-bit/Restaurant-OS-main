@@ -581,7 +581,6 @@ export default function Signup() {
                 <button className="signup-control signup-button signup-button--primary" type="submit" disabled={loading} aria-busy={loading}>
                   {loading ? (
                     <>
-                      <span className="signup-spinner" aria-hidden="true" />
                       <span>Creating your restaurant...</span>
                     </>
                   ) : step === 3 ? (
@@ -610,7 +609,6 @@ export default function Signup() {
                 >
                   {googleLoading ? (
                     <>
-                      <span className="signup-spinner" aria-hidden="true" />
                       <span>Connecting to Google...</span>
                     </>
                   ) : (

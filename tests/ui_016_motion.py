@@ -16,8 +16,7 @@ with sync_playwright() as pw:
     page.goto(url,wait_until='domcontentloaded')
     expect(page.get_by_role('heading',name='Run your restaurant. Serve your guests.')).to_be_visible()
     expect(page.locator('.landing-image-frame')).to_have_attribute('aria-busy','true')
-    expect(page.locator('.landing-image-loading')).to_be_visible()
-    assert page.locator('.landing-image-loading .food-loader').evaluate("e=>getComputedStyle(e,'::before').animationName")=='fp-progress-016'
+    expect(page.locator('.landing-image-loading,.food-loader')).to_have_count(0)
     assert_stable(page,'.landing-copy')
     assert pending
     pending.pop().continue_()

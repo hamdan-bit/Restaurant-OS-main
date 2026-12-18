@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useMemo, useState, type FormEvent
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button, Card, Icon, Message, Segment } from 'semantic-ui-react'
 import { Search, UtensilsCrossed } from 'lucide-react'
-import FoodLoader from '../components/FoodLoader'
 import GoogleMapPicker from '../components/GoogleMapPicker'
 import {
   DIETARY_TAG_OPTIONS,
@@ -391,10 +390,7 @@ function MenuPage() {
 
   if (loading) return (
     <main className="public-main" role="status" aria-live="polite">
-      <div className="public-loading-message"><FoodLoader /><p>Loading menu…</p></div>
-      <div className="menu-grid menu-grid-skeleton" aria-hidden="true">
-        {Array.from({ length: 6 }, (_, index) => <div className="menu-card-skeleton" key={index}><span /><div><i /><i /><i /></div></div>)}
-      </div>
+      <div className="fp-pending"><p>Loading menu…</p></div>
     </main>
   )
   if (error || !restaurant) return <PublicUnavailable />
@@ -524,7 +520,7 @@ function MenuPage() {
           {(menuQuery || activeCategory !== 'ALL' || activeDietary !== 'ALL') && <button type="button" className="public-reset-filters" onClick={resetFilters}>Clear filters</button>}
         </div>
       </section>}
-      {menu.length === 0 ? <div className="empty-menu"><h2>Menu coming soon</h2><p>There are no published items available yet.</p></div> : filteredMenu.length === 0 ? <div className="empty-menu public-no-matches"><h2>No matching menu items</h2><p>Try another search or clear your filters.</p><Button basic onClick={resetFilters}>Reset filters</Button></div> : groupedSections.map((section) => (
+      {menu.length === 0 ? <div className="empty-menu"><h2>Menu coming soon</h2></div> : filteredMenu.length === 0 ? <div className="empty-menu public-no-matches"><h2>No matching menu items</h2><p>Try another search or clear your filters.</p><Button basic onClick={resetFilters}>Reset filters</Button></div> : groupedSections.map((section) => (
         <section className="menu-section" key={section.id}>
           <h2>{section.title}</h2>
           <div className="menu-grid">
@@ -588,7 +584,7 @@ function ItemPage() {
   const [notes, setNotes] = useState('')
   const [selectedByGroup, setSelectedByGroup] = useState<Record<string, string[]>>({})
   const [modError, setModError] = useState<string | null>(null)
-  if (loading) return <main className="public-main" role="status"><div className="public-loading-message"><FoodLoader /><p>Loading menu item…</p></div></main>
+  if (loading) return <main className="public-main" role="status"><div className="fp-pending"><p>Loading menu item…</p></div></main>
   if (!item) return <PublicUnavailable />
 
   const modifierGroups = parseModifierGroups(item)
@@ -1257,7 +1253,7 @@ function TrackingPage() {
       <main className="public-main public-result">
         <span className="result-check">↗</span>
         <h1>Track your order</h1>
-        <p>Enter your order reference for kitchen updates.</p>
+
         <form
           className="tracking-ref-form"
           onSubmit={(event) => {
@@ -1289,8 +1285,8 @@ function TrackingPage() {
   if (loading && !liveOrder) {
     return (
       <main className="public-main public-result">
-        <FoodLoader />
-        <p>Loading live order status…</p>
+
+        <span className="fp-pending">Loading…</span>
       </main>
     )
   }

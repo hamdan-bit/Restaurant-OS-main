@@ -390,7 +390,6 @@ export default function Login() {
             <button className="login-submit" type="submit" disabled={loading} aria-busy={loading}>
               {loading ? (
                 <>
-                  <span className="login-spinner" aria-hidden="true" />
                   <span>
                     {loadingAction === 'update'
                       ? 'Updating password...'
@@ -423,7 +422,6 @@ export default function Login() {
               >
                 {loadingAction === 'google' ? (
                   <>
-                    <span className="login-spinner login-spinner--dark" aria-hidden="true" />
                     <span>Connecting to Google...</span>
                   </>
                 ) : (

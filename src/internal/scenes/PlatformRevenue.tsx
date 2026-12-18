@@ -123,7 +123,7 @@ export function Billing(props:SceneProps){
       {label:'Verified collected revenue',value:'Unavailable'},
       {label:'Loaded invoice records',value:rows.length},
     ]}/>
-    <Typography component="p" role="note" color="text.secondary" variant="body2">Estimates use current subscriptions and UGX monthly list prices. Provider settlement is unavailable. Currency totals are separate; no conversion is applied.</Typography>
+    <Typography component="p" role="note" color="text.secondary" variant="body2">Settlement unavailable</Typography>
     {summary.missingPrices>0&&<Alert severity="warning">{summary.missingPrices} current subscription(s) have unavailable plan prices. No complete estimated monthly value can be calculated.</Alert>}
     <Alert severity="warning">Recorded PAID/CONFIRMED status or paid date is not settlement evidence. The existing self-service plan-change workflow can create a PAID invoice without independent verification. Pending amounts exclude paid, cancelled and void records and are not verified balances.</Alert>
     {groups.map(g=><Metrics key={g.currency} entries={[

@@ -399,7 +399,7 @@ function ManagerSectionRouter({
     return (
       <SectionFrame
         title="Incoming orders"
-        description="Latest 150 orders · received."
+
         refreshing={refreshing}
         onRefresh={onRefresh}
       >
@@ -559,7 +559,7 @@ function ManagerSectionRouter({
   return (
     <SectionFrame
       title="Section not found"
-      description="Choose an operational view from the sidebar."
+
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
@@ -576,7 +576,7 @@ function SectionFrame({
   children,
 }: {
   title: string
-  description: string
+  description?: string
   refreshing: boolean
   onRefresh: () => void
   children: ReactNode
@@ -709,7 +709,7 @@ function ActiveOrdersView({
   return (
     <SectionFrame
       title="Active orders"
-      description="Latest 150 orders · accepted, preparing or ready."
+
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
@@ -1122,7 +1122,7 @@ function ManagerReportsView({
   return (
     <SectionFrame
       title="Operations summary"
-      description="Completed orders and shift ledger."
+
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
