@@ -58,10 +58,9 @@ function PhysicalPaymentForm({restaurantId,orders,payments,currency,mode,stale,r
   return <Card component="section" sx={{p:{xs:2,md:2.5}}}>
     <Stack gap={1.5}>
       <Typography component="h2" variant="h2">{mode==='owner'?'Record customer payment':'Record physical payment'}</Typography>
-      <Typography variant="body2" color="text.secondary">Record an already received physical payment. This action records a transaction; it does not initiate a provider charge.</Typography>
       {stale&&<Alert severity="warning">Displayed records may be stale. Refresh before recording a payment.</Alert>}
       {error&&<Alert severity="error">{error}</Alert>}
-      {!eligible.length?<Typography color="text.secondary">No loaded orders eligible under the existing recording rules.</Typography>:
+      {!eligible.length?<Typography color="text.secondary">No eligible orders.</Typography>:
         <Box component="form" onSubmit={submit} sx={{display:'grid',gridTemplateColumns:{xs:'minmax(0,1fr)',md:'repeat(2,minmax(0,1fr))'},gap:1.5}}>
           <TextField select required label="Order" value={selected?orderId:''} disabled={locked} onChange={e=>{const id=e.target.value;setOrderId(id);const match=eligible.find(o=>o.id===id);setAmount(match?String(match.total):'')}}>
             {mode==='owner'&&<MenuItem value="">Select unpaid order</MenuItem>}
@@ -130,10 +129,10 @@ export function OwnerBillingScreen({data,currency,stale,onSaved}:SharedProps){
         <Typography component="h2" variant="h2">{activePlan?activePlan.name+' Plan':subscription?'Subscription record':'No subscription record'}</Typography>
         {subscription&&<StatusChip label={subscription.status}/>}
       </Stack>
-      <Typography variant="body2" color="text.secondary">{subscription?'Period end: '+(subscription.current_period_end?new Date(subscription.current_period_end).toLocaleDateString():'Not supplied'):'Choose an available plan to activate the existing self-service subscription workflow.'}</Typography>
+      <Typography variant="body2" color="text.secondary">{subscription?'Period end: '+(subscription.current_period_end?new Date(subscription.current_period_end).toLocaleDateString():'Not supplied'):'Choose a plan.'}</Typography>
       <Stack direction="row" gap={1} role="group" aria-label="Billing cycle" flexWrap="wrap">{(['MONTHLY','ANNUAL'] as const).map(cycle=><Button key={cycle} aria-pressed={billingCycle===cycle} variant={billingCycle===cycle?'contained':'outlined'} disabled={Boolean(switchingPlanId)} onClick={()=>setBillingCycle(cycle)}>{cycle==='MONTHLY'?'Monthly':'Annual'}</Button>)}</Stack>
     </Stack></Card>
-    <Alert severity="warning">Existing self-service plan changes activate the plan and write a PAID subscription invoice. They do not independently verify settlement. Use the confirmation only if you intend to change your plan.</Alert>
+    <Alert severity="warning">Changing plans activates the plan and marks the invoice paid without verifying payment.</Alert>
     {billingData?.entitlementsError&&<Alert severity="warning">Plan entitlements unavailable: {billingData.entitlementsError}</Alert>}
     {state.loading?<Typography role="status">Loading available plans.</Typography>:billingData&&<Box sx={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,260px),1fr))',gap:2,alignItems:'stretch'}}>
       {billingData.plans.map(plan=>{

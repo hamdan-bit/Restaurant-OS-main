@@ -320,7 +320,7 @@ button[aria-busy='true'] {
 :root select:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-bg);
+  box-shadow: none;
 }
 
 h1,
@@ -739,7 +739,7 @@ code {
 :root .signup-field > input:focus {
   border-color: #A33B24 !important;
   background-color: #FAF7F2 !important;
-  box-shadow: 0 0 0 3px rgba(163, 59, 36, 0.12) !important;
+  box-shadow: none !important;
   outline: none !important;
 }
 
@@ -766,7 +766,7 @@ code {
 :root .auth-form .field .ui.input > input:focus {
   border-color: #A33B24 !important;
   background: #FAF7F2 !important;
-  box-shadow: 0 0 0 3px rgba(163, 59, 36, 0.12) !important;
+  box-shadow: none !important;
   outline: none !important;
 }
 
@@ -780,7 +780,7 @@ code {
 :root .auth-form .auth-password-wrap:focus-within {
   border-color: #A33B24 !important;
   background: #FAF7F2 !important;
-  box-shadow: 0 0 0 3px rgba(163, 59, 36, 0.12) !important;
+  box-shadow: none !important;
 }
 
 /* Keep interface copy easy to scan without concealing required instructions. */
@@ -803,3 +803,35 @@ h3,h4,h5,h6 { font-family: var(--heading); }
 #root .ui.loading.button { color: inherit !important; }
 #root .MuiButton-loading { color: inherit !important; }
 #root .fp-spinning { animation: none !important; }
+
+/* UI-022: one focus indicator per field; preserve button and link keyboard focus. */
+#root :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),textarea,select):focus {
+  box-shadow: none !important;
+}
+#root :is(.MuiOutlinedInput-root.Mui-focused, .MuiOutlinedInput-root .MuiInputBase-input:focus, .MuiOutlinedInput-root .MuiSelect-select:focus) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+#root .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-width: 2px;
+}
+#root :is(.docs-search-field,.public-search-input,.auth-password-wrap,.signup-password-wrap):focus-within {
+  outline: 2px solid var(--docs-accent, var(--accent, #A33B24));
+  outline-offset: -2px;
+  box-shadow: none !important;
+}
+#root :is(.docs-search-field,.public-search-input,.auth-password-wrap,.signup-password-wrap) input:focus {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+#root :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),textarea,select):not(.MuiInputBase-input):not(:is(.docs-search-field,.public-search-input,.auth-password-wrap,.signup-password-wrap) *):focus {
+  outline: 2px solid var(--docs-accent, var(--accent, #A33B24)) !important;
+  outline-offset: -2px;
+  box-shadow: none !important;
+}
+@media (forced-colors: active) {
+  #root .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline { border-color: Highlight; }
+  #root :is(input,textarea,select):not(.MuiInputBase-input):focus,
+  #root :is(.docs-search-field,.public-search-input,.auth-password-wrap,.signup-password-wrap):focus-within { outline-color: Highlight !important; }
+}

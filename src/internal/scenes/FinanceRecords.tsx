@@ -7,7 +7,7 @@ import RecordGrid from '../components/RecordGrid'
 import { DetailDrawer } from '../components/WorkspaceOverlays'
 import { ChoiceFilter, SearchFilter, StatusChip } from '../components/WorkspaceKit'
 import { AnalyticsEmpty, AnalyticsPanel, RevenueLine } from '../components/OwnerAnalyticsCharts'
-import { csvCell, emptyPeriod, invoiceGroups, moneyText, moneyValue, orderCoverage, periodText, sumAmounts, utcDay, validPeriod, withinPeriod, type Invoice, type Payment, type Period } from '../data/financeSnapshot'
+import { csvCell, emptyPeriod, invoiceGroups, moneyText, moneyValue, orderCoverage, sumAmounts, utcDay, validPeriod, withinPeriod, type Invoice, type Payment, type Period } from '../data/financeSnapshot'
 import './FinanceRecords.css'
 
 const all = { value: 'ALL', label: 'All statuses' }
@@ -35,13 +35,13 @@ function Stats({ entries }: { entries: Array<[string, ReactNode]> }) {
 }
 function PeriodControls<T extends { created_at: string }>({ period, setPeriod, rows, limit }: { period: Period; setPeriod: (p: Period) => void; rows: T[]; limit: number }) {
   return <Card sx={{ p: 2 }}><Stack gap={1.5}>
-    <Typography fontWeight={700}>Reporting period</Typography>
+    <Typography fontWeight={700}>Reporting period · Latest {limit} records</Typography>
     <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1.5}>
       <TextField label="From (UTC)" type="date" size="small" value={period.from} onChange={e => setPeriod({ ...period, from: e.target.value })} slotProps={{inputLabel:{shrink:true}}} sx={{ flex: '1 1 150px', minWidth: 0 }} />
       <TextField label="To (UTC)" type="date" size="small" value={period.to} onChange={e => setPeriod({ ...period, to: e.target.value })} slotProps={{inputLabel:{shrink:true}}} sx={{ flex: '1 1 150px', minWidth: 0 }} />
       <Button variant="outlined" onClick={() => setPeriod(emptyPeriod)}>All loaded records</Button>
     </Stack>
-    {!validPeriod(period) ? <Alert severity="error">Select a valid date range.</Alert> : <Typography variant="body2" color="text.secondary">{periodText(rows,period)}. At most {limit} most recent records; not a complete account history.</Typography>}
+    {!validPeriod(period) && <Alert severity="error">Select a valid date range.</Alert>}
     {rows.some(row => !utcDay(row.created_at)) && <Alert severity="warning">Some loaded rows have unavailable dates. Date filters exclude those rows.</Alert>}
   </Stack></Card>
 }
@@ -187,7 +187,7 @@ export function InvoiceLedger({ invoices, refreshing }: { invoices:Invoice[];ref
   const fields=(row:InvoiceRow):Array<[string,ReactNode]>=>[['Reference',row.reference],['Invoice amount',moneyText(row.amount,row.currency)],['Recorded status',statusBadge(row.status)],['Issued',dateText(row.issued)],['Due',dateText(row.due)],['Recorded paid at',dateText(row.paid)]]
   return <Stack className="ui009-finance" gap={2}>
     <Typography component="h2" variant="h2">FairPrice subscription invoices</Typography>
-    <Alert severity="warning">Invoices are subscription records only. Recorded PAID status and paid date do not establish provider settlement. Existing self-service plan changes create a PAID invoice without independent provider verification.</Alert>
+    <Alert severity="warning">Paid status does not confirm provider settlement.</Alert>
     <PeriodControls period={period} setPeriod={setPeriod} rows={periodRows} limit={20}/>
     {validPeriod(period)&&invoiceGroups(periodRows).map(group=><Stats key={group.currency} entries={[[group.currency+' invoice records',group.count],[group.currency+' recorded invoice amount',moneyText(group.recordedAmount,group.currency)],[group.currency+' marked PAID amount',moneyText(group.markedPaid,group.currency)]]}/>)}
     <RecordGrid<InvoiceRow> title="Subscription invoices" rows={rows} columns={columns} loading={refreshing} hasRecords={invoices.length>0} clear={()=>{setQuery('');setStatus('ALL');setCurrency('ALL');setPeriod(emptyPeriod)}} filters={<><SearchFilter label="Search invoice reference" value={query} onChange={setQuery}/><ChoiceFilter label="Invoice status" value={status} onChange={setStatus} options={options(invoices.map(i=>i.status))}/><ChoiceFilter label="Currency" value={currency} onChange={setCurrency} options={[{value:'ALL',label:'All currencies'},...currencies.map(c=>({value:c,label:c}))]}/></>} renderCard={row=><Stack gap={1.5}><Typography fontWeight={750}>{row.reference}</Typography><Fields fields={fields(row).slice(1)}/><Button variant="outlined" onClick={()=>setSelected(row.id)}>View invoice</Button></Stack>} mobileSort={[{label:'Newest first',compare:(a,b)=>dateSort(a.issued,b.issued)},{label:'Currency then highest amount',compare:(a,b)=>a.currency.localeCompare(b.currency)||amountSort(a.amount,b.amount)}]}/>

@@ -68,6 +68,16 @@ with sync_playwright() as pw:
         page.wait_for_timeout(250)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),name
         page.screenshot(path=out/(name+'.png'),animations='disabled')
+    def single_border(field):
+        field.focus()
+        expect(field).to_be_focused()
+        state=field.evaluate("""e=>{
+            const root=e.closest('.MuiOutlinedInput-root')
+            const line=root.querySelector('.MuiOutlinedInput-notchedOutline')
+            const clean=n=>getComputedStyle(n).outlineStyle==='none' && getComputedStyle(n).boxShadow==='none'
+            return [clean(e),clean(root),getComputedStyle(line).borderTopWidth,getComputedStyle(line).borderTopStyle]
+        }""")
+        assert state==[True,True,'2px','solid'],state
     def choice(label,value):
         page.get_by_role('combobox',name=re.compile('^'+label)).click()
         page.get_by_role('option',name=value,exact=True).click()
@@ -81,8 +91,14 @@ with sync_playwright() as pw:
     stat('Loaded confirmed amount','25,000')
     expect(page.get_by_text('1 partially covered, 0 over-recorded orders',exact=False)).to_be_visible()
     expect(page.get_by_role('grid')).to_be_visible()
+    single_border(page.get_by_label('Search order or payment reference'))
     shot('payments-desktop',1440)
+    single_border(page.get_by_role('combobox',name=re.compile('^Payment status')))
+    single_border(page.get_by_label('From (UTC)'))
     shot('payments-mobile',390)
+    single_border(page.get_by_label('Search order or payment reference'))
+    single_border(page.get_by_label('To (UTC)'))
+    print('PASS UI-022 single focus border on search, date and status filters',flush=True)
     page.get_by_label('Search order or payment reference').fill('PAY-1')
     button('View payment').click()
     drawer=page.get_by_role('dialog',name='Payment record')
