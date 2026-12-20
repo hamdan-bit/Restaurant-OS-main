@@ -80,20 +80,26 @@ with sync_playwright() as pw:
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(name,page.evaluate('document.documentElement.scrollWidth'))
         page.screenshot(path=out/(name+'.png'),animations='disabled')
     def auth_layout(name):
-        photo=page.locator('.auth-photo img')
-        form=page.locator('.auth-split > section')
+        backdrop=page.locator('.auth-video-backdrop')
+        form=page.locator('main > :is(.login-surface,.signup-card)')
         expect(form).to_be_visible()
-        expect(photo).to_be_visible()
-        assert photo.evaluate('async img=>{await img.decode();return img.naturalWidth>0}')
+        expect(backdrop).to_be_visible()
+        slides=backdrop.locator('.auth-backdrop-slide')
+        expect(slides).to_have_count(3)
+        assert slides.evaluate_all("""async els => Promise.all(els.map(async el => {
+            const img = new Image()
+            img.src = getComputedStyle(el).backgroundImage.slice(5,-2)
+            await img.decode()
+            return img.naturalWidth > 0
+        })).then(results => results.every(Boolean))""")
+        expect(slides.first).to_have_css('opacity','1')
+        assert backdrop.evaluate("e=>e.getAnimations({subtree:true}).length===0")
         for width,height in [(1440,960),(820,800),(390,844),(320,720)]:
-            shot('ui021-'+name+'-'+str(width),width,height)
-            a,b=photo.bounding_box(),form.bounding_box()
-            if width>760:
-                assert a['x']+a['width']<=b['x']+1 and a['height']>=height-1,(a,b)
-            else:
-                assert a['y']+a['height']<=b['y']+1 and a['height']<=153,(a,b)
-            assert form.evaluate("e=>getComputedStyle(e).backdropFilter==='none'")
-            assert photo.evaluate("e=>e.parentElement.getAnimations({subtree:true}).length===0")
+            shot('ui023-'+name+'-'+str(width),width,height)
+            a,b=backdrop.bounding_box(),form.bounding_box()
+            assert abs(a['x'])<1 and abs(a['y'])<1 and abs(a['width']-width)<1 and abs(a['height']-height)<1,a
+            assert abs(b['x']*2+b['width']-width)<=2 and b['x']>=0,b
+            assert form.evaluate("e=>getComputedStyle(e).backdropFilter.includes('blur(')")
         page.set_viewport_size({'width':1440,'height':960})
     try:
         page.goto(url)
@@ -141,7 +147,7 @@ with sync_playwright() as pw:
         auth_layout('invitation')
         page.goto(url+'/dashboard')
         expect(page.get_by_role('heading',name='No workspace yet')).to_be_visible()
-        print('PASS UI-021 split auth and mobile layouts: login, signup, reset, recovery, invitation',flush=True)
+        print('PASS UI-023 full-page auth and mobile layouts: login, signup, reset, recovery, invitation',flush=True)
         map_loads_before=sum(host=='unpkg.com' for host in external)
         page.get_by_role('link',name='Register your restaurant').click()
         expect(page.get_by_role('heading',name='Register your restaurant')).to_be_visible()

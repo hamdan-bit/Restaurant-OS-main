@@ -815,17 +815,17 @@ h3,h4,h5,h6 { font-family: var(--heading); }
 #root .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
   border-width: 2px;
 }
-#root :is(.docs-search-field,.public-search-input,.auth-password-wrap,.signup-password-wrap):focus-within {
+#root :is(.docs-search-field,.public-search-input,.auth-password-wrap,.login-password-wrap,.signup-password-wrap):focus-within {
   outline: 2px solid var(--docs-accent, var(--accent, #A33B24));
   outline-offset: -2px;
   box-shadow: none !important;
 }
-#root :is(.docs-search-field,.public-search-input,.auth-password-wrap,.signup-password-wrap) input:focus {
+#root :is(.docs-search-field,.public-search-input,.auth-password-wrap,.login-password-wrap,.signup-password-wrap) input:focus {
   border: 0 !important;
   outline: none !important;
   box-shadow: none !important;
 }
-#root :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),textarea,select):not(.MuiInputBase-input):not(:is(.docs-search-field,.public-search-input,.auth-password-wrap,.signup-password-wrap) *):focus {
+#root :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),textarea,select):not(.MuiInputBase-input):not(:is(.docs-search-field,.public-search-input,.auth-password-wrap,.login-password-wrap,.signup-password-wrap) *):focus {
   outline: 2px solid var(--docs-accent, var(--accent, #A33B24)) !important;
   outline-offset: -2px;
   box-shadow: none !important;
@@ -833,5 +833,5 @@ h3,h4,h5,h6 { font-family: var(--heading); }
 @media (forced-colors: active) {
   #root .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline { border-color: Highlight; }
   #root :is(input,textarea,select):not(.MuiInputBase-input):focus,
-  #root :is(.docs-search-field,.public-search-input,.auth-password-wrap,.signup-password-wrap):focus-within { outline-color: Highlight !important; }
+  #root :is(.docs-search-field,.public-search-input,.auth-password-wrap,.login-password-wrap,.signup-password-wrap):focus-within { outline-color: Highlight !important; }
 }
