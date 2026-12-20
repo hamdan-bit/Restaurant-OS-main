@@ -103,3 +103,12 @@
 @media (max-width: 760px) {
   :is(.login-page, .signup-page) input:not([type=checkbox]) { font-size: 16px !important; }
 }
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  #root .login-page > .login-surface,
+  #root .signup-page > .signup-card {
+    background: linear-gradient(135deg, rgba(255, 250, 243, .62), rgba(255, 248, 238, .45)) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(150%) !important;
+    backdrop-filter: blur(28px) saturate(150%) !important;
+  }
+}
